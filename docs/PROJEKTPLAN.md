@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Version 1.88 (släppt till alla 2026-11-28)
+
+- Samlar testversionerna 1.88-test.1 till test.8: nyhetskortet, Kom igång, flera föreningar och bara huvudmappen, ärenden med @, momskoll, ämnesgräns och tak för AI, föreningens AI-nyckel, styrelsens funktioner i läsläge, stadgar från alla filtyper, Konto på Min sida och mejl direkt bara med riktig brevlåda (`harMicrosoftBrevlada`).
+- Testversionens spärr (märkfil) och egna inställningsfil gäller bara testkanalen.
+
 ## Bara huvudmappen och flera föreningar (testversion 1.88-test.7)
 
 - Plätt arbetar bara i föreningens huvudmapp. Sökningen efter Styrelsearbete i hela OneDrive är borttagen, liksom att slå ihop eller flytta in mappar utifrån och "Samla appens mappar". Flytta huvudmappen flyttar den som den är.
