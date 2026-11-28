@@ -263,6 +263,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Tak per enhet och dag (standard 30, `forening.aiFragorPerDag`), kortare svar (1 000 tokens) och paus resten av dagen efter tre frågor utanför ämnet i rad (`hjalpKvot`). Inga frågor sparas; bara antalet räknas på enheten. Råd om månadsgräns hos AI-tjänsten.
 - Kom igång (`komIgangSteg`): checklista för systemadministratören med föreningens uppgifter, OneDrive, bank, styrelsen, välkomstmejl, medlemmar och AI. Bockas av automatiskt; Inte aktuellt och Dölj listan sparas på enheten. Fråga Plätt vet nästa steg.
 
+## Spärr i testversionen, ärenden och konto (testversion 1.88-test.4)
+
+- Testversionen har en egen inställningsfil i appmappen (`installningar-test.json`) och kontrollerar mot huvudversionens `installningar.json` (`kontrolleraTestmapp`). Är den kopplad till huvudversionens mapp kopplas den bort och glömmer datan i webbläsaren. En mapp som redan har en bokföring kräver bekräftelse.
+- Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
+- Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
+
 ## Kommande
 
 - Inga beslutade versioner. Förslag: stadgeändringar enligt listan under Öppna frågor.

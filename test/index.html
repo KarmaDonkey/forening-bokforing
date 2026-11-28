@@ -585,6 +585,15 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.88-test.4', datum: '2026-11-28',
+    nyheter: [
+      'Testversionen kopplas aldrig till föreningens riktiga mapp: den har en egen inställningsfil, vägrar huvudversionens mapp och frågar om en mapp redan har en bokföring. Var den redan kopplad till den riktiga mappen kopplas den bort.',
+      '@namn i ärenden: listan med namn kommer fram, den som nämns ser ärendet under Väntar på dig och i påminnelsen, och Gör till uppgift skapar en uppgift med den personen som ansvarig.',
+      'Ärenden kan ändras och tas bort.',
+      'Min sida har en ruta Konto med vem du är inloggad som, vilken mapp och version, och Logga ut.'
+    ]
+  },
+  {
     version: '1.88-test.3', datum: '2026-11-28',
     nyheter: [
       'Fråga Plätt svarar bara om appen och föreningens arbete. Andra frågor får alltid samma vänliga svar, och tydligt olämpliga frågor skickas aldrig till AI.',
@@ -5153,15 +5162,16 @@ var NYHETER = [
   // Det som en påminnelse till en person ska innehålla. null om inget väntar.
   function paminnelseFor(styr, person, sedan, idag) {
     var v = vantarPaMig(styr, person.epost, { namn: person.namn, idag: idag });
-    var k = kommentarerTill(styr, person.epost, sedan);
-    if (!v.protokoll.length && !v.arsrapporter.length && !v.uppgifter.length && !k.length) return null;
-    return { person: person, kommentarer: k, protokoll: v.protokoll, arsrapporter: v.arsrapporter, uppgifter: v.uppgifter, nastaMote: v.nastaMote };
+    var k = kommentarerTill(styr, person.epost, sedan), ar = arendenTill(styr, person.epost);
+    if (!v.protokoll.length && !v.arsrapporter.length && !v.uppgifter.length && !k.length && !ar.length) return null;
+    return { person: person, kommentarer: k, arenden: ar, protokoll: v.protokoll, arsrapporter: v.arsrapporter, uppgifter: v.uppgifter, nastaMote: v.nastaMote };
   }
   function paminnelseMejl(p, opt) {
     opt = opt || {};
     var lank = function (typ, id) { return opt.lank ? ' ' + djuplank(opt.lank, typ, id) : ''; };
     var del = [];
     if (p.kommentarer.length) del.push('Du har blivit nämnd eller fått kommentarer:\n' + p.kommentarer.map(function (k) { return '- ' + (k.avNamn || k.av) + ': ' + k.text + lank(k.typ, k.mal); }).join('\n'));
+    if ((p.arenden || []).length) del.push('Ärenden där du är nämnd:\n' + p.arenden.map(function (a) { return '- ' + a.text.split('\n')[0].slice(0, 120) + lank('arende', a.id); }).join('\n'));
     if (p.protokoll.length || p.arsrapporter.length) del.push('Väntar på din underskrift:\n' + p.protokoll.map(function (x) { return '- Protokoll ' + x.datum + lank('mote', x.id); })
       .concat(p.arsrapporter.map(function (x) { return '- ' + x.titel; })).join('\n'));
     if (p.uppgifter.length) del.push('Dina uppgifter:\n' + p.uppgifter.map(function (u) { return '- ' + u.text + (u.datum ? (u.sen ? ' (skulle vara klar ' : ' (senast ') + u.datum + ')' : '') + lank('uppgift', u.id); }).join('\n'));
@@ -5602,10 +5612,41 @@ var NYHETER = [
   }
 
   // Ärenden till årsmötet, t.ex. förslag till stadgeändring.
-  function laggTillArende(styr, a) {
+  function namndaI(text, personer) {
+    return hittaOmnamnanden(text, personer).map(function (n) { return n.epost; }).filter(function (e, i, l) { return l.indexOf(e) === i; });
+  }
+  // personer: [{ epost, namn }] för @namn. Den som nämns ser ärendet under Väntar på dig.
+  function laggTillArende(styr, a, personer) {
     if (!String(a.text || '').trim()) throw BokforingsFel('Beskriv ärendet.');
     var x = { id: styrId('ar'), text: String(a.text).trim(), typ: a.typ || 'forslag', status: 'forslag', mote: a.mote || '' };
+    var n = namndaI(x.text, personer); if (n.length) x.namnda = n;
+    if (a.av) x.av = String(a.av).toLowerCase();
     return Object.assign({}, styr, { arenden: styr.arenden.concat([x]) });
+  }
+  function andraArendeText(styr, id, text, personer) {
+    if (!String(text || '').trim()) throw BokforingsFel('Beskriv ärendet.');
+    return andraArende(styr, id, { text: String(text).trim(), namnda: namndaI(text, personer) });
+  }
+  // Tar bort ärendet och dess kommentarer. En uppgift som skapats ur ärendet finns kvar.
+  function taBortArende(styr, id) {
+    return Object.assign({}, styr, { arenden: styr.arenden.filter(function (a) { return a.id !== id; }),
+      kommentarer: (styr.kommentarer || []).filter(function (k) { return !(k.typ === 'arende' && k.mal === id); }) });
+  }
+  // Öppna ärenden där personen är nämnd (av någon annan).
+  function arendenTill(styr, epost) {
+    epost = String(epost || '').toLowerCase();
+    return (styr.arenden || []).filter(function (a) { return (a.status === 'forslag' || a.status === 'arsmote') && a.av !== epost && (a.namnda || []).indexOf(epost) >= 0 && !a.uppgift; });
+  }
+  // Gör en uppgift av ett ärende med @namn: den nämnda blir ansvarig, och ärendet och uppgiften pekar på varandra.
+  function arendeTillUppgift(styr, id, personer, av) {
+    var a = styr.arenden.find(function (x) { return x.id === id; });
+    if (!a) throw BokforingsFel('Ärendet finns inte.');
+    var f = uppgiftFranText(a.text, personer);
+    if (!f) throw BokforingsFel('Nämn någon med @namn i ärendet för att göra en uppgift av det.');
+    var d = laggTillUppgift(styr, { text: f.text, ansvarig: f.ansvarig, ansvarigEpost: f.ansvarigEpost, tilldeladAv: av });
+    var u = d.uppgifter[d.uppgifter.length - 1];
+    d = andraUppgift(d, u.id, { arende: id });
+    return andraArende(d, id, { uppgift: u.id });
   }
   function andraArende(styr, id, andring) { return Object.assign({}, styr, { arenden: styr.arenden.map(function (a) { return a.id === id ? Object.assign({}, a, andring) : a; }) }); }
 
@@ -6364,6 +6405,10 @@ var NYHETER = [
     odAuktoritet: odAuktoritet,
     ROLLSTEG: ROLLSTEG,
     jamforVersion: jamforVersion,
+    andraArendeText: andraArendeText,
+    taBortArende: taBortArende,
+    arendenTill: arendenTill,
+    arendeTillUppgift: arendeTillUppgift,
     UTANFOR_AMNE: UTANFOR_AMNE,
     hjalpForkontroll: hjalpForkontroll,
     hjalpKvot: hjalpKvot,
@@ -7268,9 +7313,23 @@ var NYHETER = [
   function gaTillRundtur(i) { rundtur.i = i; vy = rundtur.steg[i][0]; meddelande = null; render(); window.scrollTo(0, 0); }
 
   // ---------- Min sida ----------
+  function kontoKort() {
+    if (OVNING) return '<div class="card"><h3 style="margin-top:0">Konto</h3><p style="margin:0">Du är i övningsläget. Inget är kopplat till OneDrive.</p></div>';
+    var html = '<div class="card"><h3 style="margin-top:0">Konto</h3>';
+    if (!od.refreshToken) {
+      return html + '<p style="margin-top:0">Du är inte inloggad. ' + (store.forening.namn ? 'Bokföringen finns bara i den här webbläsaren.' : '') + '</p>' +
+        (od.clientId && location.protocol !== 'file:' ? '<div class="row"><button class="btn btn-small" data-action="od-logga-in">Logga in med Microsoft</button></div>' : '') + '</div>';
+    }
+    html += '<p style="margin-top:0">Inloggad som <strong>' + esc(od.konto || '') + '</strong> <span class="faint">(' + (od.kontotyp === 'forening' ? 'föreningens Microsoft 365-konto' : 'privat Microsoft-konto') + ')</span>' +
+      (store.forening.namn ? '<br>Förening: ' + esc(store.forening.namn) : '') +
+      (od.mapp ? '<br><span class="faint">Mapp i OneDrive: ' + esc(od.mapp.sokvag || od.mapp.namn || '') + '</span>' : '') +
+      '<br><span class="faint">' + (KANAL === 'test' ? 'Testversionen' : 'Huvudversionen') + ' av Plätt</span></p>';
+    if (avsandareKlar()) html += '<p>Utskick skickas från föreningens adress <strong>' + esc(avsandare.konto) + '</strong>. <button class="lank-text" data-action="avs-glom">Sluta använda den</button></p>';
+    return html + '<div class="row"><button class="btn btn-secondary btn-small" data-action="od-logga-ut">Logga ut</button></div></div>';
+  }
   function vyMin() {
     var jag = mig();
-    var html = '<h2>Min sida</h2>';
+    var html = '<h2>Min sida</h2>' + kontoKort();
     if (arAdmin() && !OVNING && komIgangVal().dold && komIgangLage().kvar > 0) html += '<div class="card"><strong>Kom igång</strong> · ' + antal(komIgangLage().kvar, 'steg', 'steg') + ' kvar. <button class="lank-text" data-action="komigang-visa">Visa listan i översikten</button></div>';
     if (odAnslutet() && jag) {
       var f = odNu.roller, p = f && f.personer.find(function (y) { return y.epost === jag; });
@@ -7689,7 +7748,8 @@ var NYHETER = [
   var ROLLFIL = 'roller.json';
   var GRAF = 'https://graph.microsoft.com/v1.0';
   var DATAFIL = 'Föreningsbokföring.json';
-  var INSTALLNINGSFIL = 'installningar.json';
+  // Testversionen har en egen inställningsfil, så att den aldrig hittar föreningens riktiga mapp av sig själv.
+  var INSTALLNINGSFIL = KANAL === 'test' ? 'installningar-test.json' : 'installningar.json';
   // Appregistrering i Microsoft för den publicerade adressen. Ett Client ID är inte hemligt;
   // det talar bara om vilken app som loggar in. Andra adresser anger sitt eget under År och arkiv.
   var STANDARD_KLIENTER = { 'karmadonkey.github.io': '0c0a38fc-1bb6-47a2-b690-e9e749dfb800' };
@@ -8046,6 +8106,12 @@ var NYHETER = [
 
   // Första gången en mapp kopplas: ladda upp det som finns här, eller hämta det som finns i OneDrive.
   async function forstaSynk() {
+    await kontrolleraTestmapp();
+    if (KANAL === 'test' && od.mapp && (await graf(iMappen(DATAFIL), { tillat: [404] })) !== 404 &&
+        !window.confirm('Mappen har redan en bokföring, och testversionen kan ändra i den. Är det en testkopia?')) {
+      od.mapp = null; od.rot = null; od.lage = null; sparaOd();
+      throw new Error('Välj en testmapp, till exempel Plätt test/Testföreningen.');
+    }
     var meta = await graf(iMappen(DATAFIL), { tillat: [404] });
     if (meta === 404) {
       if (od.lage !== 'agare') throw new Error('Den delade mappen innehåller ingen bokföring från appen ännu.');
@@ -8098,7 +8164,24 @@ var NYHETER = [
   }
 
   // Hämtar senaste versionen om någon annan enhet har sparat. Ändringar här som inte hunnit sparas ger en krock.
+  // Testversionen får aldrig kopplas till den mapp som huvudversionen använder.
+  async function kontrolleraTestmapp() {
+    if (KANAL !== 'test' || !od.mapp) return;
+    var res = await graf('/me/drive/special/approot:/installningar.json:/content', { tillat: [404], ra: true });
+    var huvud = res.status === 404 ? {} : await res.json().catch(function () { return {}; });
+    var ids = [huvud.mapp && huvud.mapp.id, huvud.rot && huvud.rot.id].filter(Boolean);
+    if (!ids.length || (ids.indexOf(od.mapp.id) < 0 && !(od.rot && ids.indexOf(od.rot.id) >= 0))) return;
+    // Koppla bort och glöm den riktiga datan i testversionens webbläsarlagring.
+    od.mapp = null; od.rot = null; od.lage = null; od.eTag = null; od.senast = null; od.regMapp = null; od.regETag = null; od.smutsig = false;
+    sparaOd();
+    sparaAppinstallningar({ mapp: null, rot: null, lage: null }).catch(function () { /* frivilligt */ });
+    ['v1', 'styrelsen', 'medlemsregister'].forEach(function (k) { try { localStorage.removeItem(LS + k); } catch (e) { /* tomt */ } });
+    try { sessionStorage.setItem(LS + 'sparr', '1'); } catch (e) { /* tomt */ }
+    location.reload();
+    throw new Error('Det här är föreningens riktiga mapp. Testversionen kopplas inte till den.');
+  }
   async function hamtaFranOneDrive() {
+    await kontrolleraTestmapp();
     await hamtaBokforing();
     await efterBokforing();
   }
@@ -12205,6 +12288,10 @@ var NYHETER = [
     var PENNA = '<path d="M4 20h4L19 9l-4-4L4 16z"/>', KAL = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', LISTA = '<path d="m4 7 2 2 4-4M4 17l2 2 4-4M13 7h7M13 17h7"/>';
     var kort = '';
     var nya = jag ? K.kommentarerTill(styrData(), jag, kommentarerSedda()) : [];
+    (jag ? K.arendenTill(styrData(), jag) : []).forEach(function (a) {
+      kort += '<div class="vantar-kort">' + ikon('<path d="M4 5h16v11H8l-4 4z"/>') + '<div class="vantar-text"><strong>Du är nämnd i ett ärende</strong><span>' + esc(a.text.split('\n')[0].slice(0, 90)) + '</span></div>' +
+        '<button class="btn btn-secondary" data-action="djuplank" data-typ="arende" data-mal="' + esc(a.id) + '">Öppna</button></div>';
+    });
     if (nya.length) {
       kort += '<div class="vantar-kort viktig">' + ikon('<path d="M4 5h16v11H8l-4 4z"/>') + '<div class="vantar-text"><strong>' + antal(nya.length, 'ny kommentar', 'nya kommentarer') + ' till dig</strong>' +
         nya.slice(-3).map(function (k) { return '<span><button class="lank-text" data-action="djuplank" data-typ="' + k.typ + '" data-mal="' + esc(k.mal) + '">' + esc(k.avNamn || k.av) + ': ' + esc(k.text.slice(0, 90)) + '</button></span>'; }).join('') + '</div>' +
@@ -12719,21 +12806,28 @@ var NYHETER = [
     return html + uppdragTabell(skriv);
   }
 
+  var arendeRedigera = null;
+  function markeraAt(t) { return esc(t).replace(/@([A-Za-zÀ-ÖØ-öø-ÿ][\wÀ-ÖØ-öø-ÿ-]*)/g, '<strong>@$1</strong>'); }
   function vyArenden() {
     var s = styrData(), skriv = styrBeh('styr') === 'write';
     var html = '<p class="faint" style="margin-top:0">Förslag som ska tas upp på årsmötet, till exempel ändringar i stadgarna. Ärenden med status Till årsmötet tas med i kallelsen och föredragningslistan.</p>';
     if (skriv) {
       html += '<div class="card"><h3 style="margin-top:0">Nytt ärende</h3>' +
         '<select id="nyArendeTyp" style="width:auto" aria-label="Typ">' + ARENDETYPER.map(function (t) { return '<option value="' + t[0] + '">' + esc(t[1]) + '</option>'; }).join('') + '</select>' +
-        '<textarea id="nyArendeText" rows="3" placeholder="Beskriv förslaget" aria-label="Beskriv förslaget"></textarea>' +
+        '<textarea id="nyArendeText" data-at rows="3" placeholder="Beskriv förslaget – skriv @namn för att nämna någon" aria-label="Beskriv förslaget"></textarea>' +
         '<div class="row"><button class="btn btn-small" data-action="styr-arende-ny">Lägg till</button></div></div>';
     }
     if (!s.arenden.length) return html + '<p class="faint">Inga ärenden.</p>';
     return html + s.arenden.map(function (a) {
       return '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><span class="tag">' + esc((ARENDETYPER.find(function (t) { return t[0] === a.typ; }) || ['', 'Ärende'])[1]) + '</span>' +
         '<select data-arende="' + esc(a.id) + '" style="width:auto" aria-label="Status"' + (skriv ? '' : ' disabled') + '>' + ARENDESTATUS.map(function (x) { return '<option value="' + x[0] + '"' + (a.status === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>' +
-        '<p style="white-space:pre-wrap;margin-bottom:0">' + esc(a.text) + '</p>' +
-        '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="kommentar-visa" data-typ="arende" data-id="' + esc(a.id) + '">💬 ' + K.kommentarerFor(s, 'arende', a.id).length + ' kommentarer</button></div>' +
+        (arendeRedigera === a.id
+          ? '<textarea id="arText_' + esc(a.id) + '" data-at rows="4" aria-label="Ändra ärendet">' + esc(a.text) + '</textarea><div class="row" style="margin-top:6px"><button class="btn btn-small" data-action="styr-arende-spara" data-id="' + esc(a.id) + '">Spara</button><button class="btn btn-secondary btn-small" data-action="styr-arende-avbryt">Avbryt</button></div>'
+          : '<p style="white-space:pre-wrap;margin-bottom:0" id="obj-arende-' + esc(a.id) + '">' + markeraAt(a.text) + '</p>') +
+        '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="kommentar-visa" data-typ="arende" data-id="' + esc(a.id) + '">💬 ' + K.kommentarerFor(s, 'arende', a.id).length + ' kommentarer</button>' +
+        (a.uppgift ? '<button class="lank-text" data-action="djuplank" data-typ="uppgift" data-mal="' + esc(a.uppgift) + '">Uppgift skapad</button>'
+          : skriv && (a.namnda || []).length ? '<button class="btn btn-secondary btn-small" data-action="styr-arende-uppgift" data-id="' + esc(a.id) + '">Gör till uppgift</button>' : '') +
+        (skriv && arendeRedigera !== a.id ? '<button class="btn btn-secondary btn-small" data-action="styr-arende-andra" data-id="' + esc(a.id) + '">Ändra</button><button class="btn btn-secondary btn-small" data-action="styr-arende-bort" data-id="' + esc(a.id) + '">Ta bort</button>' : '') + '</div>' +
         (kommentarOppen === 'arende:' + a.id ? kommentarTrad('arende', a.id) : '') + '</div>';
     }).join('');
   }
@@ -14868,7 +14962,27 @@ var NYHETER = [
       andraStyr('upp', K.andraMandat(uppData(), t.dataset.id, m));
     },
     'styr-uppdrag-bort': function (t) { if (window.confirm('Ta bort förtroendeuppdraget?')) andraStyr('upp', K.taBortUppdrag(uppData(), t.dataset.id)); },
-    'styr-arende-ny': function () { andraStyr('styr', K.laggTillArende(styrData(), { typ: varde('nyArendeTyp'), text: varde('nyArendeText') })); },
+    'styr-arende-ny': function () {
+      var d = K.laggTillArende(styrData(), { typ: varde('nyArendeTyp'), text: varde('nyArendeText'), av: mig() }, styrPersonerMedEpost());
+      andraStyr('styr', d);
+      var ny = d.arenden[d.arenden.length - 1];
+      if ((ny.namnda || []).length) visa('Ärendet är tillagt. ' + (ny.namnda.length === 1 ? 'Den som nämns' : 'De som nämns') + ' ser det under Väntar på dig.');
+    },
+    'styr-arende-andra': function (t) { arendeRedigera = t.dataset.id; render(); var f = document.getElementById('arText_' + t.dataset.id); if (f) f.focus(); },
+    'styr-arende-avbryt': function () { arendeRedigera = null; render(); },
+    'styr-arende-spara': function (t) { var id = t.dataset.id; andraStyr('styr', K.andraArendeText(styrData(), id, varde('arText_' + id), styrPersonerMedEpost()), false); arendeRedigera = null; render(); },
+    'styr-arende-bort': function (t) {
+      var a = styrData().arenden.find(function (x) { return x.id === t.dataset.id; }); if (!a) return;
+      var n = K.kommentarerFor(styrData(), 'arende', a.id).length;
+      if (!window.confirm('Ta bort ärendet "' + a.text.split('\n')[0].slice(0, 60) + '"' + (n ? ' och dess ' + antal(n, 'kommentar', 'kommentarer') : '') + '? Det går inte att ångra.')) return;
+      andraStyr('styr', K.taBortArende(styrData(), a.id), false); visa('Ärendet är borttaget.');
+    },
+    'styr-arende-uppgift': function (t) {
+      var d = K.arendeTillUppgift(styrData(), t.dataset.id, styrPersonerMedEpost(), mig());
+      andraStyr('styr', d, false);
+      var u = d.uppgifter[d.uppgifter.length - 1];
+      visa('Uppgiften är skapad' + (u.ansvarig ? ' och tilldelad ' + u.ansvarig : '') + '. Den finns under Uppgifter.');
+    },
     'valj-ar': function (t) { if (store.ar[t.dataset.ar]) { store.aktivt = t.dataset.ar; spara(); utkast = nyttUtkast(); render(); } },
     'kopiera-ekonomitext': function () {
       var el = document.getElementById('amEkonomitext');
@@ -16194,6 +16308,7 @@ var NYHETER = [
   if (!OVNING) laddaOd();
   else document.title = 'Övning – ' + document.title;
   if (KANAL === 'test') {
+    try { if (sessionStorage.getItem(LS + 'sparr')) { sessionStorage.removeItem(LS + 'sparr'); meddelande = { text: 'Testversionen var kopplad till föreningens riktiga mapp och har kopplats bort. Inget mer ändras där från testversionen. Välj en testmapp under Inställningar, OneDrive, till exempel Plätt test/Testföreningen.', fel: true }; } } catch (e) { /* tomt */ }
     document.title = 'Test – ' + document.title;
     var band = document.createElement('div');
     band.className = 'test-band ej-utskrift';
