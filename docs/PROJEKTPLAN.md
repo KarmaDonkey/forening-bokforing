@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Testmappar (testversion 1.88-test.6)
+
+- Spärren i 1.88-test.4 litade på huvudversionens inställningsfil i appmappen, som kan saknas (appmappen följer appregistreringens namn). Testversionen kopplades därför till den riktiga mappen hos användaren.
+- Nu arbetar testversionen bara i mappar med märkfilen `plätt-testmapp.txt` (`testmappBeslut`): en tom mapp märks, en mapp med bokföring utan märkfil vägras utan fråga, och huvudversionens mapp vägras alltid. Kontrollen görs vid första synken och vid start; en otillåten koppling tas bort och datan glöms i webbläsaren.
+- En testkopia av riktig bokföring: kopiera mappen i OneDrive och lägg märkfilen överst i kopian.
+- Översikten säger till när bokföringen bara finns i webbläsaren, med Koppla OneDrive, Spara en kopia och datum för senaste kopian.
+
 ## Föreningens gemensamma AI-nyckel (testversion 1.88-test.5)
 
 - Systemadministratören kan lägga in en nyckel för hela föreningen. Den sparas i styrelsens fil (`installningar`, `foreningsAi`), så alla i styrelsen och revisorn kan se den; en månadsgräns hos AI-tjänsten rekommenderas. En egen nyckel går före (`aiUppgifterFor`). Nyckeln följer inte med i säkerhetskopior.
@@ -284,7 +291,6 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
   1. Momskoll: klar i testversion 1.88-test.5 (`momskoll`, `MOMSGRANS`). Letar efter intäkter på konton 3000–3999 (utom bidrag 3980–3989) med nyckelord för sponsring, reklam, försäljning och uthyrning (försäljningskontona 3000–3099 alltid), jämför med omsättningsgränsen 120 000 kr och visar det i Att göra och under Bokslut.
   2. Moms i bokföringen som tillval för momsregistrerade föreningar: momskonton, moms per verifikation med AI-förslag, momsrapport per period med beloppen till momsdeklarationen.
   3. Deklarationshjälp: underlag för INK3 (om föreningen behöver deklarera, skattepliktiga inkomster, belopp); senare arvoden med arbetsgivardeklaration och kontrolluppgifter.
-- Förslag: stadgeändringar enligt listan under Öppna frågor.
 
 ## Integritet
 
