@@ -590,7 +590,8 @@ var VERSIONER = [
     version: '1.88-test.7', datum: '2026-11-28',
     nyheter: [
       'Plätt arbetar bara i föreningens huvudmapp: den letar inte längre efter mappar någon annanstans i OneDrive och föreslår aldrig att slå ihop eller flytta in mappar utifrån. Flytta huvudmappen flyttar den som den är.',
-      'Flera föreningar: under Min sida, Mina föreningar kan du lägga till fler föreningar, var och en med sin egen huvudmapp och sin egen data, och byta mellan dem. Byt förening finns också vid räkenskapsåret i menyn.'
+      'Flera föreningar: under Min sida, Mina föreningar kan du lägga till fler föreningar, var och en med sin egen huvudmapp och sin egen data, och byta mellan dem. Byt förening finns också vid räkenskapsåret i menyn.',
+      'Testversionen: när en mapp vägras står det varför och vad du kan göra, i stället för att sidan laddas om. Rättat att appen kunde fastna och leta efter föreningens mapp om och om igen.'
     ]
   },
   {
@@ -8230,6 +8231,7 @@ var NYHETER = [
       return 'uppdrag';
     }
     if (!inst.mapp) return null;
+    try { if (sessionStorage.getItem(LS + 'sparr-mapp') === inst.mapp.id) return null; } catch (e) { /* tomt */ }
     var post = await graf('/drives/' + inst.mapp.driveId + '/items/' + inst.mapp.id, { tillat: [403, 404] });
     if (typeof post === 'number') return null;
     od.mapp = inst.mapp;
@@ -8326,7 +8328,7 @@ var NYHETER = [
 
   // Första gången en mapp kopplas: ladda upp det som finns här, eller hämta det som finns i OneDrive.
   async function forstaSynk() {
-    await kontrolleraTestmapp();
+    await kontrolleraTestmapp(false);
     var meta = await graf(iMappen(DATAFIL), { tillat: [404] });
     if (meta === 404) {
       if (od.lage !== 'agare') throw new Error('Den delade mappen innehåller ingen bokföring från appen ännu.');
@@ -8381,7 +8383,8 @@ var NYHETER = [
   // Hämtar senaste versionen om någon annan enhet har sparat. Ändringar här som inte hunnit sparas ger en krock.
   // Testversionen får aldrig kopplas till den mapp som huvudversionen använder.
   var testmappOk = null;
-  async function kontrolleraTestmapp() {
+  // vidStart: mappen var redan kopplad och datan finns i webbläsaren; annars har användaren just valt mappen.
+  async function kontrolleraTestmapp(vidStart) {
     if (KANAL !== 'test' || !od.mapp || testmappOk === od.mapp.id) return;
     var res = await graf('/me/drive/special/approot:/installningar.json:/content', { tillat: [404], ra: true });
     var huvud = res.status === 404 ? {} : await res.json().catch(function () { return {}; });
@@ -8390,24 +8393,32 @@ var NYHETER = [
     var markPa = function (m) { return graf('/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(K.TESTMARKFIL) + ':', { tillat: [404] }).then(function (x) { return x !== 404; }); };
     var markt = (await markPa(topp)) || (od.rot ? await markPa(od.mapp) : false);
     var harData = !markt && (await graf(iMappen(DATAFIL), { tillat: [404] })) !== 404;
-    var beslut = K.testmappBeslut({ huvudmapp: ids.indexOf(od.mapp.id) >= 0 || (od.rot && ids.indexOf(od.rot.id) >= 0), markt: markt, harData: harData, kanSkriva: od.lage === 'agare' });
+    var arHuvud = ids.indexOf(od.mapp.id) >= 0 || !!(od.rot && ids.indexOf(od.rot.id) >= 0);
+    var beslut = K.testmappBeslut({ huvudmapp: arHuvud, markt: markt, harData: harData, kanSkriva: od.lage === 'agare' });
     if (beslut === 'marka') {
       await graf('/drives/' + topp.driveId + '/items/' + topp.id + ':/' + enc(K.TESTMARKFIL) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'text/plain' },
         body: 'Den här mappen är en testmapp för Plätts testversion. Testversionen arbetar bara i mappar med den här filen. Lägg aldrig filen i föreningens riktiga mapp.' });
       beslut = 'ok';
     }
     if (beslut === 'ok') { testmappOk = od.mapp.id; return; }
-    // Koppla bort och glöm den riktiga datan i testversionens webbläsarlagring.
+    // Koppla bort. Inställningsfilen sparas färdigt innan något mer händer, annars kopplas mappen in igen vid nästa start.
+    var sokvag = (od.rot || od.mapp).sokvag || (od.rot || od.mapp).namn || '';
+    try { sessionStorage.setItem(LS + 'sparr-mapp', od.mapp.id); } catch (e) { /* tomt */ }
     od.mapp = null; od.rot = null; od.lage = null; od.eTag = null; od.senast = null; od.regMapp = null; od.regETag = null; od.smutsig = false;
     sparaOd();
-    sparaAppinstallningar({ mapp: null, rot: null, lage: null }).catch(function () { /* frivilligt */ });
-    ['v1', 'styrelsen', 'medlemsregister'].forEach(function (k) { try { localStorage.removeItem(LSF + k); } catch (e) { /* tomt */ } });
-    try { sessionStorage.setItem(LS + 'sparr', '1'); } catch (e) { /* tomt */ }
-    location.reload();
-    throw new Error('Mappen är inte en testmapp. Testversionen kopplas inte till den.');
+    await sparaAppinstallningar({ mapp: null, rot: null, lage: null }).catch(function () { /* försöker igen nästa gång */ });
+    var text = arHuvud ? 'Mappen ' + sokvag + ' är föreningens riktiga mapp. Testversionen använder den aldrig. Välj en ny, tom mapp, till exempel Plätt test/Testföreningen.'
+      : 'Mappen ' + sokvag + ' har en bokföring men är inte märkt som testmapp, så testversionen använder den inte. Är det en testmapp och inte föreningens riktiga? Lägg då en fil som heter ' + K.TESTMARKFIL + ' överst i mappen i OneDrive och välj den igen. Annars: välj en ny, tom mapp.';
+    if (vidStart) {
+      // Datan från mappen finns i webbläsaren: glöm den och börja om.
+      ['v1', 'styrelsen', 'medlemsregister'].forEach(function (k) { try { localStorage.removeItem(LSF + k); } catch (e) { /* tomt */ } });
+      try { sessionStorage.setItem(LS + 'sparr', text); } catch (e) { /* tomt */ }
+      location.reload();
+    }
+    throw new Error(text);
   }
   async function hamtaFranOneDrive() {
-    await kontrolleraTestmapp();
+    await kontrolleraTestmapp(true);
     await hamtaBokforing();
     await efterBokforing();
   }
@@ -16570,7 +16581,7 @@ var NYHETER = [
   if (!OVNING) laddaOd();
   else document.title = 'Övning – ' + document.title;
   if (KANAL === 'test') {
-    try { if (sessionStorage.getItem(LS + 'sparr')) { sessionStorage.removeItem(LS + 'sparr'); meddelande = { text: 'Testversionen var kopplad till en mapp som inte är en testmapp, troligen föreningens riktiga, och har kopplats bort. Inget mer ändras där från testversionen. Välj en ny, tom mapp under Inställningar, OneDrive, till exempel Plätt test/Testföreningen; den märks då som testmapp. Vill du prova med en kopia av den riktiga bokföringen: kopiera mappen i OneDrive och lägg en fil som heter ' + K.TESTMARKFIL + ' överst i kopian.', fel: true }; } } catch (e) { /* tomt */ }
+    try { var sp = sessionStorage.getItem(LS + 'sparr'); if (sp) { sessionStorage.removeItem(LS + 'sparr'); meddelande = { text: 'Testversionen var kopplad till en mapp som inte är en testmapp och har kopplats bort. Inget mer ändras där från testversionen. ' + (sp.length > 1 ? sp : ''), fel: true }; } } catch (e) { /* tomt */ }
     document.title = 'Test – ' + document.title;
     var band = document.createElement('div');
     band.className = 'test-band ej-utskrift';
