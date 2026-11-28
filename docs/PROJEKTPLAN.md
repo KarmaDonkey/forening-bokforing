@@ -269,6 +269,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Bara huvudmappen och flera föreningar (testversion 1.88-test.7)
+
+- Plätt arbetar bara i föreningens huvudmapp. Sökningen efter Styrelsearbete i hela OneDrive är borttagen, liksom att slå ihop eller flytta in mappar utifrån och "Samla appens mappar". Flytta huvudmappen flyttar den som den är.
+- Flera föreningar: Mina föreningar på Min sida och Byt förening i menyn. Den öppna föreningen (`aktiv-forening`) har egna nycklar i webbläsaren (`LSF`: data, OneDrive-koppling, Kom igång, kopior, avsändare) och egen IndexedDB. I inställningsfilen ligger den första föreningen överst som tidigare och fler under `foreningar[id]` (`appinstallningarFor`, `appinstallningarAndring`, `foreningarIInstallningar`), så att listan följer med till andra enheter. En ny förening får samma inloggning men ingen mapp.
+- Testmappar: en vägrad mapp glöms i inställningsfilen innan något mer händer (rättar en loop i test.6), och när användaren själv väljer en vägrad mapp står det varför i stället för att sidan laddas om.
+
 ## Testmappar (testversion 1.88-test.6)
 
 - Spärren i 1.88-test.4 litade på huvudversionens inställningsfil i appmappen, som kan saknas (appmappen följer appregistreringens namn). Testversionen kopplades därför till den riktiga mappen hos användaren.
