@@ -587,6 +587,27 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.88', datum: '2026-11-28',
+    nyheter: [
+      'Nytt sedan du var här sist: ett kort i översikten med de största nyheterna för din roll.',
+      'Kom igång: en checklista för systemadministratören med det som behöver göras en gång, som bockas av av sig själv.',
+      'Flera föreningar: Mina föreningar på Min sida och Byt förening i menyn, med egen huvudmapp och egen data för varje förening. Plätt arbetar bara i föreningens huvudmapp och letar aldrig någon annanstans i OneDrive.',
+      'Ärenden: @namn med Väntar på dig och påminnelse, Gör till uppgift, och ärenden kan ändras och tas bort.',
+      'Momskoll: Plätt säger till om intäkter som kan vara momspliktiga och hur nära föreningen är omsättningsgränsen.',
+      'AI-hjälpen: Fråga Plätt svarar bara om appen och föreningen, med ett tak per dag. Systemadministratören kan lägga in en gemensam AI-nyckel för hela föreningen.',
+      'Styrelsens funktioner fungerar för styrelsen även när någon annan har skrivrätten till bokföringen, och styrelsen börjar i översikten.',
+      'Stadgar kan väljas från alla filtyper, med tydligt besked om äldre Word-filer (.doc). Min sida har en ruta Konto med Logga ut.',
+      'Mejl direkt erbjuds bara för konton med en riktig brevlåda hos Microsoft, så att mejlen inte hamnar i skräpposten, och mejlen säger tydligare vem som skickar och vad Plätt är.'
+    ]
+  },
+  {
+    version: '1.88-test.8', datum: '2026-11-28',
+    nyheter: [
+      'Mejl direkt från appen erbjuds bara för konton med en riktig brevlåda hos Microsoft (Outlook.com, Hotmail, Live eller föreningens Microsoft 365). Ett konto med Gmail eller egen domän får mejlprogrammet i stället, så att mejlen inte hamnar i skräpposten. Samma kontroll för föreningens avsändaradress.',
+      'Tydligare mejl: ämnesraden säger vilken förening det gäller, och texten säger vem som skickar och vad Plätt är.'
+    ]
+  },
+  {
     version: '1.88-test.7', datum: '2026-11-28',
     nyheter: [
       'Plätt arbetar bara i föreningens huvudmapp: den letar inte längre efter mappar någon annanstans i OneDrive och föreslår aldrig att slå ihop eller flytta in mappar utifrån. Flytta huvudmappen flyttar den som den är.',
@@ -1428,6 +1449,11 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.88', rubrik: 'Flera föreningar', text: 'Arbetar du för flera föreningar kan du lägga till dem under Min sida och byta mellan dem. Var och en har sin egen huvudmapp och sin egen data.', vy: 'min' },
+  { version: '1.88', rubrik: 'Kom igång', text: 'En checklista i översikten med det som behöver göras en gång för att föreningen ska kunna använda Plätt fullt ut.', vy: 'oversikt', roller: ['admin'] },
+  { version: '1.88', rubrik: 'Momskoll', text: 'Plätt säger till om intäkter som kan vara momspliktiga, till exempel sponsring och försäljning, och hur nära föreningen är omsättningsgränsen.', vy: 'bokslut', roller: BOK },
+  { version: '1.88', rubrik: '@namn i ärenden', text: 'Nämn någon i ett ärende, så ser hen det under Väntar på dig. Gör till uppgift skapar en uppgift med en gång.', vy: 'st-arenden', roller: STYR },
+  { version: '1.88', rubrik: 'En gemensam AI-nyckel', text: 'Systemadministratören kan lägga in en AI-nyckel för hela föreningen, så att alla i styrelsen kan använda AI-hjälpen utan egen nyckel.', handling: 'till-ai-installning', roller: ['admin'] },
   { version: '1.85', rubrik: 'Utskick från föreningens egen adress', text: 'Logga in med föreningens konto bara för att skicka, så kommer utskick och påminnelser från föreningen och svaren hamnar i föreningens brevlåda.', vy: 'st-utskick', roller: STYR },
   { version: '1.85', rubrik: 'Logga in med föreningens Microsoft 365', text: 'Föreningar med Microsoft 365 kan använda sina jobb- eller skolkonton.', vy: 'min' },
   { version: '1.84', rubrik: 'Utskick och påminnelser', text: 'Mallar för välkomstmejl och inför årsmötet, och ett mejl till var och en med det som väntar på just hen.', vy: 'st-utskick', roller: STYR },
@@ -5131,9 +5157,19 @@ var NYHETER = [
   // Mejl om en uppgift, för mejlprogrammet (mailto) eller Microsoft Graph.
   function uppgiftsmejl(u, opt) {
     opt = opt || {};
-    var text = 'Hej' + (u.ansvarig ? ' ' + u.ansvarig.split(' ')[0] : '') + '!\n\nDu har fått en uppgift' + (opt.forening ? ' i ' + opt.forening : '') + ':\n\n' + u.text +
-      (u.datum ? '\nSenast: ' + u.datum : '') + '\n\nDu ser den under Styrelsen, Uppgifter' + (opt.lank ? ': ' + opt.lank : '') + '.' + (opt.fran ? '\n\nHälsningar\n' + opt.fran : '');
-    return { till: u.ansvarigEpost || '', amne: 'Uppgift: ' + (u.text.length > 60 ? u.text.slice(0, 57) + '…' : u.text), text: text };
+    var kort = u.text.length > 60 ? u.text.slice(0, 57) + '…' : u.text;
+    var text = 'Hej' + (u.ansvarig ? ' ' + u.ansvarig.split(' ')[0] : '') + '!\n\n' + (opt.fran ? opt.fran + ' har gett dig' : 'Du har fått') + ' en uppgift' + (opt.forening ? ' i ' + opt.forening : '') + ':\n\n' + u.text +
+      (u.datum ? '\nSenast: ' + u.datum : '') + '\n\nDu hittar den i Plätt, appen vi använder för styrelsearbetet, under Styrelsen, Uppgifter.' + (opt.lank ? '\nÖppna uppgiften i Plätt: ' + opt.lank : '') +
+      (opt.fran ? '\n\nHälsningar\n' + opt.fran : '');
+    return { till: u.ansvarigEpost || '', amne: (opt.forening ? 'Ny uppgift i ' + opt.forening + ': ' : 'Ny uppgift: ') + kort, text: text };
+  }
+  // Har kontot en riktig brevlåda hos Microsoft? Ett Microsoft-konto som skapats med en Gmail-adress eller egen domän
+  // skickar annars från en dold outlook_…@outlook.com-adress, och mejlen hamnar ofta i skräpposten.
+  var MICROSOFT_DOMANER = ['outlook.com', 'outlook.se', 'hotmail.com', 'hotmail.se', 'live.com', 'live.se', 'msn.com', 'passport.com', 'windowslive.com'];
+  function harMicrosoftBrevlada(epost, kontotyp) {
+    if (kontotyp === 'forening') return true;
+    var d = String(epost || '').toLowerCase().split('@')[1] || '';
+    return MICROSOFT_DOMANER.indexOf(d) >= 0;
   }
   function mailtoLank(m) { return 'mailto:' + encodeURIComponent(m.till) + '?subject=' + encodeURIComponent(m.amne) + '&body=' + encodeURIComponent(m.text); }
   function grafMejl(m) {
@@ -5200,9 +5236,10 @@ var NYHETER = [
       .concat(p.arsrapporter.map(function (x) { return '- ' + x.titel; })).join('\n'));
     if (p.uppgifter.length) del.push('Dina uppgifter:\n' + p.uppgifter.map(function (u) { return '- ' + u.text + (u.datum ? (u.sen ? ' (skulle vara klar ' : ' (senast ') + u.datum + ')' : '') + lank('uppgift', u.id); }).join('\n'));
     if (p.nastaMote) del.push('Nästa möte: ' + p.nastaMote.datum + (p.nastaMote.tid ? ' kl ' + p.nastaMote.tid : '') + (p.nastaMote.plats ? ', ' + p.nastaMote.plats : '') + '.');
+    del.push('Allt finns i Plätt, appen vi använder för styrelsearbetet.');
     var fornamn = String(p.person.namn || '').split(/\s+/)[0];
     return { till: p.person.epost, amne: 'Det här väntar på dig' + (opt.forening ? ' i ' + opt.forening : ''),
-      text: 'Hej' + (fornamn ? ' ' + fornamn : '') + '!\n\n' + del.join('\n\n') + '\n\nAllt finns i Plätt' + (opt.lank ? ': ' + String(opt.lank).replace(/#.*$/, '') : '') + '.' + (opt.fran ? '\n\nHälsningar\n' + opt.fran : '') };
+      text: 'Hej' + (fornamn ? ' ' + fornamn : '') + '!\n\n' + del.join('\n\n') + (opt.lank ? '\nÖppna Plätt: ' + String(opt.lank).replace(/#.*$/, '') : '') + (opt.fran ? '\n\nHälsningar\n' + opt.fran : '') };
   }
   // Mallar för utskick till styrelsen. fakta kommer från appen.
   function utskickMall(typ, f) {
@@ -6520,6 +6557,7 @@ var NYHETER = [
     odAuktoritet: odAuktoritet,
     ROLLSTEG: ROLLSTEG,
     jamforVersion: jamforVersion,
+    harMicrosoftBrevlada: harMicrosoftBrevlada,
     appinstallningarFor: appinstallningarFor,
     appinstallningarAndring: appinstallningarAndring,
     foreningarIInstallningar: foreningarIInstallningar,
@@ -7560,7 +7598,8 @@ var NYHETER = [
     var pa = mejlDirekt();
     html += '<div class="card"><h3 style="margin-top:0">Mejl om uppgifter</h3>' +
       '<p style="margin-top:0">När du tilldelar någon en uppgift kan du meddela med mejl. Som standard öppnas ditt eget mejlprogram med ett färdigt mejl.</p>' +
-      '<label class="vaxel"><input type="checkbox" data-mejldirekt' + (pa ? ' checked' : '') + (odAnslutet() ? '' : ' disabled') + '> <span><strong>Skicka mejl direkt från appen</strong> ' + (pa ? 'på' : 'av') + '</span></label>' +
+      (odAnslutet() && !kanMejlaDirekt() ? '<p class="faint">Ditt Microsoft-konto (' + esc(od.konto || '') + ') har ingen brevlåda hos Microsoft. Mejl som skickas direkt skulle komma från en dold Outlook-adress och hamna i skräpposten, så Plätt öppnar ditt eget mejlprogram när du skickar. Då kommer mejlen fram som vanligt.</p>' :
+      '<label class="vaxel"><input type="checkbox" data-mejldirekt' + (pa ? ' checked' : '') + (odAnslutet() ? '' : ' disabled') + '> <span><strong>Skicka mejl direkt från appen</strong> ' + (pa ? 'på' : 'av') + '</span></label>') +
       '<p class="faint">Mejlet skickas från ditt eget Microsoft-konto (Outlook.com eller Hotmail), samma som du loggar in med, och hamnar i din mapp Skickat. ' +
       'När du slår på det frågar Microsoft en gång om lov att "skicka e-post som du". Appen kan inte läsa din e-post. Har ditt Microsoft-konto ingen Outlook-brevlåda (t.ex. om det skapats med en Gmail-adress) öppnas mejlprogrammet i stället. ' +
       'Behörigheten kan tas bort under account.microsoft.com, Sekretess, Appar och tjänster.</p>' +
@@ -7958,7 +7997,10 @@ var NYHETER = [
   var OD_OMFANG = 'Files.ReadWrite.All offline_access User.Read';
   // Mejl direkt från appen är ett personligt val: då begärs också behörigheten att skicka e-post från den egna brevlådan.
   var MEJL_DIREKT = LS + 'mejl-direkt';
-  function mejlDirekt() { try { return localStorage.getItem(MEJL_DIREKT) === '1'; } catch (e) { return false; } }
+  function mejlDirektVal() { try { return localStorage.getItem(MEJL_DIREKT) === '1'; } catch (e) { return false; } }
+  // Bara konton med en riktig brevlåda hos Microsoft skickar direkt; andra får mejlprogrammet.
+  function kanMejlaDirekt() { return K.harMicrosoftBrevlada(od.konto, od.kontotyp); }
+  function mejlDirekt() { return mejlDirektVal() && kanMejlaDirekt(); }
   function sattMejlDirekt(pa) { try { if (pa) localStorage.setItem(MEJL_DIREKT, '1'); else localStorage.removeItem(MEJL_DIREKT); } catch (e) { /* tomt */ } }
   function odOmfang() { return OD_OMFANG + (mejlDirekt() ? ' Mail.Send' : ''); }
   var ROLLFIL = 'roller.json';
@@ -8263,7 +8305,13 @@ var NYHETER = [
         await avsTokenAnrop({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: omdirigering(), code_verifier: sparad.verifierare });
         var res = await fetch(GRAF + '/me', { headers: { Authorization: 'Bearer ' + avsNu.token } });
         var vem = await res.json().catch(function () { return {}; });
-        avsandare.konto = vem.mail || vem.userPrincipalName || 'föreningens konto';
+        var konto = vem.mail || vem.userPrincipalName || '';
+        if (!K.harMicrosoftBrevlada(konto, avsandare.kontotyp)) {
+          avsandare = { kontotyp: avsandare.kontotyp }; avsNu.token = null; sparaAvs();
+          avsNu.fel = 'Kontot ' + konto + ' har ingen brevlåda hos Microsoft, så mejlen skulle komma från en dold Outlook-adress och hamna i skräpposten. Logga in med föreningens adress hos Outlook.com eller Microsoft 365.';
+          return;
+        }
+        avsandare.konto = konto;
         avsandare.namn = vem.displayName || '';
         sparaAvs();
         meddelande = { text: 'Utskick och påminnelser skickas nu från ' + avsandare.konto + '.' };

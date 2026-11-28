@@ -51,11 +51,22 @@ test('ansvarig och tilldelad av sparas, och filtren Mina och Tilldelade av mig',
 test('mejl om en uppgift', () => {
   const m = K.uppgiftsmejl({ text: 'Boka lokal', ansvarig: 'Anna Exempelsson', ansvarigEpost: 'anna@exempel.se', datum: '2026-12-01' }, { forening: 'Testföreningen', fran: 'Bo Test', lank: 'https://exempel.se/app' });
   assert.equal(m.till, 'anna@exempel.se');
-  assert.equal(m.amne, 'Uppgift: Boka lokal');
+  assert.equal(m.amne, 'Ny uppgift i Testföreningen: Boka lokal');
+  assert.match(m.text, /Bo Test har gett dig en uppgift i Testföreningen/);
+  assert.match(m.text, /Öppna uppgiften i Plätt: https:\/\/exempel\.se\/app/);
   assert.match(m.text, /^Hej Anna!/);
   assert.match(m.text, /Senast: 2026-12-01/);
-  assert.match(K.mailtoLank(m), /^mailto:anna%40exempel\.se\?subject=Uppgift%3A%20Boka%20lokal&body=Hej%20Anna/);
+  assert.match(K.mailtoLank(m), /^mailto:anna%40exempel\.se\?subject=Ny%20uppgift%20i%20Testf%C3%B6reningen%3A%20Boka%20lokal&body=Hej%20Anna/);
   const g = K.grafMejl(m);
   assert.equal(g.message.toRecipients[0].emailAddress.address, 'anna@exempel.se');
   assert.equal(g.saveToSentItems, true);
+});
+
+test('mejl direkt bara med en riktig brevlåda hos Microsoft', () => {
+  assert.equal(K.harMicrosoftBrevlada('anna@outlook.com'), true);
+  assert.equal(K.harMicrosoftBrevlada('Bo@Hotmail.SE'), true);
+  assert.equal(K.harMicrosoftBrevlada('anna@gmail.com'), false);
+  assert.equal(K.harMicrosoftBrevlada('kassor@exempel.se'), false);
+  assert.equal(K.harMicrosoftBrevlada('kassor@exempel.se', 'forening'), true, 'Microsoft 365-konton har brevlåda');
+  assert.equal(K.harMicrosoftBrevlada(''), false);
 });
