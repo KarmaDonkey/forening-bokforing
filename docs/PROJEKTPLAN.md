@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Föreningens gemensamma AI-nyckel (testversion 1.88-test.5)
+
+- Systemadministratören kan lägga in en nyckel för hela föreningen. Den sparas i styrelsens fil (`installningar`, `foreningsAi`), så alla i styrelsen och revisorn kan se den; en månadsgräns hos AI-tjänsten rekommenderas. En egen nyckel går före (`aiUppgifterFor`). Nyckeln följer inte med i säkerhetskopior.
+
 ## Avgränsning
 
 - Plätt är för ideella föreningar, inte för företag. Företagsbokföring har etablerade aktörer och kräver en servicenivå som inte går att ge när Plätt inte är huvudsysslan.
@@ -277,7 +281,7 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 ## Kommande
 
 - Moms och deklaration för föreningar, i tre steg (reglerna kontrolleras mot Skatteverket innan de byggs):
-  1. Momskoll: säger till när föreningen kanske behöver tänka på moms eller deklaration (sponsring med motprestation, försäljning, intäkter nära omsättningsgränsen) och förklarar vad det betyder. Byggs först, när användaren säger till.
+  1. Momskoll: klar i testversion 1.88-test.5 (`momskoll`, `MOMSGRANS`). Letar efter intäkter på konton 3000–3999 (utom bidrag 3980–3989) med nyckelord för sponsring, reklam, försäljning och uthyrning (försäljningskontona 3000–3099 alltid), jämför med omsättningsgränsen 120 000 kr och visar det i Att göra och under Bokslut.
   2. Moms i bokföringen som tillval för momsregistrerade föreningar: momskonton, moms per verifikation med AI-förslag, momsrapport per period med beloppen till momsdeklarationen.
   3. Deklarationshjälp: underlag för INK3 (om föreningen behöver deklarera, skattepliktiga inkomster, belopp); senare arvoden med arbetsgivardeklaration och kontrolluppgifter.
 - Förslag: stadgeändringar enligt listan under Öppna frågor.
