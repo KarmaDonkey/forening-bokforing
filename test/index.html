@@ -350,6 +350,7 @@
   .kom-bock { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--guld); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
   .kom-lista li.klar .kom-bock { background: var(--guld); color: #2B2F3A; }
   .kom-knappar { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+  .moms-varning { border-left: 4px solid var(--guld); }
   .om-slogan { font-size: 18px; font-weight: 600; margin-top: 0; }
   .ovning-banner .btn-secondary { background: #fff; color: #2B2F3A; border-color: rgba(43, 47, 58, 0.18); }
   .ai-kort textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid rgba(55, 63, 81, 0.25); border-radius: 8px; padding: 8px 10px; width: 100%; line-height: 1.5; }
@@ -584,6 +585,13 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.88-test.5', datum: '2026-11-28',
+    nyheter: [
+      'Momskoll: Plätt letar efter intäkter som kan vara momspliktiga (sponsring med motprestation, reklam, försäljning och uthyrning), säger till i översikten och förklarar under Bokslut hur nära föreningen är omsättningsgränsen och om den kan behöva deklarera.',
+      'Föreningens gemensamma AI-nyckel: systemadministratören lägger in en nyckel för hela föreningen under AI-hjälp, så att alla i styrelsen kan använda AI utan egen nyckel. En egen nyckel går före, och den gemensamma följer inte med i säkerhetskopior.'
+    ]
+  },
   {
     version: '1.88-test.4', datum: '2026-11-28',
     nyheter: [
@@ -4510,12 +4518,12 @@ var NYHETER = [
   var STYRFORMAT = 'foreningsbokforing-styrelse';
   var UPPDRAGFORMAT = 'foreningsbokforing-uppdrag';
 
-  function tomStyrelse() { return { format: STYRFORMAT, moten: [], uppgifter: [], dokument: [], arenden: [], rapporter: [], stadgar: [], kontakter: [], kommentarer: [], utskick: [] }; }
+  function tomStyrelse() { return { format: STYRFORMAT, moten: [], uppgifter: [], dokument: [], arenden: [], rapporter: [], stadgar: [], kontakter: [], kommentarer: [], utskick: [], installningar: [] }; }
   function tomaUppdrag() { return { format: UPPDRAGFORMAT, uppdrag: [] }; }
   function normaliseraStyrelse(d) {
     var t = tomStyrelse();
     d = d && typeof d === 'object' ? d : {};
-    ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick'].forEach(function (k) { if (Array.isArray(d[k])) t[k] = d[k]; });
+    ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar'].forEach(function (k) { if (Array.isArray(d[k])) t[k] = d[k]; });
     return t;
   }
   function normaliseraUppdrag(d) { return { format: UPPDRAGFORMAT, uppdrag: d && Array.isArray(d.uppdrag) ? d.uppdrag : [] }; }
@@ -5202,6 +5210,58 @@ var NYHETER = [
     if (i < rader.length) kropp += '…\n';
     return (amne ? '*' + amne + '*\n' : '') + kropp + (lank ? 'Läs mer i Plätt: ' + lank : '').trim();
   }
+  // ---------- Föreningens gemensamma AI-nyckel ----------
+  // Sparas i styrelsens fil, så att alla i styrelsen kan använda AI-hjälpen utan egen nyckel. En egen nyckel går före.
+  function foreningsAi(styr) { return ((styr && styr.installningar) || []).find(function (x) { return x.id === 'ai'; }) || null; }
+  function sattForeningsAi(styr, a) {
+    var t = AI_TJANSTVAL.map(function (x) { return x[0]; });
+    if (t.indexOf(a.tjanst) < 0) throw BokforingsFel('Okänd AI-tjänst.');
+    if (!String(a.nyckel || '').trim()) throw BokforingsFel('Klistra in nyckeln först.');
+    if (a.tjanst !== 'claude' && !String(a.modell || '').trim()) throw BokforingsFel('Fyll i modellen.');
+    if ((a.tjanst === 'azure' || a.tjanst === 'foundry') && !azureResurs(a.resurs)) throw BokforingsFel('Fyll i resursens namn eller adress.');
+    var x = { id: 'ai', tjanst: a.tjanst, nyckel: String(a.nyckel).trim(), modell: String(a.modell || '').trim(), resurs: String(a.resurs || '').trim(), av: String(a.av || '').toLowerCase(), tid: a.tid || '' };
+    return Object.assign({}, styr, { installningar: (styr.installningar || []).filter(function (y) { return y.id !== 'ai'; }).concat([x]) });
+  }
+  function taBortForeningsAi(styr) { return Object.assign({}, styr, { installningar: (styr.installningar || []).filter(function (y) { return y.id !== 'ai'; }) }); }
+  // Vilka uppgifter som gäller för tjänsten: de egna om de finns, annars föreningens om de gäller samma tjänst.
+  function aiUppgifterFor(tjanst, egna, forening) {
+    if (egna && egna.nyckel) return Object.assign({ kalla: 'egen' }, egna);
+    if (forening && forening.tjanst === tjanst) return { nyckel: forening.nyckel, modell: forening.modell, resurs: forening.resurs, kalla: 'forening' };
+    return null;
+  }
+
+  // ---------- Momskoll ----------
+  // Intäkter som kan vara momspliktiga i en ideell förening: sponsring med motprestation, reklam, försäljning och uthyrning.
+  // Reglerna är förenklade; Plätt säger till och förklarar, föreningen kontrollerar med Skatteverket.
+  var MOMSGRANS = 12000000; // 120 000 kr per år (ören), omsättningsgränsen för momsbefrielse från 2025
+  var MOMSKATEGORIER = [
+    { id: 'sponsring', namn: 'Sponsring', re: /sponsr/i, text: 'Sponsring där sponsorn får något tillbaka, till exempel reklam eller logga på tröjan, är ofta momspliktig.' },
+    { id: 'reklam', namn: 'Reklam och annonser', re: /reklam|annons|logga|banderoll|skylt/i, text: 'Försäljning av reklamplats och annonser är momspliktig.' },
+    { id: 'forsaljning', namn: 'Försäljning', re: /kiosk|café|cafe|fika|försälj|sålt|sålda|merch|tröj|t-shirt|varor/i, text: 'Försäljning av varor, till exempel i kiosk eller av kläder, kan vara momspliktig om den är mer än tillfällig.' },
+    { id: 'uthyrning', namn: 'Uthyrning', re: /uthyr|hyr ut|hyrt ut|lokalhyra från/i, text: 'Uthyrning av lokaler och utrustning kan vara momspliktig.' }
+  ];
+  function momskoll(ar, opt) {
+    opt = opt || {};
+    var grans = opt.grans || MOMSGRANS, kat = {};
+    (ar && ar.verifikationer || []).forEach(function (v) {
+      v.rader.forEach(function (r) {
+        // Intäkter krediteras (negativt belopp) på konton 3000–3999. Bidrag (3980–3989) räknas aldrig; övriga bara med ett nyckelord i texten,
+        // utom försäljningskontona 3000–3099 som alltid räknas.
+        var nr = Number(r.konto);
+        if (!(nr >= 3000 && nr < 4000) || (nr >= 3980 && nr < 3990) || r.belopp >= 0) return;
+        var text = (v.text || '') + ' ' + (r.text || '');
+        var k = MOMSKATEGORIER.find(function (x) { return x.re.test(text); }) || (nr < 3100 ? MOMSKATEGORIER[2] : null);
+        if (!k) return;
+        var o = kat[k.id] || (kat[k.id] = { id: k.id, namn: k.namn, text: k.text, summa: 0, antal: 0 });
+        o.summa += -r.belopp; o.antal++;
+      });
+    });
+    var lista = MOMSKATEGORIER.map(function (k) { return kat[k.id]; }).filter(Boolean);
+    var summa = lista.reduce(function (s, x) { return s + x.summa; }, 0);
+    var niva = !summa ? 'ingen' : summa >= grans ? 'over' : summa >= grans * 0.8 ? 'nara' : 'info';
+    return { niva: niva, summa: summa, grans: grans, kategorier: lista, deklaration: summa > 0 };
+  }
+
   // ---------- Kom igång (för den första systemadministratören) ----------
   // f: läget i föreningen. hoppade: steg som markerats som inte aktuella.
   function komIgangSteg(f, hoppade) {
@@ -6405,6 +6465,12 @@ var NYHETER = [
     odAuktoritet: odAuktoritet,
     ROLLSTEG: ROLLSTEG,
     jamforVersion: jamforVersion,
+    foreningsAi: foreningsAi,
+    sattForeningsAi: sattForeningsAi,
+    taBortForeningsAi: taBortForeningsAi,
+    aiUppgifterFor: aiUppgifterFor,
+    MOMSGRANS: MOMSGRANS,
+    momskoll: momskoll,
     andraArendeText: andraArendeText,
     taBortArende: taBortArende,
     arendenTill: arendenTill,
@@ -6820,6 +6886,11 @@ var NYHETER = [
   // ---------- Claude ----------
 
   function lasNyckel() { try { return localStorage.getItem(NYCKEL) || ''; } catch (e) { return ''; } }
+  // Uppgifterna för en AI-tjänst: de egna, annars föreningens gemensamma.
+  function aiUppgifter(t) {
+    var fa = K.foreningsAi(styrData());
+    return K.aiUppgifterFor(t, t === 'claude' ? { nyckel: lasNyckel() } : aiKonfig()[t], fa);
+  }
   function nyckelUtgar() { try { return localStorage.getItem(NYCKEL_UTGAR) || ''; } catch (e) { return ''; } }
   function dagarKvar(datum) { return Math.round((new Date(datum + 'T00:00:00') - new Date(idag() + 'T00:00:00')) / 86400000); }
   var sdkModul = null;
@@ -6847,7 +6918,7 @@ var NYHETER = [
   }
 
   async function claudeKlient() {
-    var nyckel = lasNyckel();
+    var nyckel = (aiUppgifter('claude') || {}).nyckel;
     if (!nyckel) throw new Error('Lägg in en API-nyckel för Claude under "År och arkiv" först.');
     if (!sdkModul) sdkModul = await import(SDK_URL);
     return new sdkModul.default({ apiKey: nyckel, dangerouslyAllowBrowser: true });
@@ -6896,8 +6967,8 @@ var NYHETER = [
   function sparaAiKonfig(k) { try { localStorage.setItem(AI_KONFIG, JSON.stringify(k)); } catch (e) { throw new Error('Uppgifterna kunde inte sparas i webbläsaren.'); } }
   function aiKonfigurerad(t) {
     t = t || K.aiTjanstFor(store.forening);
-    if (t === 'claude') return !!lasNyckel();
-    var k = aiKonfig()[t] || {};
+    var k = aiUppgifter(t) || {};
+    if (t === 'claude') return !!k.nyckel;
     return !!(k.nyckel && k.modell && (t === 'openai' || K.azureResurs(k.resurs)));
   }
   // Fetch som ger begripliga fel. "Failed to fetch" betyder oftast att tjänsten inte tillåter anrop direkt från en webbsida.
@@ -6917,16 +6988,16 @@ var NYHETER = [
     return K.openaiSvar(json);
   }
   AI_TJANSTER.openai = { namn: 'ChatGPT', svar: function (u) {
-    var k = aiKonfig().openai || {};
+    var k = aiUppgifter('openai') || {};
     return aiFetch(K.aiAdress('openai'), { Authorization: 'Bearer ' + k.nyckel }, K.openaiBegaran(u, k.modell));
   } };
   AI_TJANSTER.azure = { namn: 'Azure OpenAI', svar: function (u) {
-    var k = aiKonfig().azure || {};
+    var k = aiUppgifter('azure') || {};
     return aiFetch(K.aiAdress('azure', k.resurs), { 'api-key': k.nyckel }, K.openaiBegaran(u, k.modell));
   } };
   // Claude i Microsoft Foundry har samma API som Claude, på föreningens Azure-adress.
   AI_TJANSTER.foundry = { namn: 'Claude i Microsoft Foundry', svar: async function (u) {
-    var k = aiKonfig().foundry || {};
+    var k = aiUppgifter('foundry') || {};
     if (!sdkModul) sdkModul = await import(SDK_URL);
     var client = new sdkModul.default({ apiKey: k.nyckel, baseURL: K.aiAdress('foundry', k.resurs), dangerouslyAllowBrowser: true });
     var svar;
@@ -6978,6 +7049,26 @@ var NYHETER = [
     var admin = !odAnslutet() || minaRoller().indexOf('admin') >= 0;
     return '<p class="faint">Sätt en månadsgräns för kostnaden hos AI-tjänsten (hos Anthropic under Limits i Console, i Azure under Cost Management, Budgets). Då kan det aldrig kosta mer än ni har bestämt.</p>' +
       (admin ? '<label for="aiFragor">Frågor till Fråga Plätt per dag och enhet</label><input id="aiFragor" type="number" min="1" max="500" inputmode="numeric" data-aifragor value="' + hjalpTak() + '" style="max-width:120px"' + (lasLage() ? ' disabled' : '') + '>' : '');
+  }
+  function foreningsNyckelHtml() {
+    var fa = K.foreningsAi(styrData()), t = K.aiTjanstFor(store.forening);
+    var admin = !odAnslutet() || minaRoller().indexOf('admin') >= 0, skriv = styrBeh('styr') === 'write';
+    var egen = (aiUppgifter(t) || {}).kalla === 'egen';
+    var html = '<h3>Föreningens gemensamma nyckel</h3>';
+    if (fa) {
+      html += '<p style="margin-top:0">Föreningen har en gemensam nyckel för ' + esc(K.aiTjanstNamn(fa.tjanst)) + (fa.av ? ', inlagd av ' + esc(odNu.roller ? K.visaPerson(odNu.roller, fa.av) : fa.av) : '') + (fa.tid ? ' ' + esc(fa.tid.slice(0, 10)) : '') + '. ' +
+        (fa.tjanst !== t ? 'Den gäller inte den tjänst föreningen använder nu.' : egen ? 'Du använder din egen nyckel, som går före.' : 'Du använder den, så du behöver ingen egen.') + '</p>';
+      if (admin && skriv) html += '<div class="row"><button class="btn btn-secondary btn-small" data-action="styr-foreningsnyckel-bort">Ta bort den gemensamma nyckeln</button></div>';
+      return html;
+    }
+    if (!admin) return html + '<p class="faint" style="margin-top:0">Ingen gemensam nyckel. Systemadministratören kan lägga in en, så att alla i styrelsen kan använda AI-hjälpen utan egen nyckel.</p>';
+    var azure = t === 'azure' || t === 'foundry';
+    return html + '<p class="faint" style="margin-top:0">En nyckel för hela föreningen, så att alla i styrelsen kan använda AI-hjälpen utan att skaffa egen. Den sparas i styrelsens fil i OneDrive: alla i styrelsen och revisorn kan se den. ' +
+      'Skapa den i föreningens eget konto hos ' + esc(K.aiTjanstNamn(t)) + ' och sätt en månadsgräns där. Den som har en egen nyckel använder sin egen.</p>' +
+      '<div class="grid2"><div><label for="fnNyckel">API-nyckel för ' + esc(K.aiTjanstNamn(t)) + '</label><input type="password" id="fnNyckel" autocomplete="off"></div>' +
+      (azure ? '<div><label for="fnResurs">Resurs (namn eller adress)</label><input id="fnResurs"></div>' : '') +
+      (t !== 'claude' ? '<div><label for="fnModell">' + (azure ? 'Modell (driftsättningens namn)' : 'Modell') + '</label><input id="fnModell"></div>' : '') + '</div>' +
+      (skriv ? '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="styr-foreningsnyckel-spara">Spara den gemensamma nyckeln</button></div>' : '<p class="faint">Du kan inte ändra styrelsens material just nu.</p>');
   }
   function aiKonfigForm(t) {
     var k = aiKonfig()[t] || {};
@@ -7055,6 +7146,7 @@ var NYHETER = [
       var am = arsmoteData(ar);
       if (am.motesdatum) rader.push('Årsmöte: ' + am.motesdatum + '.');
     }
+    if (ar) { var mk = K.momskoll(ar); if (mk.niva !== 'ingen') rader.push('Momskoll: ' + mk.kategorier.map(function (k) { return k.namn + ' ' + kr(k.summa); }).join(', ') + ' i år, omsättningsgräns ' + kr(mk.grans) + '.'); }
     if (arAdmin() && !OVNING) { var ki = komIgangLage(); if (ki.kvar) rader.push('Kom igång: ' + ki.klara + ' av ' + ki.steg.length + ' steg klara. Nästa steg: ' + ki.nasta.rubrik + ' (' + ki.nasta.text + ').'); }
     var fr = nastaFrister();
     if (fr.length) rader.push('Nästa frister: ' + fr.map(function (f) { return f.datum + ' ' + f.text; }).join(' | '));
@@ -7238,6 +7330,21 @@ var NYHETER = [
     document.body.appendChild(input);
     input.addEventListener('change', function () { setTimeout(function () { input.remove(); }, 0); });
     input.click();
+  }
+
+  // ---------- Momskoll ----------
+  var MOMSNIVA = {
+    info: ['Föreningen har intäkter som kan vara momspliktiga', 'Beloppet är under omsättningsgränsen, så föreningen kan troligen slippa moms. Men intäkterna kan vara skattepliktiga, och då kan föreningen behöva lämna inkomstdeklaration.'],
+    nara: ['Föreningen närmar sig omsättningsgränsen för moms', 'Över gränsen behöver föreningen troligen momsregistreras. Kontrollera med Skatteverket i god tid.'],
+    over: ['Föreningen har passerat omsättningsgränsen för moms', 'Föreningen behöver troligen vara momsregistrerad och kan behöva lämna inkomstdeklaration. Kontakta Skatteverket.']
+  };
+  function momsKort(ar, kompakt) {
+    var m = ar ? K.momskoll(ar) : null;
+    if (!m || m.niva === 'ingen') return kompakt ? '' : '<div class="card"><h3 style="margin-top:0">Moms och deklaration' + hjalp('moms') + '</h3><p class="ok" style="margin:0">Plätt hittar inga intäkter i år som brukar vara momspliktiga, till exempel sponsring med motprestation, reklam, försäljning eller uthyrning.</p></div>';
+    var n = MOMSNIVA[m.niva];
+    return '<div class="card' + (m.niva === 'info' ? '' : ' moms-varning') + '"><h3 style="margin-top:0">' + esc(n[0]) + hjalp('moms') + '</h3><p style="margin-top:0">' + esc(n[1]) + '</p>' +
+      '<ul class="checklista">' + m.kategorier.map(function (k) { return '<li><div><strong>' + esc(k.namn) + ': ' + kr(k.summa) + '</strong> <span class="faint">(' + antal(k.antal, 'post', 'poster') + ')</span><br><span class="faint">' + esc(k.text) + '</span></div></li>'; }).join('') + '</ul>' +
+      '<p class="faint" style="margin-bottom:0">Sammanlagt ' + kr(m.summa) + ' av omsättningsgränsen ' + kr(m.grans) + ' i år. Plätt bedömer utifrån texten och kontot; det är ett stöd, inte ett besked från Skatteverket.</p></div>';
   }
 
   // ---------- Kom igång ----------
@@ -8325,7 +8432,7 @@ var NYHETER = [
   // Förtroendeuppdragen ligger i en egen fil i mappen, så att den kan delas med valberedningen utan resten.
 
   var STYRFILER = {
-    styr: { fil: STYRFIL, tom: K.tomStyrelse, norm: K.normaliseraStyrelse, nycklar: ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick'] },
+    styr: { fil: STYRFIL, tom: K.tomStyrelse, norm: K.normaliseraStyrelse, nycklar: ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar'] },
     upp: { fil: UPPDRAGFIL, tom: K.tomaUppdrag, norm: K.normaliseraUppdrag, nycklar: ['uppdrag'] }
   };
 
@@ -8722,7 +8829,7 @@ var NYHETER = [
     var gammalSokvag = (od.mapp.sokvag || '').replace(/\/+$/, '');
     if (gammalSokvag && (sokvag === gammalSokvag || sokvag.indexOf(gammalSokvag + '/') === 0)) throw new Error('Den nya mappen kan inte ligga i bokföringsmappen.');
     sattStatus('Sparar innan flytten…');
-    laddaNer('sakerhetskopia-fore-flytten-' + idag() + '.json', JSON.stringify({ bokforing: bokforingsdata(), styrelsen: { styrelse: sty.styr.data, uppdrag: sty.upp.data } }, null, 1), 'application/json');
+    laddaNer('sakerhetskopia-fore-flytten-' + idag() + '.json', JSON.stringify({ bokforing: bokforingsdata(), styrelsen: { styrelse: K.taBortForeningsAi(sty.styr.data), uppdrag: sty.upp.data } }, null, 1), 'application/json');
     await synkaUpp();
     await synkaStyrelsen().catch(function () { /* sparas igen efteråt */ });
     if (od.smutsig || od.regSmutsig) throw new Error('Allt kunde inte sparas i OneDrive. Försök igen.');
@@ -11016,7 +11123,7 @@ var NYHETER = [
       resultat: '<button class="btn btn-small" data-action="bokfor-resultat">Bokför årets resultat</button>',
       last: '<button class="btn btn-small" data-action="las-aret">Lås året</button>'
     };
-    var html = '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
+    var html = momsKort(ar, false).replace('<div class="card', '<div id="moms" class="card') + '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
     lista.forEach(function (x) {
       html += '<li class="' + (x.klar ? 'klar' : x.varning ? 'varning' : 'kvar') + '"><span class="bock" aria-hidden="true">' + (x.klar ? '✓' : x.varning ? '!' : '○') + '</span>' +
         '<div><div>' + esc(x.text) + '</div>' + (!x.klar && !lasLage() && steg[x.id] ? '<div class="row" style="margin-top:6px">' + steg[x.id] + '</div>' : '') + '</div></li>';
@@ -11516,7 +11623,7 @@ var NYHETER = [
       'och hjälper styrelsen med utkast till protokoll, verksamhetsberättelse och kallelse. Du godkänner alltid förslag och utkast innan något sparas. ' +
       'Underlag och texter skickas till den valda AI-tjänsten när du använder funktionerna; personnummer tas bort ur styrelsens texter först. ' +
       'Utan AI-hjälp läses kontoutdrag i CSV och Excel som vanligt, och allt annat görs för hand.</p>' +
-      (aiPa ? aiTjanstValHtml() + aiGranserHtml() + (K.aiTjanstFor(store.forening) !== 'claude' ? aiKonfigForm(K.aiTjanstFor(store.forening)) : '<h3>API-nyckel</h3><p>Claude kräver en API-nyckel från platform.claude.com, där användningen betalas per anrop. Nyckeln är personlig. ' +
+      (aiPa ? aiTjanstValHtml() + aiGranserHtml() + foreningsNyckelHtml() + (K.aiTjanstFor(store.forening) !== 'claude' ? aiKonfigForm(K.aiTjanstFor(store.forening)) : '<h3>API-nyckel</h3><p>Claude kräver en API-nyckel från platform.claude.com, där användningen betalas per anrop. Nyckeln är personlig. ' +
       'Ett vanligt kvitto kostar några tiotals öre att tolka.</p>' +
       '<p class="faint">' + (od.refreshToken ? 'Nyckeln sparas i webbläsaren och i din privata appmapp i OneDrive (Appar/Föreningsbokföring), så att den följer med till dina andra enheter. Den ligger inte i föreningens delade mapp.'
         : 'Nyckeln sparas i den här webbläsaren. När appen är kopplad till OneDrive följer den med till dina andra enheter.') +
@@ -11560,6 +11667,14 @@ var NYHETER = [
   };
 
   var HJALP = {
+    moms: {
+      rubrik: 'Moms och deklaration',
+      vad: 'En allmännyttig ideell förening betalar normalt ingen moms på medlemsavgifter, träningsavgifter och bidrag, och behöver oftast inte lämna inkomstdeklaration. Det kan ändras om föreningen bedriver näringsverksamhet.',
+      varfor: 'Sponsring med motprestation, reklam, försäljning och uthyrning kan vara momspliktiga och ge skattepliktig inkomst. Under en omsättningsgräns (120 000 kr per år sedan 2025) kan föreningen slippa moms, men den behöver ändå veta om det.',
+      lista: ['Sponsring där sponsorn får något tillbaka, till exempel reklam eller logga på tröjan.', 'Försäljning av reklamplats och annonser.', 'Försäljning av varor i kiosk, café eller av kläder, om den är mer än tillfällig.', 'Uthyrning av lokaler och utrustning.'],
+      gor: 'Plätt letar efter sådana intäkter i bokföringen utifrån texten och kontot och säger till. Det är ett stöd, inte ett besked: kontrollera med Skatteverket om föreningen behöver momsregistreras eller deklarera. Plätt fyller inte i något hos Skatteverket.',
+      las: ['skv']
+    },
     regler: {
       rubrik: 'Konteringsregler',
       vad: 'Regler som säger vilket konto en betalning brukar bokföras på, utifrån texten eller referensen i kontoutdraget.',
@@ -12353,6 +12468,9 @@ var NYHETER = [
           var avf = K.attAvfora(reg(), idag(), store.ar).length;
           if (avf) gor += rad(antal(avf, 'medlem ska', 'medlemmar ska') + ' avföras enligt stadgarna.', '<button class="btn btn-secondary btn-small" data-action="medl-vy" data-mvy="lista">Medlemmar</button>');
         }
+        var mk = K.momskoll(ar);
+        if (mk.niva === 'nara' || mk.niva === 'over') gor += rad(MOMSNIVA[mk.niva][0] + ' (' + kr(mk.summa) + ' av ' + kr(mk.grans) + ').', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
+        else if (mk.niva === 'info') gor += rad('Föreningen har intäkter som kan vara momspliktiga (' + kr(mk.summa) + '). Under gränsen, men bra att känna till.', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
       }
       html += '<div class="card"><h3 style="margin-top:0">Att göra</h3>' + (gor ? '<ul class="checklista varningar">' + gor + '</ul>' : '<p class="ok" style="margin:0">Inget att göra just nu.</p>') + '</div>';
     }
@@ -13158,7 +13276,8 @@ var NYHETER = [
   // En helkopia: bokföringen, medlemsregistret och styrelsens material i en fil.
   function helkopia() {
     return { format: 'foreningsbokforing-helkopia', skapad: new Date().toISOString(), version: SYNLIGA_VERSIONER[0].version, forening: store.forening.namn || '',
-      bokforing: bokforingsdata(), medlemsregister: store.medlemsregister, styrelsen: sty.styr.data, uppdrag: sty.upp.data };
+      bokforing: bokforingsdata(), medlemsregister: store.medlemsregister, styrelsen: K.taBortForeningsAi(sty.styr.data), uppdrag: sty.upp.data };
+    // Föreningens gemensamma AI-nyckel följer inte med i säkerhetskopian.
   }
   function laddaNerHelkopia(prefix) {
     laddaNer(helkopiaNamn(prefix), JSON.stringify(helkopia()), 'application/json');
@@ -14967,6 +15086,14 @@ var NYHETER = [
       andraStyr('styr', d);
       var ny = d.arenden[d.arenden.length - 1];
       if ((ny.namnda || []).length) visa('Ärendet är tillagt. ' + (ny.namnda.length === 1 ? 'Den som nämns' : 'De som nämns') + ' ser det under Väntar på dig.');
+    },
+    'styr-foreningsnyckel-spara': function () {
+      andraStyr('styr', K.sattForeningsAi(styrData(), { tjanst: K.aiTjanstFor(store.forening), nyckel: varde('fnNyckel'), modell: varde('fnModell'), resurs: varde('fnResurs'), av: mig(), tid: new Date().toISOString() }), false);
+      visa('Den gemensamma nyckeln är sparad. Alla i styrelsen kan nu använda AI-hjälpen.');
+    },
+    'styr-foreningsnyckel-bort': function () {
+      if (!window.confirm('Ta bort föreningens gemensamma nyckel? De som inte har en egen kan då inte använda AI-hjälpen. Ta också bort nyckeln hos AI-tjänsten om den ska sluta gälla helt.')) return;
+      andraStyr('styr', K.taBortForeningsAi(styrData()), false); visa('Den gemensamma nyckeln är borttagen.');
     },
     'styr-arende-andra': function (t) { arendeRedigera = t.dataset.id; render(); var f = document.getElementById('arText_' + t.dataset.id); if (f) f.focus(); },
     'styr-arende-avbryt': function () { arendeRedigera = null; render(); },
