@@ -269,9 +269,18 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Avgränsning
+
+- Plätt är för ideella föreningar, inte för företag. Företagsbokföring har etablerade aktörer och kräver en servicenivå som inte går att ge när Plätt inte är huvudsysslan.
+- Moms och deklaration byggs för föreningar som behöver det: Plätt räknar fram och förklarar, föreningen lämnar uppgifterna till Skatteverket själv.
+
 ## Kommande
 
-- Inga beslutade versioner. Förslag: stadgeändringar enligt listan under Öppna frågor.
+- Moms och deklaration för föreningar, i tre steg (reglerna kontrolleras mot Skatteverket innan de byggs):
+  1. Momskoll: säger till när föreningen kanske behöver tänka på moms eller deklaration (sponsring med motprestation, försäljning, intäkter nära omsättningsgränsen) och förklarar vad det betyder. Byggs först, när användaren säger till.
+  2. Moms i bokföringen som tillval för momsregistrerade föreningar: momskonton, moms per verifikation med AI-förslag, momsrapport per period med beloppen till momsdeklarationen.
+  3. Deklarationshjälp: underlag för INK3 (om föreningen behöver deklarera, skattepliktiga inkomster, belopp); senare arvoden med arbetsgivardeklaration och kontrolluppgifter.
+- Förslag: stadgeändringar enligt listan under Öppna frågor.
 
 ## Integritet
 
