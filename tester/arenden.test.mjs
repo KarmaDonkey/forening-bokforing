@@ -45,3 +45,12 @@ test('ändra och ta bort ärenden', () => {
   assert.equal(s.arenden.length, 0);
   assert.deepEqual(json(s.kommentarer.map(k => k.typ)), ['mote'], 'ärendets kommentarer tas bort, andra blir kvar');
 });
+
+test('testmappar: bara märkta mappar, en tom mapp märks, en mapp med bokföring vägras', () => {
+  assert.equal(K.testmappBeslut({ markt: true, harData: true, kanSkriva: true }), 'ok');
+  assert.equal(K.testmappBeslut({ markt: false, harData: false, kanSkriva: true }), 'marka');
+  assert.equal(K.testmappBeslut({ markt: false, harData: true, kanSkriva: true }), 'vagra');
+  assert.equal(K.testmappBeslut({ markt: false, harData: false, kanSkriva: false }), 'vagra', 'delad mapp kan inte märkas');
+  assert.equal(K.testmappBeslut({ huvudmapp: true, markt: true, harData: true, kanSkriva: true }), 'vagra', 'huvudversionens mapp vägras även med märkfil');
+  assert.equal(K.TESTMARKFIL, 'plätt-testmapp.txt');
+});
