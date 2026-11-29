@@ -587,6 +587,82 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89', datum: '2026-11-29',
+    nyheter: [
+      'Mötespaket: handlingar inför varje möte med underlag, bilagor och beslutsförslag per punkt. Styrelsen läser i förväg, markerar Läst, ställer frågor per punkt och visar stöd för förslagen. Förslagen läggs i protokollet med ett klick.',
+      'Samlad granskning av stadgarna mot flera källor på en gång, med en minimal nivå (bara det som måste ändras) och en utökad. Varje förslag säger vad som kan hända om ni avstår, och valda förslag läggs i utkastet till nya stadgar.',
+      'Revisorer: Plätt jämför valda revisorer med stadgarna och varnar för jäv. Revisorerna får en egen mapp där de skriver revisionsberättelsen och skriver under den elektroniskt; en Word-mall finns för papper.',
+      'Deklarationshjälp för Inkomstdeklaration 3 under Bokslut: intäkterna sorteras i Skatteverkets kategorier, 75-procentsregeln räknas och beloppen till bilagan Särskild uppgift visas. Sista dag syns under Att göra.',
+      'Moms för momsregistrerade föreningar (tillval): momskonton, momshjälp i Ny verifikation, moms på fakturor, avdrag för ingående moms från kvitton, momsrapport per period och momsavräkning.',
+      'Utlägg: bara de som väntar på utbetalning syns direkt; utbetalda ligger hopfällda.'
+    ]
+  },
+  {
+    version: '1.89-test.8', datum: '2026-11-29',
+    nyheter: [
+      'Utlägg: bara utlägg som väntar på utbetalning syns direkt. Utbetalda utlägg ligger hopfällda längst ner, senaste först, med sammanställningen kvar. Inget tas bort.'
+    ]
+  },
+  {
+    version: '1.89-test.7', datum: '2026-11-29',
+    nyheter: [
+      'Moms på fakturor: för en momsregistrerad förening anges priset utan moms och momssatsen per rad (25, 12, 6 eller 0 procent). Fakturan visar summa utan moms, moms per sats, att betala och momsregistreringsnumret.',
+      'När fakturan betalas delar förslaget till verifikation upp beloppet på intäktskonton och momskonton.',
+      'AI läser momsen från kvitton och fakturor. Hör inköpet till den momspliktiga verksamheten kryssar kassören i Dra av momsen, så bokförs den ingående momsen på 2641. Annars blir hela beloppet kostnad.'
+    ]
+  },
+  {
+    version: '1.89-test.6', datum: '2026-11-29',
+    nyheter: [
+      'Revisionsberättelsen skrivs i Plätt och skrivs under elektroniskt av revisorerna. Revisorerna får skrivrätt till en egen mapp, Styrelsearbete/Revision, men till inget annat. Systemadministratören skapar mappen med ett klick, och den delas med alla som har rollen revisor.',
+      'Revisorn utgår från mallen, låser texten och väljer vilka som ska skriva under. Var och en skriver under med sitt Microsoft-konto, och en kontrollsumma visar att texten inte har ändrats. Det som väntar på revisorn syns under Väntar på dig.',
+      'När alla har skrivit under kan styrelsen spara den undertecknade revisionsberättelsen som PDF i ÅM-mappen, så bockas den av bland årsmötets handlingar.'
+    ]
+  },
+  {
+    version: '1.89-test.5', datum: '2026-11-29',
+    nyheter: [
+      'Moms för momsregistrerade föreningar (tillval under Inställningar, År och arkiv): registreringsdatum, redovisningsperiod (helår, kvartal eller månad) och momsregistreringsnummer. Momskontona enligt BAS läggs till i kontoplanen.',
+      'Ny verifikation får en momshjälp: ange beloppet inklusive moms och momssatsen, så fyller Plätt i netto och moms. Ingående moms dras bara av när kostnaden hör till den momspliktiga verksamheten; annars blir hela beloppet kostnad.',
+      'Under Bokslut visas en momsrapport per period med fälten i momsdeklarationen (05, 10, 11, 12, 48 och 49) i hela kronor, sista dag att deklarera och betala, och knappen Bokför momsavräkningen mot 2650. Perioder som ska deklareras syns under Att göra.'
+    ]
+  },
+  {
+    version: '1.89-test.4', datum: '2026-11-29',
+    nyheter: [
+      'Deklarationshjälp under Bokslut: Plätt sorterar årets intäkter i Skatteverkets kategorier (skattefria ideella intäkter, kapital, naturligt samband, hävdvunna och annan rörelse). Kassören kan ändra varje kategori.',
+      'Plätt räknar 75-procentsregeln för rörelseinkomsterna och säger vad som gäller. För en allmännyttig förening med bara skattefri verksamhet visas beloppen till bilagan Särskild uppgift (INK3SUF, fält 4.1–4.9) i hela kronor.',
+      'Frågan om allmännytta tar hjälp av stadgegranskningen mot Skatteverkets krav. Sista dag att deklarera räknas fram och syns under Att göra tills deklarationen är markerad som lämnad.',
+      'Revisorer: utan stadgar säger Att göra bara att ingen revisor är inlagd.'
+    ]
+  },
+  {
+    version: '1.89-test.3', datum: '2026-11-29',
+    nyheter: [
+      'Revisorer: under Förtroendeuppdrag och Årsmötet visar Plätt hur många revisorer och suppleanter stadgarna kräver och hur många som är valda, och varnar om någon är både revisor och vald till styrelsen. Det syns också under Att göra.',
+      'Vem kan vara revisor: kort vägledning om val, jäv och var man kan hitta en revisor. Stockholms stad kräver revisionsberättelse från den eller de revisorer som valts, så en revisor räcker om stadgarna säger det.',
+      'Mall för revisionsberättelsen som Word-fil, med rader för underskrift för varje vald revisor. Finns under Förtroendeuppdrag, Årsmötet och För revisorerna.'
+    ]
+  },
+  {
+    version: '1.89-test.2', datum: '2026-11-29',
+    nyheter: [
+      'Samlad granskning av stadgarna: kryssa i flera källor (Stockholms stad, Skatteverket, RF, god sed) och granska dem på en gång. Varje paragraf får ett förslag som löser kraven från alla källor, med var kraven kommer ifrån och en markering när två källor krockar.',
+      'Minimal eller utökad: Minimal ändrar bara där stadgarna strider mot ett krav eller kravet måste stå i stadgarna, med så lite text som möjligt. Utökad tar också med rekommenderade förbättringar.',
+      'Varje förslag säger vad som kan hända om ni avstår. Krav som kan uppfyllas utan stadgeändring, till exempel med ett styrelsebeslut eller en policy, samlas för sig.',
+      'Välj förslag och lägg dem i utkastet till nya stadgar med ett klick, och gå vidare därifrån med jämförelse och ärende till årsmötet.'
+    ]
+  },
+  {
+    version: '1.89-test.1', datum: '2026-11-29',
+    nyheter: [
+      'Mötespaket: varje möte har fliken Handlingar inför mötet. Varje punkt på dagordningen kan få underlag, bilagor (fil i mötets mapp, länk, ärende, utkast till nya stadgar eller en ögonblicksbild av ekonomin) och ett beslutsförslag.',
+      'Skicka ut handlingarna: styrelsen ser dem under Väntar på dig och i påminnelsen, och kan få ett mejl. Ändras något efter utskicket syns det, och den som skickar ut igen ber alla läsa på nytt.',
+      'Läsa i förväg: Jag har läst handlingarna, frågor och kommentarer på varje punkt med @namn, och stöd för beslutsförslagen (stöder, stöder inte, vill diskutera). Ordföranden ser vilka som har läst.',
+      'På mötet: beslutsförslagen kan läggas i protokollet som beslut med ett klick. AI kan föreslå en kort sammanfattning, I korthet, som granskas innan den skickas ut.'
+    ]
+  },
+  {
     version: '1.88', datum: '2026-11-28',
     nyheter: [
       'Nytt sedan du var här sist: ett kort i översikten med de största nyheterna för din roll.',
@@ -1449,6 +1525,11 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.89', rubrik: 'Handlingar inför mötet', text: 'Lägg underlag, bilagor och beslutsförslag på dagordningen och skicka ut. Styrelsen läser i förväg, ställer frågor och visar vad de tycker om förslagen.', vy: 'st-moten', roller: STYR },
+  { version: '1.89', rubrik: 'Samlad granskning av stadgarna', text: 'Granska mot Stockholms stad, Skatteverket och RF på en gång. Börja med det minimala: bara det som måste ändras.', vy: 'st-stadgar', roller: STYR },
+  { version: '1.89', rubrik: 'Revisionsberättelse i Plätt', text: 'Revisorerna skriver revisionsberättelsen och skriver under den elektroniskt i en egen mapp. Plätt jämför också valda revisorer med stadgarna.', vy: 'st-uppdrag', roller: STYR.concat(['revisor']) },
+  { version: '1.89', rubrik: 'Deklarationshjälp', text: 'Underlag för Inkomstdeklaration 3 under Bokslut: vad som är skattefritt, 75-procentsregeln och beloppen till bilagan Särskild uppgift.', vy: 'bokslut', roller: BOK },
+  { version: '1.89', rubrik: 'Moms för momsregistrerade föreningar', text: 'Slå på under Inställningar, År och arkiv om föreningen är momsregistrerad: momskonton, moms på fakturor och kvitton och momsrapport per period.', vy: 'arkiv', roller: BOK },
   { version: '1.88', rubrik: 'Flera föreningar', text: 'Arbetar du för flera föreningar kan du lägga till dem under Min sida och byta mellan dem. Var och en har sin egen huvudmapp och sin egen data.', vy: 'min' },
   { version: '1.88', rubrik: 'Kom igång', text: 'En checklista i översikten med det som behöver göras en gång för att föreningen ska kunna använda Plätt fullt ut.', vy: 'oversikt', roller: ['admin'] },
   { version: '1.88', rubrik: 'Momskoll', text: 'Plätt säger till om intäkter som kan vara momspliktiga, till exempel sponsring och försäljning, och hur nära föreningen är omsättningsgränsen.', vy: 'bokslut', roller: BOK },
@@ -3136,7 +3217,11 @@ var NYHETER = [
       text = [us[0].motpart, us[0].beskrivning].filter(Boolean).join(': ') + (us[0].valuta ? ' (' + valutaText(us[0], bankrad.belopp) + ')' : '');
       kalla = 'underlag';
     } else if (us.length && (summaUnderlag === bankrad.belopp || avrundning)) {
-      us.forEach(function (u) { rader.push({ konto: giltigt(u.foreslagetKonto) || giltigt(regelKonto), belopp: -bankbelopp(u) }); });
+      us.forEach(function (u) {
+        var del = underlagDelning(u), tecken = bankbelopp(u) < 0 ? -1 : 1;
+        if (del) del.forEach(function (d) { rader.push({ konto: giltigt(d.konto) || d.konto, belopp: -tecken * d.belopp }); });
+        else rader.push({ konto: giltigt(u.foreslagetKonto) || giltigt(regelKonto), belopp: -bankbelopp(u) });
+      });
       if (avrundning) rader.push({ konto: AVRUNDNINGSKONTO.nr, belopp: avrundning });
       var person = us[0].utlaggPerson && us.every(function (u) { return u.utlagg === us[0].utlagg; }) ? us[0].utlaggPerson : null;
       text = person ? 'Utlägg ' + person + ': ' + us.map(function (u) { return u.beskrivning || u.motpart; }).filter(function (t, i, l) { return t && l.indexOf(t) === i; }).join(', ')
@@ -3481,8 +3566,38 @@ var NYHETER = [
   // Antal får ha decimaler (t.ex. 1,5 timme); totalen avrundas till hela ören.
   function dokumentRadTotal(rad) { return Math.round(Number(rad.antal) * rad.pris); }
 
-  function dokumentSumma(dok) {
-    return (dok.rader || []).reduce(function (s, r) { return s + dokumentRadTotal(r); }, 0);
+  // Moms på en faktura eller ett kvitto: priset på raderna är utan moms, och momsen räknas per momssats på summan för satsen.
+  // Rader utan moms (moms saknas eller 0) påverkas inte, så dokument från en förening utan moms ser ut som förut.
+  function dokumentMoms(dok) {
+    var netto = 0, perSats = {};
+    (dok.rader || []).forEach(function (r) {
+      var t = dokumentRadTotal(r), sats = Number(r.moms) || 0;
+      netto += t;
+      if (sats) perSats[sats] = (perSats[sats] || 0) + t;
+    });
+    var moms = Object.keys(perSats).sort(function (a, b) { return b - a; }).map(function (sats) { return { sats: Number(sats), underlag: perSats[sats], moms: Math.round(perSats[sats] * Number(sats) / 100) }; });
+    return { netto: netto, moms: moms, momsSumma: moms.reduce(function (s, x) { return s + x.moms; }, 0), total: netto + moms.reduce(function (s, x) { return s + x.moms; }, 0) };
+  }
+  function dokumentSumma(dok) { return dokumentMoms(dok).total; }
+  // Hur fakturans belopp fördelas på konton: netto per intäktskonto och moms per momskonto. Null utan moms.
+  function dokumentDelning(dok) {
+    var m = dokumentMoms(dok);
+    if (!m.momsSumma) return null;
+    var per = {};
+    (dok.rader || []).forEach(function (r) {
+      var sats = Number(r.moms) || 0, konto = r.konto || (sats && MOMSKONTON[sats] ? MOMSKONTON[sats].intakt : '');
+      per[konto] = (per[konto] || 0) + dokumentRadTotal(r);
+    });
+    var ut = Object.keys(per).map(function (k) { return { konto: k, belopp: per[k] }; });
+    m.moms.forEach(function (x) { ut.push({ konto: MOMSKONTON[x.sats].utg, belopp: x.moms }); });
+    return ut;
+  }
+  // Fördelningen av ett underlags belopp på konton: fakturans delning, eller avdragen ingående moms på ett inköp.
+  // Beloppen är positiva och summerar till underlagets belopp. Null betyder ett konto för hela beloppet.
+  function underlagDelning(u) {
+    if (u.delning && u.delning.length) return u.delning;
+    if (u.riktning === 'utgift' && u.momsAvdrag && u.moms > 0 && u.moms < u.belopp && u.foreslagetKonto) return [{ konto: u.foreslagetKonto, belopp: u.belopp - u.moms }, { konto: MOMSKONTON.ing, belopp: u.moms }];
+    return null;
   }
 
   function valideraDokument(dok) {
@@ -3511,13 +3626,13 @@ var NYHETER = [
   // Kontot som förekommer med störst belopp på fakturans rader.
   function huvudkonto(dok) {
     var per = {};
-    (dok.rader || []).forEach(function (r) { if (r.konto) per[r.konto] = (per[r.konto] || 0) + dokumentRadTotal(r); });
+    (dok.rader || []).forEach(function (r) { var k = r.konto || (Number(r.moms) && MOMSKONTON[Number(r.moms)] ? MOMSKONTON[Number(r.moms)].intakt : ''); if (k) per[k] = (per[k] || 0) + dokumentRadTotal(r); });
     return Object.keys(per).sort(function (a, b) { return per[b] - per[a] || (a < b ? -1 : 1); })[0] || '';
   }
 
   // En skickad faktura blir ett underlag som väntar på inbetalning.
   function fakturaTillUnderlag(dok, filnamn) {
-    return {
+    var u = {
       id: 'dok-' + dok.id,
       filnamn: filnamn,
       dokumenttyp: 'utgaende_faktura',
@@ -3533,6 +3648,9 @@ var NYHETER = [
       foreslagetKonto: huvudkonto(dok),
       kontoKalla: 'faktura'
     };
+    var del = dokumentDelning(dok);
+    if (del) u.delning = del;
+    return u;
   }
 
   // Läser in föreningsuppgifter från en fil. Ifyllda uppgifter behålls; poster som redan finns läggs inte till igen.
@@ -4549,7 +4667,7 @@ var NYHETER = [
     if (!d || d.format !== ROLLFORMAT || !Array.isArray(d.personer)) throw BokforingsFel('roller.json har ett okänt format.');
     // Rollen Styrelse (före 1.24) blir Ledamot.
     var roll = function (r) { return r === 'styrelse' ? 'ledamot' : r; };
-    return { format: ROLLFORMAT, personer: d.personer.map(function (p) { var x = { epost: normEpost(p.epost), roller: (p.roller || []).map(roll).filter(function (r, i, l) { return l.indexOf(r) === i; }) }; if (p.apelido) x.apelido = String(p.apelido); return x; }), skrivratt: normEpost(d.skrivratt), logg: d.logg || [], regMapp: d.regMapp || null, styrMapp: d.styrMapp || null, styrRot: d.styrRot || null, uppdragFil: d.uppdragFil || null };
+    return { format: ROLLFORMAT, personer: d.personer.map(function (p) { var x = { epost: normEpost(p.epost), roller: (p.roller || []).map(roll).filter(function (r, i, l) { return l.indexOf(r) === i; }) }; if (p.apelido) x.apelido = String(p.apelido); return x; }), skrivratt: normEpost(d.skrivratt), logg: d.logg || [], regMapp: d.regMapp || null, styrMapp: d.styrMapp || null, styrRot: d.styrRot || null, uppdragFil: d.uppdragFil || null, revMapp: d.revMapp || null };
   }
 
 
@@ -4560,12 +4678,12 @@ var NYHETER = [
   var STYRFORMAT = 'foreningsbokforing-styrelse';
   var UPPDRAGFORMAT = 'foreningsbokforing-uppdrag';
 
-  function tomStyrelse() { return { format: STYRFORMAT, moten: [], uppgifter: [], dokument: [], arenden: [], rapporter: [], stadgar: [], kontakter: [], kommentarer: [], utskick: [], installningar: [] }; }
+  function tomStyrelse() { return { format: STYRFORMAT, moten: [], uppgifter: [], dokument: [], arenden: [], rapporter: [], stadgar: [], kontakter: [], kommentarer: [], utskick: [], installningar: [], paketsvar: [] }; }
   function tomaUppdrag() { return { format: UPPDRAGFORMAT, uppdrag: [] }; }
   function normaliseraStyrelse(d) {
     var t = tomStyrelse();
     d = d && typeof d === 'object' ? d : {};
-    ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar'].forEach(function (k) { if (Array.isArray(d[k])) t[k] = d[k]; });
+    ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar', 'paketsvar'].forEach(function (k) { if (Array.isArray(d[k])) t[k] = d[k]; });
     return t;
   }
   function normaliseraUppdrag(d) { return { format: UPPDRAGFORMAT, uppdrag: d && Array.isArray(d.uppdrag) ? d.uppdrag : [] }; }
@@ -4638,6 +4756,7 @@ var NYHETER = [
     if (!arGiltigtDatum(uppgifter.datum)) throw BokforingsFel('Ange mötets datum.');
     var m = { id: styrId('mo'), typ: typ, datum: uppgifter.datum, tid: uppgifter.tid || '', plats: uppgifter.plats || '', narvarande: uppgifter.narvarande || '',
       funktionarer: normFunktionarer(uppgifter.funktionarer), paragrafer: motesmall(typ, uppgifter), beslut: [], status: 'utkast', skapad: uppgifter.skapad || null };
+    m = medPunktIds(m);
     return { styr: Object.assign({}, styr, { moten: styr.moten.concat([m]) }), mote: m };
   }
 
@@ -4971,6 +5090,119 @@ var NYHETER = [
     });
     return { lista: lista.id, sammanfattning: str(svar.sammanfattning), resultat: resultat };
   }
+  // Samlad granskning mot flera kravlistor: bedömning per krav och ett förslag per paragraf som löser alla krav som rör den.
+  // Kravens id blir "lista:krav", t.ex. "stockholm:rostratt12".
+  var SAMLAD_SCHEMA = { type: 'object', additionalProperties: false, required: ['sammanfattning', 'resultat', 'forslag'], properties: {
+    sammanfattning: { type: 'string' },
+    resultat: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['krav', 'status', 'paragraf', 'citat', 'kommentar', 'utanStadgeandring'], properties: {
+      krav: { type: 'string' }, status: { type: 'string', enum: ['uppfylls', 'delvis', 'saknas', 'oklart'] }, paragraf: { type: 'string' }, citat: { type: 'string' }, kommentar: { type: 'string' },
+      utanStadgeandring: { type: 'string' } } } },
+    forslag: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['paragraf', 'rubrik', 'text', 'krav', 'kommentar', 'krock', 'niva', 'omNiAvstar'], properties: {
+      paragraf: { type: 'string' }, rubrik: { type: 'string' }, text: { type: 'string' }, krav: { type: 'array', items: { type: 'string' } }, kommentar: { type: 'string' }, krock: { type: 'string' },
+      niva: { type: 'string', enum: ['minimal', 'utokad'] }, omNiAvstar: { type: 'string' } } } }
+  } };
+  function samladeKrav(listor) {
+    var ut = [];
+    listor.forEach(function (l) { l.krav.forEach(function (k) { ut.push({ id: l.id + ':' + k[0], lista: l.id, listnamn: l.namn, rubrik: k[1], text: k[2] }); }); });
+    return ut;
+  }
+  function samladGranskningsUppdrag(st, listor) {
+    if (!listor || listor.length < 2) throw BokforingsFel('Välj minst två kravlistor för en samlad granskning.');
+    return { schema: SAMLAD_SCHEMA, maxTokens: 24000,
+      text: listor.map(function (l) { return 'Kravlista: ' + l.namn + '\n' + l.krav.map(function (k) { return '- ' + l.id + ':' + k[0] + ': ' + k[1] + '. ' + k[2]; }).join('\n'); }).join('\n\n') +
+        '\n\nStadgarna:\n' + stadgarSomText(st),
+      system: GEMENSAMT + ' Du granskar föreningens stadgar mot flera kravlistor samtidigt. Bedöm varje krav för sig, och bara mot det som står i stadgarna. ' +
+        'resultat: ett per krav. krav: kravets id precis som i listan (t.ex. stockholm:rostratt12). status: uppfylls, delvis, saknas eller oklart (om kravet gäller hur föreningen arbetar och inte kan bedömas av stadgarna). ' +
+        'paragraf: paragrafens nummer, citat: den mening ur stadgarna som bedömningen bygger på, ordagrant. kommentar: en kort förklaring. ' +
+        'Föreningen är liten och vill inte ändra mer än nödvändigt. Skilj på krav som måste stå i stadgarna och krav som kan uppfyllas på annat sätt. ' +
+        'utanStadgeandring: om kravet med delvis eller saknas kan uppfyllas utan att stadgarna ändras (t.ex. med en policy, ett styrelsebeslut, verksamhetsplanen eller hur föreningen arbetar), förklara kort hur; ' +
+        'tomt om kravet bara kan uppfyllas i stadgarna, och tomt för uppfylls. ' +
+        'forslag: förslag i två nivåer. niva minimal: bara där stadgarna strider mot ett krav eller där kravet uttryckligen måste stå i stadgarna; ändra så lite som möjligt och behåll resten av texten ordagrant. ' +
+        'niva utokad: där ni också tar med rekommenderade förbättringar och krav som kan uppfyllas på annat sätt; ger en fylligare lydelse. ' +
+        'Högst ETT förslag per paragraf och nivå. Ett utökat förslag till samma paragraf som ett minimalt ska innehålla det minimala förslagets ändringar också. ' +
+        'paragraf: den befintliga paragrafens nummer, eller tomt för en ny paragraf. text: hela paragrafens nya lydelse, så att den kan ersätta den nuvarande texten. rubrik: paragrafens rubrik. ' +
+        'krav: id för de krav förslaget löser. kommentar: kort vad som ändras och varför. ' +
+        'omNiAvstar: kort och sakligt vad som kan hända om föreningen inte gör ändringen, t.ex. att ett bidrag kan nekas, eller att det är en rekommendation utan påföljd. Överdriv inte. ' +
+        'krock: om två krav kräver olika saker som inte går att förena i samma lydelse, förklara kort vad som krockar och vilket val förslaget gör; annars tomt. ' +
+        'Avsluta med en kort sammanfattning av det viktigaste, med det minimala först.' };
+  }
+  var STATUSORDNING = { saknas: 3, delvis: 2, oklart: 1, uppfylls: 0 };
+  function normaliseraSamlad(svar, listor, st) {
+    svar = svar || {}; st = st || {};
+    var str = function (x) { return typeof x === 'string' ? x.trim() : ''; };
+    var helText = stadgarSomText(st).replace(/\s+/g, ' ').toLowerCase();
+    var alla = samladeKrav(listor), kravMap = {};
+    alla.forEach(function (k) { kravMap[k.id] = k; });
+    var resultat = alla.map(function (k) {
+      var r = (svar.resultat || []).find(function (x) { return x && str(x.krav) === k.id; });
+      if (!r) return { krav: k.id, lista: k.lista, rubrik: k.rubrik, status: 'oklart', paragraf: '', citat: '', kommentar: 'AI gav ingen bedömning av kravet.', utanStadgeandring: '', citatOsakert: false, ejBedomd: true };
+      var status = STATUSORDNING[str(r.status)] != null ? str(r.status) : 'oklart', citat = str(r.citat);
+      return { krav: k.id, lista: k.lista, rubrik: k.rubrik, status: status, paragraf: str(r.paragraf).replace(/^§\s*/, ''), citat: citat, kommentar: str(r.kommentar),
+        utanStadgeandring: status === 'delvis' || status === 'saknas' ? str(r.utanStadgeandring) : '',
+        citatOsakert: !!citat && helText.indexOf(citat.replace(/\s+/g, ' ').toLowerCase()) < 0 };
+    });
+    var resMap = {}; resultat.forEach(function (r) { resMap[r.krav] = r; });
+    var nr = (st.paragrafer || []).map(function (p) { return p.nr; });
+    // Ett förslag per paragraf. Kommer två förslag för samma paragraf slås de ihop och markeras som krock, så att styrelsen väljer.
+    var perPar = {}, forslag = [];
+    (svar.forslag || []).forEach(function (f) {
+      if (!f || !str(f.text)) return;
+      var par = str(f.paragraf).replace(/^§\s*/, '');
+      if (par && nr.indexOf(par) < 0) par = '';
+      var krav = (f.krav || []).map(str).filter(function (id, i, l) { return kravMap[id] && l.indexOf(id) === i; });
+      var niva = str(f.niva) === 'utokad' ? 'utokad' : 'minimal';
+      var nyckel = niva + '|' + (par || 'ny:' + str(f.rubrik).toLowerCase());
+      var x = perPar[nyckel];
+      if (x) {
+        x.krav = x.krav.concat(krav.filter(function (id) { return x.krav.indexOf(id) < 0; }));
+        x.alternativ.push(str(f.text));
+        x.krock = (x.krock ? x.krock + ' ' : '') + 'AI gav två förslag till ' + (par ? '§ ' + par : 'samma nya paragraf') + '. Välj eller slå ihop dem.';
+        return;
+      }
+      var p = par ? st.paragrafer.find(function (y) { return y.nr === par; }) : null;
+      x = perPar[nyckel] = { niva: niva, paragraf: par, rubrik: str(f.rubrik) || (p ? p.rubrik : ''), nuvarande: p ? p.text : '', text: str(f.text), krav: krav, kommentar: str(f.kommentar),
+        omNiAvstar: str(f.omNiAvstar), krock: str(f.krock), alternativ: [] };
+      forslag.push(x);
+    });
+    forslag.forEach(function (f) {
+      // Bedömningen per lista: den sämsta bland kraven från listan som förslaget löser.
+      var perLista = {};
+      f.krav.forEach(function (id) {
+        var r = resMap[id]; if (!r) return;
+        if (!perLista[r.lista] || STATUSORDNING[r.status] > STATUSORDNING[perLista[r.lista]]) perLista[r.lista] = r.status;
+      });
+      f.perLista = perLista;
+    });
+    // Nya paragrafer sist, befintliga i stadgarnas ordning.
+    forslag.sort(function (a, b) { return (a.paragraf ? nr.indexOf(a.paragraf) : 9999) - (b.paragraf ? nr.indexOf(b.paragraf) : 9999) || (a.niva === b.niva ? 0 : a.niva === 'minimal' ? -1 : 1); });
+    var tackta = {}; forslag.forEach(function (f) { f.krav.forEach(function (id) { tackta[id] = true; }); });
+    return { listor: listor.map(function (l) { return l.id; }), sammanfattning: str(svar.sammanfattning), resultat: resultat, forslag: forslag,
+      arbetssatt: resultat.filter(function (r) { return r.status === 'oklart' && !r.ejBedomd; }),
+      ejBedomda: resultat.filter(function (r) { return r.ejBedomd; }),
+      annatSatt: resultat.filter(function (r) { return r.utanStadgeandring; }),
+      utanForslag: resultat.filter(function (r) { return (r.status === 'delvis' || r.status === 'saknas') && !tackta[r.krav] && !r.utanStadgeandring; }) };
+  }
+  // Förslagen för en nivå. Minimal: bara de minimala. Utökad: för varje paragraf det utökade förslaget om det finns, annars det minimala.
+  function samladForslag(g, niva) {
+    var lista = (g && g.forslag) || [];
+    if (niva !== 'utokad') return lista.filter(function (f) { return f.niva !== 'utokad'; });
+    var nyckel = function (f) { return f.paragraf || 'ny:' + String(f.rubrik || '').toLowerCase(); };
+    var utokade = {}; lista.forEach(function (f) { if (f.niva === 'utokad') utokade[nyckel(f)] = true; });
+    return lista.filter(function (f) { return f.niva === 'utokad' || !utokade[nyckel(f)]; });
+  }
+  // Lägger de valda förslagen i utkastet. Ett förslag till en befintlig paragraf ersätter texten; en ny paragraf läggs sist.
+  function samladTillUtkast(st, utkast, forslag) {
+    var u = JSON.parse(JSON.stringify(utkast)), antalAndrade = 0, antalNya = 0;
+    var hogsta = function () { return u.paragrafer.reduce(function (m, p) { var n = parseInt(p.nr, 10); return isNaN(n) ? m : Math.max(m, n); }, 0); };
+    (forslag || []).forEach(function (f) {
+      var p = f.paragraf ? u.paragrafer.find(function (x) { return x.ursprung != null && st.paragrafer[x.ursprung] && st.paragrafer[x.ursprung].nr === f.paragraf; }) : null;
+      if (p) { p.text = f.text; antalAndrade++; return; }
+      if (u.paragrafer.some(function (x) { return x.ursprung == null && x.text === f.text; })) return;
+      u.paragrafer.push({ nr: String(hogsta() + 1), rubrik: f.rubrik || '', text: f.text, ursprung: null });
+      antalNya++;
+    });
+    return { utkast: u, andrade: antalAndrade, nya: antalNya };
+  }
   // Ett förslag blir ett ärende om stadgeändring till årsmötet, med nuvarande och föreslagen lydelse.
   function stadgearendeText(rad, st) {
     var p = (st.paragrafer || []).find(function (x) { return x.nr === rad.paragraf; });
@@ -5041,6 +5273,125 @@ var NYHETER = [
       (st.paragrafer || []).map(function (p) {
         return wordRad('§ ' + p.nr + (p.rubrik ? ' ' + p.rubrik : ''), { fet: true, storlek: 24, fore: 240, efter: 80 }) + wordRad(p.text);
       }).join(''));
+  }
+  // ---------- Revisorer ----------
+  var TALORD = { en: 1, ett: 1, 'én': 1, 'två': 2, tva: 2, tre: 3, fyra: 4 };
+  function talFranOrd(o) { o = String(o || '').toLowerCase(); return /^\d+$/.test(o) ? Number(o) : TALORD[o] || null; }
+  // Hur många revisorer och suppleanter stadgarna kräver, t.ex. "två revisorer och en revisorssuppleant".
+  function revisorKravIStadgar(st) {
+    var ut = { revisorer: null, suppleanter: null, paragraf: '' };
+    (st && st.paragrafer || []).some(function (p) {
+      var t = (p.rubrik + ' ' + p.text).toLowerCase().replace(/\s+/g, ' ');
+      var r = t.match(/\b(en|ett|två|tva|tre|fyra|\d)\s+(?:st\s+)?(?:lekmanna)?revisor(?:er|n)?\b/);
+      if (!r) return false;
+      ut.revisorer = talFranOrd(r[1]);
+      var s = t.match(/\b(en|ett|två|tva|tre|fyra|\d)\s+(?:st\s+)?(?:revisors?)?(?:suppleant|ersättare)(?:er)?\b/);
+      if (s) ut.suppleanter = talFranOrd(s[1]);
+      ut.paragraf = p.nr;
+      return true;
+    });
+    return ut;
+  }
+  var STYRELSEUPPDRAG = /^(ordförande|vice ordförande|kassör|sekreterare|ledamot|styrelseledamot|suppleant|styrelsesuppleant)$/i;
+  // Valda revisorer och suppleanter med mandat som gäller i dag, jämfört med stadgarna, och den som både är revisor och sitter i styrelsen.
+  function revisorKontroll(upp, krav, idag, arsmoten) {
+    var giltig = function (u) { var s = mandatSlut(u, arsmoten); return !s || !idag || s >= idag; };
+    var aktiva = ((upp && upp.uppdrag) || []).filter(giltig);
+    var namn = function (u) { return String(u.namn || '').trim(); };
+    var rev = aktiva.filter(function (u) { return /^(lekmanna)?revisor$/i.test(String(u.roll).trim()); }).map(namn);
+    var supp = aktiva.filter(function (u) { return /^revisors?(suppleant|ersättare)$/i.test(String(u.roll).trim()); }).map(namn);
+    var styrelse = aktiva.filter(function (u) { return STYRELSEUPPDRAG.test(String(u.roll).trim()); }).map(function (u) { return namn(u).toLowerCase(); });
+    var jav = rev.concat(supp).filter(function (n, i, l) { return styrelse.indexOf(n.toLowerCase()) >= 0 && l.indexOf(n) === i; });
+    krav = krav || {};
+    return { kravRevisorer: krav.revisorer, kravSuppleanter: krav.suppleanter, paragraf: krav.paragraf || '', revisorer: rev, suppleanter: supp, jav: jav,
+      saknasRevisorer: krav.revisorer ? Math.max(0, krav.revisorer - rev.length) : (rev.length ? 0 : 1),
+      saknasSuppleanter: krav.suppleanter ? Math.max(0, krav.suppleanter - supp.length) : 0 };
+  }
+  // Mallen för revisionsberättelsen: rubrik, mottagare, stycken och underskrifter.
+  function revisionsberattelseMall(f) {
+    f = f || {};
+    var period = f.start && f.slut ? f.start + '–' + f.slut : '[räkenskapsåret]';
+    var flera = (f.revisorer || []).length !== 1, vi = flera ? 'Vi' : 'Jag';
+    return { rubrik: 'Revisionsberättelse', till: 'Till årsmötet i ' + (f.forening || '[föreningens namn]') + (f.orgnr ? ', org.nr ' + f.orgnr : ''),
+      stycken: [vi + ' har granskat föreningens räkenskaper, bokföring och styrelsens förvaltning för räkenskapsåret ' + period + '.',
+        'Granskningen har utförts enligt god revisionssed för lekmannarevisorer. ' + vi + ' har gått igenom verifikationer och underlag i urval, kontrollerat att saldona stämmer med kontoutdragen och läst styrelsens protokoll.',
+        '[Skriv här om något särskilt har uppmärksammats, eller ta bort stycket.]',
+        'Räkenskaperna är förda på ett ordentligt sätt, och resultat- och balansräkningen ger en rättvisande bild av föreningens ekonomi.',
+        vi + ' tillstyrker att årsmötet fastställer resultat- och balansräkningen och beviljar styrelsens ledamöter ansvarsfrihet för räkenskapsåret.'],
+      ort: (f.ort || '[ort]') + ', [datum]', revisorer: f.revisorer && f.revisorer.length ? f.revisorer : ['[namn]'], flera: flera };
+  }
+  // Texten som revisorerna skriver under i appen (utan rader för underskrift; underskrifterna läggs till elektroniskt).
+  function revisionsberattelseText(f) {
+    var m = revisionsberattelseMall(f);
+    return [m.till, ''].concat(m.stycken.map(function (x) { return x + '\n'; })).join('\n').trim();
+  }
+  // Mall för revisionsberättelsen som Word, för revisorerna att fylla i och skriva under på papper.
+  function revisionsberattelseXml(f) {
+    var m = revisionsberattelseMall(f);
+    return wordDokument(
+      wordRad(m.rubrik, { fet: true, storlek: 36, efter: 120 }) + wordRad(m.till, { storlek: 24, efter: 240 }) +
+      m.stycken.map(function (x) { return wordRad(x, /^\[/.test(x) ? { farg: '888888' } : {}); }).join('') +
+      wordRad(m.ort, { fore: 240 }) +
+      m.revisorer.map(function (n) { return wordRad('\n\n_______________________________', { fore: 240, efter: 0 }) + wordRad(n + ', revisor', { efter: 120 }); }).join('') +
+      wordRad('Mallen är ett förslag från Plätt. Revisor' + (m.flera ? 'erna' : 'n') + ' avgör själv' + (m.flera ? 'a' : '') + ' vad som ska stå. Kan ansvarsfrihet inte tillstyrkas, skriv varför.', { storlek: 18, farg: '888888', fore: 360 }));
+  }
+  // ---------- Revisionsberättelsen med elektronisk underskrift ----------
+  // Revisorerna har en egen mapp (Styrelsearbete/Revision) där de får skriva. Där ligger filen med revisionsberättelserna.
+  // Underskriften gäller texten: kontrollsumman (SHA-256 av texten) sparas när berättelsen låses och av var och en som skriver under.
+  var REVFORMAT = 'foreningsbokforing-revision';
+  function revisionsBehorighet(roller) { return (roller || []).indexOf('revisor') >= 0 ? 'write' : null; }
+  function tomRevision() { return { format: REVFORMAT, berattelser: [] }; }
+  function normaliseraRevision(d) { return { format: REVFORMAT, berattelser: d && Array.isArray(d.berattelser) ? d.berattelser : [] }; }
+  function hittaBerattelse(rev, arId) { return (rev.berattelser || []).find(function (b) { return b.arId === arId; }) || null; }
+  function ersattBerattelse(rev, b) {
+    var finns = hittaBerattelse(rev, b.arId);
+    return Object.assign({}, rev, { berattelser: finns ? rev.berattelser.map(function (x) { return x.arId === b.arId ? b : x; }) : rev.berattelser.concat([b]) });
+  }
+  // Ett utkast kan ändras tills det låses för underskrift.
+  function sparaBerattelseUtkast(rev, x) {
+    var b = hittaBerattelse(rev, x.arId);
+    if (b && b.status !== 'utkast') throw BokforingsFel('Revisionsberättelsen är låst för underskrift och kan inte ändras.');
+    var text = utanPersonnummer(String(x.text || ''));
+    if (!text.trim()) throw BokforingsFel('Skriv revisionsberättelsen.');
+    return ersattBerattelse(rev, Object.assign({}, b || { id: styrId('rb'), arId: x.arId, skapad: x.tid || '' }, { arNamn: x.arNamn || (b && b.arNamn) || '', text: text, av: String(x.av || '').toLowerCase(), andrad: x.tid || '', status: 'utkast' }));
+  }
+  function lasBerattelse(rev, arId, undertecknare, kontrollsumma, tid) {
+    var b = hittaBerattelse(rev, arId);
+    if (!b) throw BokforingsFel('Det finns ingen revisionsberättelse för året.');
+    if (b.status !== 'utkast') throw BokforingsFel('Revisionsberättelsen är redan låst.');
+    if (!undertecknare || !undertecknare.length) throw BokforingsFel('Välj vilka revisorer som ska skriva under.');
+    if (!/^[0-9a-f]{64}$/.test(kontrollsumma || '')) throw BokforingsFel('Kontrollsumman saknas.');
+    return ersattBerattelse(rev, Object.assign({}, b, { status: 'last', last: tid || '', kontrollsumma: kontrollsumma, signaturer: [],
+      undertecknare: undertecknare.map(function (u) { return { epost: String(u.epost).toLowerCase(), namn: u.namn || u.epost }; }) }));
+  }
+  function lasUppBerattelse(rev, arId) {
+    var b = hittaBerattelse(rev, arId);
+    if (!b || b.status === 'utkast') return rev;
+    if ((b.signaturer || []).length) throw BokforingsFel('Någon har redan skrivit under. Revisionsberättelsen kan inte ändras.');
+    var n = Object.assign({}, b, { status: 'utkast' }); delete n.kontrollsumma; delete n.undertecknare; delete n.signaturer; delete n.last;
+    return ersattBerattelse(rev, n);
+  }
+  function signeraBerattelse(rev, arId, epost, namn, kontrollsumma, tid) {
+    var b = hittaBerattelse(rev, arId);
+    epost = String(epost || '').toLowerCase();
+    if (!b || b.status === 'utkast') throw BokforingsFel('Revisionsberättelsen är inte låst för underskrift.');
+    if (kontrollsumma !== b.kontrollsumma) throw BokforingsFel('Texten har ändrats sedan den låstes. Underskriften görs inte.');
+    if (!b.undertecknare.some(function (u) { return u.epost === epost; })) throw BokforingsFel('Du står inte bland dem som ska skriva under.');
+    if (b.signaturer.some(function (s) { return s.epost === epost; })) throw BokforingsFel('Du har redan skrivit under.');
+    var sig = b.signaturer.concat([{ epost: epost, namn: namn || epost, tid: tid || '', kontrollsumma: kontrollsumma }]);
+    var klar = b.undertecknare.every(function (u) { return sig.some(function (s) { return s.epost === u.epost; }); });
+    return ersattBerattelse(rev, Object.assign({}, b, { signaturer: sig, status: klar ? 'signerad' : 'last' }));
+  }
+  function berattelseStatus(b) {
+    if (!b) return { finns: false, klar: false, signerade: 0, antal: 0, vantar: [] };
+    var sig = b.signaturer || [], und = b.undertecknare || [];
+    return { finns: true, status: b.status, klar: b.status === 'signerad', signerade: sig.length, antal: und.length,
+      vantar: und.filter(function (u) { return !sig.some(function (s) { return s.epost === u.epost; }); }) };
+  }
+  // Revisionsberättelser som väntar på personens underskrift.
+  function berattelserAttSkrivaUnder(rev, epost) {
+    epost = String(epost || '').toLowerCase();
+    return ((rev && rev.berattelser) || []).filter(function (b) { return b.status === 'last' && berattelseStatus(b).vantar.some(function (u) { return u.epost === epost; }); });
   }
   // Jämförelse till årsmötet: nuvarande och föreslagen lydelse sida vid sida.
   function jamforelseWordXml(andringar, st, rubrik) {
@@ -5192,8 +5543,211 @@ var NYHETER = [
     return { start: fore.length - m[2].length - 1, slut: markor, fraga: m[2], forslag: forslag };
   }
 
+  // ---------- Mötespaket: handlingar inför mötet ----------
+  // Dagordningen är mötets paragrafer. Varje punkt kan få underlag (text), bilagor och ett beslutsförslag.
+  // Läsningar och stöd sparas i styr.paketsvar, en post per person, så att flera kan svara samtidigt utan krockar.
+  var BILAGETYPER = ['fil', 'lank', 'arende', 'ekonomi', 'stadgeutkast'];
+  var STODVAL = [['ja', 'Stöder förslaget'], ['nej', 'Stöder inte förslaget'], ['diskutera', 'Vill diskutera']];
+  function medPunktIds(m) {
+    var anv = {};
+    return Object.assign({}, m, { paragrafer: (m.paragrafer || []).map(function (p, i) {
+      var id = p.pid && !anv[p.pid] ? p.pid : 'p' + (i + 1) + Math.random().toString(36).slice(2, 6);
+      anv[id] = true;
+      return p.pid === id ? p : Object.assign({}, p, { pid: id });
+    }) });
+  }
+  function ersattMote(styr, n) { return Object.assign({}, styr, { moten: styr.moten.map(function (x) { return x.id === n.id ? n : x; }) }); }
+  function hittaPunkt(m, pid) {
+    var p = (m.paragrafer || []).find(function (x) { return x.pid === pid; });
+    if (!p) throw BokforingsFel('Punkten finns inte på dagordningen.');
+    return p;
+  }
+  // Ändrar underlag och beslutsförslag för en punkt. Bara så länge protokollet är ett utkast.
+  function andraPunkt(styr, moteId, pid, andring) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är låst och handlingarna kan inte ändras.');
+    hittaPunkt(m, pid);
+    var ok = {};
+    ['underlag', 'forslag'].forEach(function (k) { if (k in andring) ok[k] = utanPersonnummer(String(andring[k] || '')); });
+    return ersattMote(styr, Object.assign({}, m, { paragrafer: m.paragrafer.map(function (p) { return p.pid === pid ? Object.assign({}, p, ok) : p; }) }));
+  }
+  function normBilaga(b) {
+    b = b || {};
+    if (BILAGETYPER.indexOf(b.typ) < 0) throw BokforingsFel('Okänd typ av bilaga.');
+    var s = function (x) { return String(x == null ? '' : x).trim(); };
+    var x = { id: b.id || styrId('bi'), typ: b.typ, namn: s(b.namn) };
+    if (b.typ === 'fil') {
+      if (!x.namn) throw BokforingsFel('Filen saknar namn.');
+      x.odId = s(b.odId); x.driveId = s(b.driveId); x.webUrl = s(b.webUrl);
+    }
+    if (b.typ === 'lank') {
+      x.url = s(b.url);
+      if (!/^https:\/\/\S+$/i.test(x.url)) throw BokforingsFel('Länken ska börja med https://.');
+      if (!x.namn) x.namn = x.url.replace(/^https:\/\//i, '').slice(0, 60);
+    }
+    if (b.typ === 'arende' || b.typ === 'stadgeutkast') { x.ref = s(b.ref); if (!x.ref) throw BokforingsFel('Välj vad som ska bifogas.'); }
+    if (b.typ === 'ekonomi') {
+      var e = b.ekonomi || {};
+      if (!arGiltigtDatum(e.datum)) throw BokforingsFel('Ögonblicksbilden saknar datum.');
+      x.ekonomi = { datum: e.datum, ar: s(e.ar), intakter: e.intakter | 0, kostnader: e.kostnader | 0, resultat: e.resultat | 0, likvida: e.likvida | 0 };
+      if (!x.namn) x.namn = 'Ekonomin ' + e.datum;
+    }
+    return x;
+  }
+  function laggTillBilaga(styr, moteId, pid, b) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är låst och handlingarna kan inte ändras.');
+    hittaPunkt(m, pid);
+    var x = normBilaga(b);
+    return ersattMote(styr, Object.assign({}, m, { paragrafer: m.paragrafer.map(function (p) { return p.pid === pid ? Object.assign({}, p, { bilagor: (p.bilagor || []).concat([x]) }) : p; }) }));
+  }
+  function taBortBilaga(styr, moteId, pid, bid) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är låst och handlingarna kan inte ändras.');
+    return ersattMote(styr, Object.assign({}, m, { paragrafer: m.paragrafer.map(function (p) {
+      return p.pid === pid ? Object.assign({}, p, { bilagor: (p.bilagor || []).filter(function (b) { return b.id !== bid; }) }) : p; }) }));
+  }
+  // Ögonblicksbild av ekonomin till handlingarna: årets intäkter, kostnader och resultat t.o.m. datum, och likvida medel.
+  function ekonomiOgonblick(ar, datum) {
+    var o = oversiktstal(ar, { tom: datum });
+    return { datum: datum, ar: arNamn(ar), intakter: o.intakter, kostnader: o.kostnader, resultat: o.resultat, likvida: o.likvidaSumma };
+  }
+  function harPaket(p) { return !!(String(p.underlag || '').trim() || String(p.forslag || '').trim() || (p.bilagor || []).length); }
+  // Det som jämförs för att se om en punkt har ändrats efter utskicket.
+  function punkttext(p) {
+    return [p.rubrik || '', p.underlag || '', p.forslag || ''].concat((p.bilagor || []).map(function (b) { return b.typ + ':' + (b.namn || '') + ':' + (b.url || b.odId || b.ref || ''); })).join('\n');
+  }
+  // Skickar ut handlingarna: en ny version, med punkterna som de ser ut nu.
+  function skickaUtPaket(styr, moteId, av, tid) {
+    var m = medPunktIds(hittaMote(styr, moteId));
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är redan låst.');
+    if (!m.paragrafer.some(harPaket)) throw BokforingsFel('Lägg till underlag, bilagor eller beslutsförslag på någon punkt innan handlingarna skickas ut.');
+    var punkter = {};
+    m.paragrafer.forEach(function (p) { punkter[p.pid] = punkttext(p); });
+    var forra = m.paket || {};
+    var n = Object.assign({}, m, { paket: Object.assign({}, forra, { version: (forra.version || 0) + 1, utskickat: tid || '', av: String(av || '').toLowerCase(), punkter: punkter }) });
+    return ersattMote(styr, n);
+  }
+  // Punkter som har ändrats eller tillkommit sedan handlingarna skickades ut.
+  function andradePunkter(m) {
+    var pk = m.paket;
+    if (!pk || !pk.utskickat) return [];
+    return (m.paragrafer || []).filter(function (p) { return !p.pid || pk.punkter[p.pid] !== punkttext(p); }).map(function (p) { return p.pid || ''; });
+  }
+  function svarFor(styr, moteId) { return (styr.paketsvar || []).filter(function (s) { return s.mote === moteId; }); }
+  function sattPaketsvar(styr, x) {
+    var id = x.mote + ':' + (x.pid || '') + ':' + x.epost;
+    var ovr = (styr.paketsvar || []).filter(function (s) { return s.id !== id; });
+    return Object.assign({}, styr, { paketsvar: x.varde === '' ? ovr : ovr.concat([Object.assign({ id: id }, x)]) });
+  }
+  // Markerar handlingarna som lästa i den version som är utskickad nu.
+  function markeraPaketLast(styr, moteId, epost, tid) {
+    var m = hittaMote(styr, moteId);
+    if (!m.paket || !m.paket.utskickat) throw BokforingsFel('Handlingarna är inte utskickade ännu.');
+    epost = String(epost || '').toLowerCase();
+    if (!epost) throw BokforingsFel('Logga in för att markera handlingarna som lästa.');
+    return sattPaketsvar(styr, { mote: moteId, pid: '', epost: epost, typ: 'last', varde: 'last', version: m.paket.version, tid: tid || '' });
+  }
+  // Stöd för ett beslutsförslag: ja, nej eller diskutera. Tom sträng tar bort svaret. Det är inget beslut.
+  function sattStod(styr, moteId, pid, epost, varde, tid) {
+    var m = hittaMote(styr, moteId);
+    var p = hittaPunkt(m, pid);
+    if (!String(p.forslag || '').trim()) throw BokforingsFel('Punkten har inget beslutsförslag.');
+    if (varde !== '' && !STODVAL.some(function (v) { return v[0] === varde; })) throw BokforingsFel('Okänt val.');
+    epost = String(epost || '').toLowerCase();
+    if (!epost) throw BokforingsFel('Logga in för att svara.');
+    return sattPaketsvar(styr, { mote: moteId, pid: pid, epost: epost, typ: 'stod', varde: varde, tid: tid || '' });
+  }
+  function stodFor(styr, moteId, pid) {
+    var ut = { ja: [], nej: [], diskutera: [] };
+    svarFor(styr, moteId).forEach(function (s) { if (s.typ === 'stod' && s.pid === pid && ut[s.varde]) ut[s.varde].push(s.epost); });
+    return ut;
+  }
+  // Vilka i styrelsen som har läst handlingarna. personer: [{ epost, namn }].
+  // Den som läste en tidigare version och där något har ändrats sedan räknas som "läst en äldre version".
+  function paketStatus(styr, moteId, personer) {
+    var m = hittaMote(styr, moteId), pk = m.paket || {};
+    var lasningar = {};
+    svarFor(styr, moteId).forEach(function (s) { if (s.typ === 'last') lasningar[s.epost] = s; });
+    var lasta = [], aldre = [], ej = [];
+    (personer || []).forEach(function (p) {
+      var l = lasningar[String(p.epost || '').toLowerCase()];
+      var rad = { epost: p.epost, namn: p.namn || p.epost, tid: l ? l.tid : '' };
+      if (!l) ej.push(rad); else if (l.version === pk.version) lasta.push(rad); else aldre.push(rad);
+    });
+    return { utskickat: pk.utskickat || '', version: pk.version || 0, lasta: lasta, aldre: aldre, ejLasta: ej, andrade: andradePunkter(m) };
+  }
+  // Kommande möten med utskickade handlingar som personen inte har läst i senaste versionen.
+  function handlingarAttLasa(styr, epost, idag) {
+    epost = String(epost || '').toLowerCase();
+    if (!epost) return [];
+    return (styr.moten || []).filter(function (m) {
+      if (m.status !== 'utkast' || !m.paket || !m.paket.utskickat || (idag && m.datum < idag)) return false;
+      var l = svarFor(styr, m.id).find(function (s) { return s.typ === 'last' && s.epost === epost; });
+      return !l || l.version !== m.paket.version;
+    }).map(function (m) {
+      var l = svarFor(styr, m.id).find(function (s) { return s.typ === 'last' && s.epost === epost; });
+      return { id: m.id, typ: m.typ, datum: m.datum, tid: m.tid || '', plats: m.plats || '', andrat: !!l };
+    }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+  }
+  // "Styrelsen föreslås besluta att köpa mattor" blir beslutet "att köpa mattor".
+  function beslutsText(forslag) {
+    var t = String(forslag || '').trim();
+    var m = t.match(/^(?:styrelsen|årsmötet|mötet)\s+(?:föreslås|föreslår)\s+(?:att\s+)?besluta\s+(att\b[\s\S]*)$/i);
+    return m ? m[1].trim() : t;
+  }
+  // Lägger beslutsförslagen i protokollet som beslut. Ett förslag som redan finns läggs inte till igen.
+  function forslagTillBeslut(styr, moteId) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Protokollet är låst för underskrift och kan inte ändras.');
+    var finns = {};
+    m.beslut.forEach(function (b) { if (b.punkt) finns[b.punkt] = true; });
+    var nya = m.paragrafer.filter(function (p) { return p.pid && String(p.forslag || '').trim() && !finns[p.pid]; })
+      .map(function (p) { return { text: beslutsText(p.forslag), belopp: 0, verifikation: null, punkt: p.pid }; });
+    return { styr: ersattMote(styr, Object.assign({}, m, { beslut: m.beslut.concat(nya) })), antal: nya.length };
+  }
+  // Handlingarna som text, till AI-sammanfattningen och mejlet. arenden: styrelsens ärenden för att visa bilagda ärenden.
+  function paketText(m, styr) {
+    var typ = (MOTESTYPER.find(function (t) { return t[0] === m.typ; }) || ['', 'Möte'])[1];
+    var rader = [typ + ' ' + m.datum + (m.tid ? ' kl ' + m.tid : '') + (m.plats ? ', ' + m.plats : '')];
+    (m.paragrafer || []).forEach(function (p, i) {
+      rader.push('\n' + (i + 1) + '. ' + (p.rubrik || 'Punkt'));
+      if (String(p.underlag || '').trim()) rader.push(p.underlag.trim());
+      (p.bilagor || []).forEach(function (b) {
+        if (b.typ === 'ekonomi') { var e = b.ekonomi; rader.push('Bilaga: ekonomin t.o.m. ' + e.datum + ': intäkter ' + formatBelopp(e.intakter) + ' kr, kostnader ' + formatBelopp(e.kostnader) + ' kr, resultat ' + formatBelopp(e.resultat) + ' kr, likvida medel ' + formatBelopp(e.likvida) + ' kr.'); }
+        else if (b.typ === 'arende') { var a = ((styr && styr.arenden) || []).find(function (x) { return x.id === b.ref; }); rader.push('Bilaga: ärende: ' + (a ? a.text.split('\n')[0] : b.namn)); }
+        else rader.push('Bilaga: ' + b.namn);
+      });
+      if (String(p.forslag || '').trim()) rader.push('Beslutsförslag: ' + p.forslag.trim());
+    });
+    return rader.join('\n');
+  }
+  function paketSammanfattningUppdrag(m, styr) {
+    return { schema: TEXTSCHEMA, maxTokens: 1200, text: 'Handlingarna:\n"""\n' + utanPersonnummer(paketText(m, styr)) + '\n"""',
+      system: GEMENSAMT + ' Skriv en kort sammanfattning (högst 120 ord) av handlingarna inför styrelsemötet: det viktigaste att läsa på och vilka beslut styrelsen ska ta. ' +
+        'Nämn bara det som står i handlingarna. Skriv löpande text eller en kort punktlista, utan rubrik. Svara i fältet text.' };
+  }
+  // Mejl till en person om att handlingarna är utskickade.
+  function paketMejl(m, person, opt) {
+    opt = opt || {};
+    var typ = (MOTESTYPER.find(function (t) { return t[0] === m.typ; }) || ['', 'Möte'])[1];
+    var fornamn = String(person.namn || '').split(/\s+/)[0];
+    var punkter = (m.paragrafer || []).map(function (p, i) { return (i + 1) + '. ' + (p.rubrik || 'Punkt') + (String(p.forslag || '').trim() ? ' (beslut)' : ''); });
+    var andrat = opt.andrat ? 'Handlingarna har uppdaterats sedan de skickades ut. ' : '';
+    return { till: person.epost, amne: (opt.andrat ? 'Uppdaterade handlingar' : 'Handlingar') + ' till ' + typ.toLowerCase() + ' ' + m.datum + (opt.forening ? ' i ' + opt.forening : ''),
+      text: 'Hej' + (fornamn ? ' ' + fornamn : '') + '!\n\n' + andrat + 'Handlingarna till ' + typ.toLowerCase() + ' ' + m.datum + (m.tid ? ' kl ' + m.tid : '') + (m.plats ? ', ' + m.plats : '') + ' finns i Plätt. ' +
+        'Läs gärna på innan mötet, ställ frågor på punkterna och visa vad du tycker om beslutsförslagen.' +
+        (String((m.paket || {}).sammanfattning || '').trim() ? '\n\nI korthet:\n' + m.paket.sammanfattning.trim() : '') +
+        '\n\nDagordning:\n' + punkter.join('\n') +
+        (opt.lank ? '\n\nÖppna handlingarna i Plätt: ' + djuplank(opt.lank, 'mote', m.id) : '') + (opt.fran ? '\n\nHälsningar\n' + opt.fran : '') };
+  }
+  function sparaPaketSammanfattning(styr, moteId, text) {
+    var m = hittaMote(styr, moteId);
+    return ersattMote(styr, Object.assign({}, m, { paket: Object.assign({}, m.paket || {}, { sammanfattning: utanPersonnummer(String(text || '').trim()) }) }));
+  }
+
   // ---------- Kommentarer, påminnelser och utskick ----------
-  var KOMMENTARTYPER = ['uppgift', 'mote', 'arende'];
+  var KOMMENTARTYPER = ['uppgift', 'mote', 'arende', 'punkt'];
   // En kommentar på en uppgift, ett möte eller ett ärende. @namn i texten gör att personen får veta det.
   function laggTillKommentar(styr, k, personer) {
     if (KOMMENTARTYPER.indexOf(k.typ) < 0) throw BokforingsFel('Okänd typ för kommentar.');
@@ -5216,15 +5770,15 @@ var NYHETER = [
   }
   function djuplank(bas, typ, id) { return String(bas || '').replace(/#.*$/, '') + '#' + typ + '=' + encodeURIComponent(id); }
   function tolkaDjuplank(hash) {
-    var m = String(hash || '').match(/^#?(uppgift|mote|arende)=([^&]+)$/);
+    var m = String(hash || '').match(/^#?(uppgift|mote|arende|punkt)=([^&]+)$/);
     return m ? { typ: m[1], id: decodeURIComponent(m[2]) } : null;
   }
   // Det som en påminnelse till en person ska innehålla. null om inget väntar.
   function paminnelseFor(styr, person, sedan, idag) {
     var v = vantarPaMig(styr, person.epost, { namn: person.namn, idag: idag });
     var k = kommentarerTill(styr, person.epost, sedan), ar = arendenTill(styr, person.epost);
-    if (!v.protokoll.length && !v.arsrapporter.length && !v.uppgifter.length && !k.length && !ar.length) return null;
-    return { person: person, kommentarer: k, arenden: ar, protokoll: v.protokoll, arsrapporter: v.arsrapporter, uppgifter: v.uppgifter, nastaMote: v.nastaMote };
+    if (!v.protokoll.length && !v.arsrapporter.length && !v.uppgifter.length && !k.length && !ar.length && !v.handlingar.length) return null;
+    return { person: person, kommentarer: k, arenden: ar, protokoll: v.protokoll, arsrapporter: v.arsrapporter, uppgifter: v.uppgifter, handlingar: v.handlingar, nastaMote: v.nastaMote };
   }
   function paminnelseMejl(p, opt) {
     opt = opt || {};
@@ -5232,6 +5786,7 @@ var NYHETER = [
     var del = [];
     if (p.kommentarer.length) del.push('Du har blivit nämnd eller fått kommentarer:\n' + p.kommentarer.map(function (k) { return '- ' + (k.avNamn || k.av) + ': ' + k.text + lank(k.typ, k.mal); }).join('\n'));
     if ((p.arenden || []).length) del.push('Ärenden där du är nämnd:\n' + p.arenden.map(function (a) { return '- ' + a.text.split('\n')[0].slice(0, 120) + lank('arende', a.id); }).join('\n'));
+    if ((p.handlingar || []).length) del.push('Handlingar att läsa inför mötet:\n' + p.handlingar.map(function (h) { return '- ' + (MOTESTYPER.find(function (t) { return t[0] === h.typ; }) || ['', 'Möte'])[1] + ' ' + h.datum + (h.andrat ? ' (uppdaterade)' : '') + lank('mote', h.id); }).join('\n'));
     if (p.protokoll.length || p.arsrapporter.length) del.push('Väntar på din underskrift:\n' + p.protokoll.map(function (x) { return '- Protokoll ' + x.datum + lank('mote', x.id); })
       .concat(p.arsrapporter.map(function (x) { return '- ' + x.titel; })).join('\n'));
     if (p.uppgifter.length) del.push('Dina uppgifter:\n' + p.uppgifter.map(function (u) { return '- ' + u.text + (u.datum ? (u.sen ? ' (skulle vara klar ' : ' (senast ') + u.datum + ')' : '') + lank('uppgift', u.id); }).join('\n'));
@@ -5352,6 +5907,188 @@ var NYHETER = [
     var summa = lista.reduce(function (s, x) { return s + x.summa; }, 0);
     var niva = !summa ? 'ingen' : summa >= grans ? 'over' : summa >= grans * 0.8 ? 'nara' : 'info';
     return { niva: niva, summa: summa, grans: grans, kategorier: lista, deklaration: summa > 0 };
+  }
+
+  // ---------- Moms för momsregistrerade föreningar (tillval) ----------
+  // Konton enligt BAS. Momsdeklarationens fält enligt Skatteverket (kontrollerat 2026-11-29):
+  // 05 momspliktig försäljning exklusive moms, 10–12 utgående moms 25, 12 och 6 procent, 48 ingående moms att dra av, 49 moms att betala eller få tillbaka.
+  var MOMSSATSER = [25, 12, 6];
+  var MOMSKONTON = {
+    25: { utg: '2611', intakt: '3001' }, 12: { utg: '2621', intakt: '3002' }, 6: { utg: '2631', intakt: '3003' },
+    ing: '2641', avrakning: '2650'
+  };
+  var MOMSKONTOPLAN = [
+    { nr: '2611', namn: 'Utgående moms på försäljning inom Sverige, 25 %' }, { nr: '2621', namn: 'Utgående moms på försäljning inom Sverige, 12 %' },
+    { nr: '2631', namn: 'Utgående moms på försäljning inom Sverige, 6 %' }, { nr: '2641', namn: 'Debiterad ingående moms' },
+    { nr: '2650', namn: 'Redovisningskonto för moms' }, { nr: '3001', namn: 'Försäljning inom Sverige, 25 % moms' },
+    { nr: '3002', namn: 'Försäljning inom Sverige, 12 % moms' }, { nr: '3003', namn: 'Försäljning inom Sverige, 6 % moms' }
+  ];
+  var MOMSPERIODER = [['ar', 'Helår'], ['kvartal', 'Kvartal'], ['manad', 'Månad']];
+  function sakraMomskonton(ar) {
+    var finns = {}; ar.kontoplan.forEach(function (k) { finns[k.nr] = true; });
+    var nya = MOMSKONTOPLAN.filter(function (k) { return !finns[k.nr]; });
+    return nya.length ? Object.assign({}, ar, { kontoplan: sorteraKonton(ar.kontoplan.concat(nya.map(function (k) { return { nr: k.nr, namn: k.namn }; }))) }) : ar;
+  }
+  // Ett belopp inklusive moms delas i netto och moms. Allt i öre.
+  function momsDelning(brutto, sats) {
+    if (MOMSSATSER.indexOf(sats) < 0) throw BokforingsFel('Momssatsen ska vara 25, 12 eller 6 procent.');
+    var moms = Math.round(brutto * sats / (100 + sats));
+    return { netto: brutto - moms, moms: moms };
+  }
+  // Raderna för en intäkt eller kostnad med moms. typ: 'intakt' eller 'kostnad'. motkonto: bank eller kassa.
+  // En kostnad får dra av ingående moms bara om den hör till den momspliktiga verksamheten (avdrag: true).
+  function momsRader(x) {
+    var brutto = Math.abs(x.brutto | 0), d = momsDelning(brutto, x.sats);
+    if (!brutto) throw BokforingsFel('Ange beloppet inklusive moms.');
+    if (x.typ === 'intakt') return [{ konto: x.motkonto, belopp: brutto }, { konto: x.konto || MOMSKONTON[x.sats].intakt, belopp: -d.netto }, { konto: MOMSKONTON[x.sats].utg, belopp: -d.moms }];
+    if (x.typ !== 'kostnad') throw BokforingsFel('Välj intäkt eller kostnad.');
+    if (!x.avdrag) return [{ konto: x.konto, belopp: brutto }, { konto: x.motkonto, belopp: -brutto }];
+    return [{ konto: x.konto, belopp: d.netto }, { konto: MOMSKONTON.ing, belopp: d.moms }, { konto: x.motkonto, belopp: -brutto }];
+  }
+  function iSpann(nr, a, b) { nr = Number(nr); return nr >= a && nr <= b; }
+  // Momsrapporten för en period. Momsavräkningar (verifikationer mot 2650) räknas inte.
+  function momsrapport(ar, fran, tom) {
+    var konton = {}, r05 = 0;
+    (ar.verifikationer || []).forEach(function (v) {
+      if (v.datum < fran || v.datum > tom || v.rader.some(function (r) { return r.konto === MOMSKONTON.avrakning; })) return;
+      v.rader.forEach(function (r) {
+        if (iSpann(r.konto, 3000, 3099)) r05 -= r.belopp;
+        if (iSpann(r.konto, 2610, 2649)) konton[r.konto] = (konton[r.konto] || 0) + r.belopp;
+      });
+    });
+    var summa = function (a, b) { return Object.keys(konton).reduce(function (s, k) { return iSpann(k, a, b) ? s + konton[k] : s; }, 0); };
+    var f = { '05': r05, '10': -summa(2610, 2619), '11': -summa(2620, 2629), '12': -summa(2630, 2639), '48': summa(2640, 2649) };
+    f['49'] = f['10'] + f['11'] + f['12'] - f['48'];
+    return { fran: fran, tom: tom, falt: f, konton: konton };
+  }
+  // I deklarationen anges hela kronor; ören stryks.
+  function helaKronor(ore) { return (ore < 0 ? -1 : 1) * Math.floor(Math.abs(ore) / 100); }
+  // Momsavräkningen: momskontona nollas mot redovisningskontot 2650.
+  function momsavrakning(rapport) {
+    var rader = Object.keys(rapport.konton).sort().filter(function (k) { return rapport.konton[k]; }).map(function (k) { return { konto: k, belopp: -rapport.konton[k] }; });
+    if (!rader.length) throw BokforingsFel('Det finns ingen moms att föra över för perioden.');
+    var saldo = rader.reduce(function (s, r) { return s + r.belopp; }, 0);
+    if (saldo) rader.push({ konto: MOMSKONTON.avrakning, belopp: -saldo });
+    return { datum: rapport.tom, text: 'Momsavräkning ' + rapport.fran + '–' + rapport.tom, rader: rader };
+  }
+  function helgTillVardag(d) { var dag = new Date(d + 'T12:00:00Z').getUTCDay(); return dag === 6 ? laggTillDagar(d, 2) : dag === 0 ? laggTillDagar(d, 1) : d; }
+  // Sista dag att deklarera och betala, digitalt. Helår: ideella föreningar som lämnar inkomstdeklaration följer samma datum som
+  // aktiebolag utan EU-handel (räkenskapsårets slut). Kvartal och månad: den 12:e i andra månaden efter, 17:e i augusti (och januari för månad).
+  function momsfrist(tom, period) {
+    var y = Number(tom.slice(0, 4)), m = Number(tom.slice(5, 7));
+    var d;
+    if (period === 'ar') d = m <= 4 ? y + '-12-12' : m <= 6 ? (y + 1) + '-01-17' : m <= 8 ? (y + 1) + '-04-12' : (y + 1) + '-08-17';
+    else {
+      var mm = m + 2, yy = y; if (mm > 12) { mm -= 12; yy++; }
+      var dag = mm === 8 || (period === 'manad' && mm === 1) ? 17 : 12;
+      d = yy + '-' + String(mm).padStart(2, '0') + '-' + dag;
+    }
+    return helgTillVardag(d);
+  }
+  // Perioderna i räkenskapsåret från datumet då föreningen blev momsregistrerad.
+  function momsperioder(ar, inst) {
+    inst = inst || {};
+    var period = inst.period || 'ar', start = inst.fran && inst.fran > ar.start ? inst.fran : ar.start, ut = [];
+    if (start > ar.slut) return ut;
+    if (period === 'ar') return [{ id: ar.start.slice(0, 4) + '-ar', namn: 'Helår ' + arNamn(ar), fran: start, tom: ar.slut, frist: momsfrist(ar.slut, 'ar') }];
+    var steg = period === 'kvartal' ? 3 : 1, d = ar.start.slice(0, 8) + '01';
+    if (period === 'kvartal') { var m0 = Number(d.slice(5, 7)); d = d.slice(0, 5) + String(m0 - (m0 - 1) % 3).padStart(2, '0') + '-01'; }
+    while (d <= ar.slut) {
+      var tom = laggTillDagar(laggTillManader(d, steg), -1);
+      if (tom >= start) {
+        var q = Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1;
+        ut.push({ id: d.slice(0, 7) + '-' + period, namn: period === 'kvartal' ? 'Kvartal ' + q + ' ' + d.slice(0, 4) : d.slice(0, 7),
+          fran: d < start ? start : d, tom: tom > ar.slut ? ar.slut : tom, frist: momsfrist(tom, period) });
+      }
+      d = laggTillManader(d, steg);
+    }
+    return ut;
+  }
+  // Är momsen för perioden redan förd till 2650?
+  function momsavraknadFor(ar, p) {
+    return (ar.verifikationer || []).some(function (v) { return v.datum >= p.fran && v.datum <= p.tom && v.rader.some(function (r) { return r.konto === MOMSKONTON.avrakning; }) && /^Momsavräkning/.test(v.text); });
+  }
+
+  // ---------- Deklarationshjälp (Inkomstdeklaration 3) ----------
+  // Enligt Skatteverket (kontrollerat 2026-11-29): ideell medlemsverksamhet (medlemsavgifter, bidrag, gåvor) är alltid skattefri.
+  // För en allmännyttig ideell förening är kapitalinkomster skattefria, och rörelseinkomster skattefria om minst 75 procent av dem
+  // har naturligt samband med verksamheten eller är hävdvunna finansieringskällor. En allmännyttig förening med bara skattefri
+  // verksamhet lämnar första sidan och bilagan Särskild uppgift (INK3SUF).
+  // typ: ideell (4.1/4.2), kapital (4.3), samband/havd (rörelse som räknas in i 75 procent), annat (rörelse som inte gör det), bedom (kassören avgör).
+  var DEKLKATEGORIER = [
+    { id: 'medlem', namn: 'Medlemsavgifter', typ: 'ideell', falt: '4.1', re: /medlemsavgift|årsavgift|medlemskap/i },
+    { id: 'bidrag', namn: 'Bidrag och gåvor', typ: 'ideell', falt: '4.2', re: /bidrag|lok-?stöd|aktivitetsstöd|föreningsstöd|gåva|donation|insamling|stipendi/i },
+    { id: 'ranta', namn: 'Räntor och utdelningar', typ: 'kapital', falt: '4.3', re: /ränta|utdelning/i },
+    { id: 'trana', namn: 'Tränings-, terminsavgifter och läger', typ: 'samband', falt: '4.5', re: /tränings?avgift|terminsavgift|\btermin|kursavgift|kurs\b|läger|deltagaravgift|startavgift|tävlingsavgift|anmälningsavgift|workshop|batizado/i },
+    { id: 'entre', namn: 'Entré till evenemang', typ: 'samband', falt: '4.5', re: /entré|biljett|inträde/i },
+    { id: 'fika', namn: 'Fika och kiosk vid evenemang', typ: 'samband', falt: '4.5', re: /fika|kiosk|servering|kaffe/i },
+    { id: 'klader', namn: 'Klubbkläder och märke', typ: 'samband', falt: '4.5', re: /klubbkläder|kläder|tröj|t-?shirt|hoodie|dräkt|abad[aá]|klubbmärke|märke/i },
+    { id: 'havd', namn: 'Lotter, loppis, fester, reklam och sponsring', typ: 'havd', falt: '4.5', re: /lott|bingo|kakor|strumpor|loppis|loppmarknad|\bfest|funktionär|reklam|annons|sponsr|programblad/i },
+    { id: 'uthyrning', namn: 'Uthyrning', typ: 'bedom', falt: '4.6', re: /uthyrning|hyr(de)? ut|hyresintäkt/i },
+    { id: 'uppdrag', namn: 'Uppdrag och arbeten åt företag eller kommun', typ: 'annat', falt: '4.5', re: /uppdrag|inventering|konsult|arbete åt|städning åt|tjänst åt/i }
+  ];
+  var DEKLTYPER = { ideell: 'Skattefri (ideell)', kapital: 'Kapital', samband: 'Naturligt samband', havd: 'Hävdvunnen', annat: 'Annan rörelse', bedom: 'Att bedöma' };
+  function deklKategori(nr, text) {
+    if (nr >= 3980 && nr <= 3989) return DEKLKATEGORIER[1];
+    if (nr >= 8300 && nr <= 8399) return DEKLKATEGORIER[2];
+    return DEKLKATEGORIER.find(function (k) { return k.id !== 'ranta' && k.re.test(text); }) || null;
+  }
+  // Sista dag att deklarera efter räkenskapsårets sista månad. Faller dagen på en helg flyttas den till måndagen.
+  function deklarationsfrist(slut) {
+    var y = Number(String(slut).slice(0, 4)), m = Number(String(slut).slice(5, 7));
+    var d = m <= 4 ? y + '-12-01' : m <= 6 ? (y + 1) + '-01-15' : m <= 8 ? (y + 1) + '-04-01' : (y + 1) + '-08-01';
+    var dag = new Date(d + 'T12:00:00Z').getUTCDay();
+    return dag === 6 ? laggTillDagar(d, 2) : dag === 0 ? laggTillDagar(d, 1) : d;
+  }
+  // Underlag för året. val: { allmannyttig: 'ja' | 'nej' | '', typer: { kategoriId: typ } } där kassören har ändrat Plätts förslag.
+  function deklarationsunderlag(ar, val) {
+    val = val || {}; var typer = val.typer || {};
+    var kat = {}, ovrigt = { id: 'ovrigt', namn: 'Övriga intäkter', typ: 'bedom', falt: '4.5' };
+    var kostMedlem = 0, kostRanta = 0, intakter = 0;
+    (ar.verifikationer || []).forEach(function (v) {
+      v.rader.forEach(function (r) {
+        var nr = Number(r.konto);
+        if ((nr >= 3000 && nr <= 3999) || (nr >= 8300 && nr <= 8399)) {
+          var k = deklKategori(nr, (v.text || '') + ' ' + (r.text || '')) || ovrigt;
+          var o = kat[k.id] || (kat[k.id] = { id: k.id, namn: k.namn, forslag: k.typ, falt: k.falt, summa: 0, antal: 0, exempel: [] });
+          o.summa -= r.belopp; o.antal++; intakter -= r.belopp;
+          if (o.exempel.length < 3 && v.text && o.exempel.indexOf(v.text) < 0) o.exempel.push(v.text);
+        } else if (nr >= 8400 && nr <= 8499) kostRanta += r.belopp;
+        else if (nr >= 4000 && nr <= 7999) kostMedlem += r.belopp;
+      });
+    });
+    var lista = DEKLKATEGORIER.concat([ovrigt]).map(function (k) { return kat[k.id]; }).filter(function (o) { return o && o.summa; });
+    lista.forEach(function (o) { o.typ = DEKLTYPER[typer[o.id]] ? typer[o.id] : o.forslag; o.andrad = o.typ !== o.forslag; });
+    var summa = function (f) { return lista.filter(f).reduce(function (s, o) { return s + o.summa; }, 0); };
+    var ror = function (o) { return o.typ === 'samband' || o.typ === 'havd' || o.typ === 'annat' || o.typ === 'bedom'; };
+    var rorelse = summa(ror), sambandHavd = summa(function (o) { return o.typ === 'samband' || o.typ === 'havd'; });
+    var bedom = summa(function (o) { return o.typ === 'bedom'; });
+    // Det som ska bedömas räknas försiktigt som annan rörelse tills kassören har avgjort det.
+    var andel = rorelse > 0 ? sambandHavd / rorelse : 1;
+    var allm = val.allmannyttig === 'ja' ? true : val.allmannyttig === 'nej' ? false : null;
+    var slutsats;
+    if (allm === null) slutsats = 'fraga';
+    else if (!allm) slutsats = rorelse > 0 || summa(function (o) { return o.typ === 'kapital'; }) > 0 ? 'skattepliktig' : 'bara-ideell';
+    else if (andel >= 0.75) slutsats = bedom > 0 ? 'troligen-skattefri' : 'skattefri';
+    else slutsats = 'rorelse-skattepliktig';
+    var falt = { '4.1': 0, '4.2': 0, '4.3': 0, '4.5': 0, '4.6': 0, '4.7': kostMedlem, '4.9': kostRanta };
+    lista.forEach(function (o) {
+      var f = o.typ === 'ideell' ? (o.id === 'medlem' ? '4.1' : '4.2') : o.typ === 'kapital' ? '4.3' : o.id === 'uthyrning' ? '4.6' : '4.5';
+      falt[f] += o.summa;
+    });
+    var totKost = kostMedlem + kostRanta;
+    return { kategorier: lista, intakter: intakter, rorelse: rorelse, sambandHavd: sambandHavd, bedom: bedom, andel: andel, allmannyttig: allm, slutsats: slutsats,
+      ink3suf: falt, kostnader: totKost, fullfoljd: intakter > 0 ? totKost / intakter : null, frist: deklarationsfrist(ar.slut) };
+  }
+  // Plätts förslag om allmännytta, från granskningen av stadgarna mot Skatteverkets krav (enskild eller samlad).
+  function allmannyttaForslag(st) {
+    var g = st && st.granskningar || {};
+    var res = (g.skatteverket && g.skatteverket.resultat || []).map(function (r) { return { krav: r.krav, status: r.status }; })
+      .concat(((g.samlad && g.samlad.resultat) || []).filter(function (r) { return r.lista === 'skatteverket'; }).map(function (r) { return { krav: r.krav.split(':')[1], status: r.status }; }));
+    if (!res.length) return { status: 'ej-granskad', brister: [] };
+    var brister = res.filter(function (r) { return (r.krav === 'andamal' || r.krav === 'oppenhet') && (r.status === 'saknas' || r.status === 'delvis'); }).map(function (r) { return r.krav; })
+      .filter(function (k, i, l) { return l.indexOf(k) === i; });
+    return { status: brister.length ? 'brister' : 'ok', brister: brister };
   }
 
   // ---------- Kom igång (för den första systemadministratören) ----------
@@ -5655,7 +6392,7 @@ var NYHETER = [
     var kommande = (styr.moten || []).filter(function (m) { return m.status === 'utkast' && idag && m.datum >= idag; })
       .sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.tid || '') < (b.tid || '') ? -1 : 1; });
     var m0 = kommande[0];
-    return { protokoll: protokoll, arsrapporter: arsrapporter, uppgifter: uppgifter,
+    return { protokoll: protokoll, arsrapporter: arsrapporter, uppgifter: uppgifter, handlingar: handlingarAttLasa(styr, jag, idag),
       nastaMote: m0 ? { id: m0.id, typ: m0.typ, datum: m0.datum, tid: m0.tid || '', plats: m0.plats || '' } : null };
   }
 
@@ -6299,6 +7036,8 @@ var NYHETER = [
         .filter(function (x) { return x.belopp; });
     }
     // Godta även "5010 Lokalhyra" och liknande.
+    var momsT = tolkaBankbelopp(t.moms);
+    if (momsT && valuta === 'SEK') underlag.moms = Math.abs(momsT);
     var km = str(t.foreslaget_konto).match(/(?:^|\D)([1-8]\d{3})(?!\d)/);
     if (km) { underlag.foreslagetKonto = km[1]; underlag.kontoKalla = 'claude'; }
     if (valuta !== 'SEK') {
@@ -6547,6 +7286,69 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    dokumentMoms: dokumentMoms,
+    dokumentDelning: dokumentDelning,
+    underlagDelning: underlagDelning,
+    revisionsberattelseMall: revisionsberattelseMall,
+    revisionsberattelseText: revisionsberattelseText,
+    revisionsBehorighet: revisionsBehorighet,
+    tomRevision: tomRevision,
+    normaliseraRevision: normaliseraRevision,
+    hittaBerattelse: hittaBerattelse,
+    sparaBerattelseUtkast: sparaBerattelseUtkast,
+    lasBerattelse: lasBerattelse,
+    lasUppBerattelse: lasUppBerattelse,
+    signeraBerattelse: signeraBerattelse,
+    berattelseStatus: berattelseStatus,
+    berattelserAttSkrivaUnder: berattelserAttSkrivaUnder,
+    MOMSSATSER: MOMSSATSER,
+    MOMSKONTON: MOMSKONTON,
+    MOMSKONTOPLAN: MOMSKONTOPLAN,
+    MOMSPERIODER: MOMSPERIODER,
+    sakraMomskonton: sakraMomskonton,
+    momsDelning: momsDelning,
+    momsRader: momsRader,
+    momsrapport: momsrapport,
+    helaKronor: helaKronor,
+    momsavrakning: momsavrakning,
+    momsfrist: momsfrist,
+    momsperioder: momsperioder,
+    momsavraknadFor: momsavraknadFor,
+    DEKLKATEGORIER: DEKLKATEGORIER,
+    DEKLTYPER: DEKLTYPER,
+    deklarationsfrist: deklarationsfrist,
+    deklarationsunderlag: deklarationsunderlag,
+    allmannyttaForslag: allmannyttaForslag,
+    revisorKravIStadgar: revisorKravIStadgar,
+    revisorKontroll: revisorKontroll,
+    revisionsberattelseXml: revisionsberattelseXml,
+    samladeKrav: samladeKrav,
+    samladGranskningsUppdrag: samladGranskningsUppdrag,
+    normaliseraSamlad: normaliseraSamlad,
+    samladTillUtkast: samladTillUtkast,
+    samladForslag: samladForslag,
+    BILAGETYPER: BILAGETYPER,
+    STODVAL: STODVAL,
+    medPunktIds: medPunktIds,
+    andraPunkt: andraPunkt,
+    laggTillBilaga: laggTillBilaga,
+    taBortBilaga: taBortBilaga,
+    ekonomiOgonblick: ekonomiOgonblick,
+    harPaket: harPaket,
+    punkttext: punkttext,
+    skickaUtPaket: skickaUtPaket,
+    andradePunkter: andradePunkter,
+    markeraPaketLast: markeraPaketLast,
+    sattStod: sattStod,
+    stodFor: stodFor,
+    paketStatus: paketStatus,
+    handlingarAttLasa: handlingarAttLasa,
+    beslutsText: beslutsText,
+    forslagTillBeslut: forslagTillBeslut,
+    paketText: paketText,
+    paketSammanfattningUppdrag: paketSammanfattningUppdrag,
+    paketMejl: paketMejl,
+    sparaPaketSammanfattning: sparaPaketSammanfattning,
     djuplank: djuplank,
     tolkaDjuplank: tolkaDjuplank,
     paminnelseFor: paminnelseFor,
@@ -7448,6 +8250,114 @@ var NYHETER = [
       '<p class="faint" style="margin-bottom:0">Sammanlagt ' + kr(m.summa) + ' av omsättningsgränsen ' + kr(m.grans) + ' i år. Plätt bedömer utifrån texten och kontot; det är ett stöd, inte ett besked från Skatteverket.</p></div>';
   }
 
+  // ---------- Moms för momsregistrerade föreningar ----------
+  function momsInst() { return (store.forening && store.forening.moms) || {}; }
+  function momsPa() { return !!momsInst().registrerad; }
+  var momsHjalp = { brutto: '', sats: '25', typ: 'intakt', konto: '', motkonto: '1930', avdrag: false };
+  function oreTillFalt(o) { return (Math.abs(o) / 100).toFixed(2).replace('.', ','); }
+  function momsHjalpKort(ar) {
+    if (!momsPa()) return '';
+    var h = momsHjalp;
+    return '<details class="card" style="margin-top:0"' + (h.oppen ? ' open' : '') + '><summary><strong>Moms</strong> – dela upp ett belopp inklusive moms</summary>' +
+      '<div class="grid2" style="margin-top:8px"><div><label for="mhTyp">Typ</label><select id="mhTyp" data-mh="typ"><option value="intakt"' + (h.typ === 'intakt' ? ' selected' : '') + '>Försäljning (utgående moms)</option><option value="kostnad"' + (h.typ === 'kostnad' ? ' selected' : '') + '>Inköp (ingående moms)</option></select></div>' +
+      '<div><label for="mhBrutto">Belopp inklusive moms, kr</label><input id="mhBrutto" data-mh="brutto" inputmode="decimal" value="' + esc(h.brutto) + '"></div>' +
+      '<div><label for="mhSats">Momssats</label><select id="mhSats" data-mh="sats">' + K.MOMSSATSER.map(function (x) { return '<option value="' + x + '"' + (String(x) === h.sats ? ' selected' : '') + '>' + x + ' %</option>'; }).join('') + '</select></div>' +
+      '<div><label for="mhKonto">' + (h.typ === 'intakt' ? 'Intäktskonto (tomt: 3001–3003 efter sats)' : 'Kostnadskonto') + '</label><input id="mhKonto" list="kontolista" data-mh="konto" value="' + esc(h.konto) + '"></div>' +
+      '<div><label for="mhMot">Betalt via</label><input id="mhMot" list="kontolista" data-mh="motkonto" value="' + esc(h.motkonto) + '"></div></div>' +
+      (h.typ === 'kostnad' ? '<label style="font-weight:normal;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" data-mh="avdrag" style="width:auto"' + (h.avdrag ? ' checked' : '') + '> <span>Kostnaden hör till den momspliktiga verksamheten, så momsen får dras av. ' +
+        '<span class="faint">Kostnader för den ideella verksamheten (träning, lokal för medlemmarna) ger inte avdrag; då bokförs hela beloppet som kostnad.</span></span></label>' : '') +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="moms-fyll">Fyll i raderna</button></div></details>';
+  }
+  function momsKortRegistrerad(ar) {
+    var inst = momsInst(), perioder = K.momsperioder(ar, inst), lamnade = (ar.moms && ar.moms.lamnade) || {}, las = lasLage();
+    var html = '<div class="card" id="moms"><h3 style="margin-top:0">Moms' + hjalp('moms') + '</h3><p style="margin-top:0">Föreningen är momsregistrerad' + (inst.fran ? ' från ' + esc(inst.fran) : '') + ' och redovisar ' +
+      esc((K.MOMSPERIODER.find(function (x) { return x[0] === (inst.period || 'ar'); }) || ['', 'helår'])[1].toLowerCase()) + 'svis' + (inst.nummer ? ', momsregistreringsnummer ' + esc(inst.nummer) : '') + '. Beloppen anges i hela kronor i momsdeklarationen.</p>';
+    if (!perioder.length) return html + '<p class="faint">Ingen period i det här räkenskapsåret.</p></div>';
+    var FALT = [['05', 'Momspliktig försäljning'], ['10', 'Utgående moms 25 %'], ['11', 'Utgående moms 12 %'], ['12', 'Utgående moms 6 %'], ['48', 'Ingående moms att dra av'], ['49', 'Moms att betala (eller få tillbaka om minus)']];
+    html += perioder.map(function (p) {
+      var r = K.momsrapport(ar, p.fran, p.tom), avr = K.momsavraknadFor(ar, p), lam = lamnade[p.id];
+      var status = lam ? '<span class="tag ok">Lämnad ' + esc(lam) + '</span>' : p.tom >= idag() ? '<span class="tag">Pågår</span>' : idag() > p.frist ? '<span class="tag varning">Sista dag var ' + esc(p.frist) + '</span>' : '<span class="tag varning">Lämnas senast ' + esc(p.frist) + '</span>';
+      return '<details style="border-top:1px solid var(--hairline);padding:8px 0"' + (!lam && p.tom < idag() ? ' open' : '') + '><summary><strong>' + esc(p.namn) + '</strong> ' + status + '</summary>' +
+        '<table class="mini" style="margin-top:6px"><tbody>' + FALT.map(function (f) { return '<tr><td>' + f[0] + ' ' + esc(f[1]) + '</td><td class="num">' + esc(String(K.helaKronor(r.falt[f[0]]))) + ' kr</td></tr>'; }).join('') + '</tbody></table>' +
+        '<p class="faint" style="margin:4px 0">Period ' + esc(p.fran) + '–' + esc(p.tom) + '. Sista dag att deklarera och betala: ' + esc(p.frist) + (inst.period === 'ar' || !inst.period ? ' (kontrollera ert datum i e-tjänsten Lämna momsdeklaration)' : '') + '.</p>' +
+        (las ? '' : '<div class="row">' + (avr ? '<span class="ok">Momsen är förd till 2650.</span>' : !Object.keys(r.konton).some(function (k) { return r.konton[k]; }) ? '<span class="faint">Ingen moms att föra över.</span>' : p.tom < idag() || p.tom === ar.slut ? '<button class="btn btn-secondary btn-small" data-action="moms-avrakna" data-fran="' + esc(p.fran) + '" data-tom="' + esc(p.tom) + '">Bokför momsavräkningen</button>' : '') +
+          '<label style="font-weight:normal;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-momslamnad="' + esc(p.id) + '" style="width:auto"' + (lam ? ' checked' : '') + '> Deklarerad och betald</label></div>') + '</details>';
+    }).join('');
+    return html + '<p class="faint" style="margin-bottom:0">Momsavräkningen flyttar periodens moms till 2650 Redovisningskonto för moms. När ni betalar till skattekontot bokförs betalningen mot 2650. Källa: Skatteverket, Fylla i momsdeklarationen och När ska jag deklarera moms (kontrollerat 2026-11-29).</p></div>';
+  }
+  function vyMomsInstallning() {
+    var m = momsInst(), las = lasLage(), dis = las ? ' disabled' : '';
+    return '<div class="card" id="moms-installning"><h3 style="margin-top:0">Moms</h3><p style="margin-top:0">De flesta ideella föreningar är inte momsregistrerade. Är föreningen det, slå på här, så får bokföringen momskonton, hjälp att dela upp moms och en momsrapport per period.</p>' +
+      '<label class="vaxel"><input type="checkbox" data-momsinst="registrerad"' + (m.registrerad ? ' checked' : '') + dis + '> <span><strong>Föreningen är momsregistrerad</strong></span></label>' +
+      (m.registrerad ? '<div class="grid2" style="margin-top:8px"><div><label for="momsFran">Registrerad från</label><input id="momsFran" type="date" data-momsinst="fran" value="' + esc(m.fran || '') + '"' + dis + '></div>' +
+        '<div><label for="momsPeriod">Redovisningsperiod</label><select id="momsPeriod" data-momsinst="period"' + dis + '>' + K.MOMSPERIODER.map(function (x) { return '<option value="' + x[0] + '"' + ((m.period || 'ar') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div><label for="momsNr">Momsregistreringsnummer</label><input id="momsNr" data-momsinst="nummer" value="' + esc(m.nummer || '') + '" placeholder="SE…01"' + dis + '></div></div>' +
+        '<p class="faint">Perioden står i beslutet från Skatteverket. Med högst 1 miljon kronor i beskattningsunderlag per år är helår det vanliga.</p>' : '') + '</div>';
+  }
+  // Deklarationshjälp: underlag för Inkomstdeklaration 3. Föreningen lämnar deklarationen själv.
+  var DEKLSLUTSATS = {
+    fraga: 'Svara först på om föreningen är allmännyttig, så visar Plätt vad som gäller.',
+    'bara-ideell': 'Föreningen är inte allmännyttig, men har bara ideella intäkter (medlemsavgifter, bidrag och gåvor). De är skattefria.',
+    skattepliktig: 'Föreningen är inte allmännyttig. Rörelse- och kapitalinkomster är då skattepliktiga och ska deklareras som för ett företag.',
+    skattefri: 'Allmännyttig, och minst 75 procent av rörelseinkomsterna har naturligt samband med verksamheten eller är hävdvunna. Föreningen har bara skattefri verksamhet.',
+    'troligen-skattefri': 'Allmännyttig, och minst 75 procent av rörelseinkomsterna räknas in även om allt som ska bedömas räknas bort. Bedöm de markerade posterna för att vara säker.',
+    'rorelse-skattepliktig': 'Under 75 procent av rörelseinkomsterna har naturligt samband med verksamheten eller är hävdvunna. Då blir alla rörelseinkomster skattepliktiga.'
+  };
+  function heltalKr(ore) { return formatKr(Math.round(ore / 100) * 100).replace(/,00$/, ''); }
+  function formatKr(ore) { return kr(ore); }
+  function deklarationsKort(ar) {
+    if (!ar) return '';
+    var val = ar.deklaration || {}, u = K.deklarationsunderlag(ar, val), las = lasLage();
+    var st = (styrData().stadgar || []).filter(function (x) { return !x.utkast; }).pop() || null, f = K.allmannyttaForslag(st);
+    var dis = las ? ' disabled' : '';
+    var html = '<div class="card" id="deklaration"><h3 style="margin-top:0">Deklaration (Inkomstdeklaration 3)</h3>' +
+      '<p style="margin-top:0">Plätt tar fram underlaget. Ni lämnar deklarationen till Skatteverket. Sista dag för ' + esc(K.arNamn(ar)) + ': <strong>' + esc(u.frist) + '</strong>.</p>' +
+      '<h4>1. Är föreningen allmännyttig?</h4>' +
+      '<p class="faint" style="margin-top:0">Skatteverkets fyra krav: allmännyttigt ändamål (till exempel idrott eller kultur), minst 90 procent av kostnaderna för ändamålet hör till det allmännyttiga, minst 75 procent av inkomsterna används till ändamålet (bedöms över flera år), och föreningen är öppen för alla som delar målet.</p>' +
+      '<p>' + (f.status === 'ok' ? '<span class="ok">Granskningen av stadgarna mot Skatteverkets krav hittade inga brister i ändamål och öppenhet.</span>' :
+        f.status === 'brister' ? '<span class="fel">Granskningen av stadgarna hittade brister i ' + esc(f.brister.map(function (b) { return b === 'oppenhet' ? 'öppenheten' : 'ändamålet'; }).join(' och ')) + '. Se Styrelsen, Stadgar.</span>' :
+        '<span class="faint">Granska stadgarna mot Skatteverkets krav under Styrelsen, Stadgar, så hjälper Plätt till med ändamål och öppenhet.</span>') +
+      (u.fullfoljd != null ? ' <span class="faint">I år motsvarar kostnaderna ' + Math.round(u.fullfoljd * 100) + ' procent av intäkterna.</span>' : '') + '</p>' +
+      '<select data-deklallm style="width:auto" aria-label="Är föreningen allmännyttig?"' + dis + '><option value=""' + (!val.allmannyttig ? ' selected' : '') + '>Välj …</option>' +
+      '<option value="ja"' + (val.allmannyttig === 'ja' ? ' selected' : '') + '>Ja, föreningen uppfyller de fyra kraven</option><option value="nej"' + (val.allmannyttig === 'nej' ? ' selected' : '') + '>Nej, eller vi vet inte</option></select>' +
+      '<h4>2. Intäkterna</h4><p class="faint" style="margin-top:0">Plätt sorterar efter konto och text. Ändra där det inte stämmer.</p>';
+    if (!u.kategorier.length) html += '<p class="faint">Inga intäkter bokförda i år.</p>';
+    else html += '<div class="scroll"><table class="kortlista"><thead><tr><th>Intäkter</th><th class="num">Belopp</th><th>Typ</th></tr></thead><tbody>' + u.kategorier.map(function (k) {
+      return '<tr><td><strong>' + esc(k.namn) + '</strong>' + (k.exempel.length ? '<div class="faint">' + esc(k.exempel.join(', ')) + '</div>' : '') + '</td><td class="num" data-etikett="Belopp">' + esc(kr(k.summa)) + '</td>' +
+        '<td data-etikett="Typ"><select data-dekltyp="' + esc(k.id) + '" style="width:auto" aria-label="Typ för ' + esc(k.namn) + '"' + dis + '>' + Object.keys(K.DEKLTYPER).map(function (t) {
+          return '<option value="' + t + '"' + (k.typ === t ? ' selected' : '') + '>' + esc(K.DEKLTYPER[t]) + '</option>'; }).join('') + '</select>' + (k.typ === 'bedom' ? ' <span class="tag varning">bedöm</span>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+      '<details><summary>Vad räknas som vad?</summary><ul><li><strong>Skattefri (ideell):</strong> medlemsavgifter, bidrag och gåvor. Håll medlemsavgifter skilda från träningsavgifter.</li>' +
+      '<li><strong>Naturligt samband:</strong> träningsavgifter, entré till egna evenemang, enklare fika vid evenemangen, klubbkläder.</li>' +
+      '<li><strong>Hävdvunnen:</strong> lotter, kakor och strumpor, loppis, fester, funktionärsuppdrag åt andra allmännyttiga föreningar, reklam på kläder och i programblad.</li>' +
+      '<li><strong>Annan rörelse:</strong> arbeten åt företag eller kommuner. Café eller restaurang som drivs stadigvarande med anställda är alltid skattepliktigt.</li>' +
+      '<li><strong>Uthyrning</strong> är skattefri om föreningen själv använder mer än halva ytan eller minst 75 procent av hyrorna kommer från allmännyttiga hyresgäster.</li></ul></details>';
+    html += '<h4>3. Vad gäller?</h4><p style="margin-top:0">' + esc(DEKLSLUTSATS[u.slutsats]) + '</p>';
+    if (u.rorelse > 0) html += '<p class="faint">Rörelseinkomster ' + esc(kr(u.rorelse)) + ', varav ' + Math.round(u.andel * 100) + ' procent med naturligt samband eller hävdvunna' + (u.bedom ? ' (' + esc(kr(u.bedom)) + ' att bedöma räknas inte in)' : '') + '.</p>';
+    if (u.slutsats === 'skattefri' || u.slutsats === 'troligen-skattefri') {
+      var falt = [['4.1', 'Medlemsavgifter'], ['4.2', 'Bidrag och gåvor'], ['4.3', 'Räntor och utdelningar'], ['4.5', 'Rörelseintäkter'], ['4.6', 'Fastighetsintäkter'], ['4.7', 'Medlemsverksamhet (kostnader)'], ['4.9', 'Räntor och kapitalförvaltning (kostnader)']];
+      html += '<h4>4. Det här lämnar ni</h4><ol class="checklista" style="padding-left:0"><li><div>Första sidan av Inkomstdeklaration 3, underskriven. Inga belopp förs över från bilagan.</div></li>' +
+        '<li><div>Bilagan Särskild uppgift (INK3SUF): ändamålet enligt stadgarna, och beloppen i hela kronor:<table class="mini" style="margin-top:6px"><tbody>' +
+        falt.map(function (x) { return '<tr><td>' + x[0] + ' ' + esc(x[1]) + '</td><td class="num">' + esc(heltalKr(u.ink3suf[x[0]])) + ' kr</td></tr>'; }).join('') + '</tbody></table>' +
+        '<span class="faint">Har ni rörelseintäkter med egna kostnader (till exempel inköp av klubbkläder) kan de kostnaderna flyttas från 4.7 till 4.11.</span></div></li>' +
+        '<li><div>Senast ' + esc(u.frist) + ', i e-tjänsten Inkomstdeklaration 2, 3 och 4 eller på papper. Den som skriver under ska vara registrerad som firmatecknare.</div></li>' +
+        '<li><div>Har föreningen bara skattefri verksamhet år efter år kan ni ansöka om att slippa deklarera. Skatteverkets deklarationsguide visar hur.</div></li></ol>';
+    } else if (u.slutsats === 'skattepliktig' || u.slutsats === 'rorelse-skattepliktig') {
+      html += '<h4>4. Det här behöver ni göra</h4><p style="margin-top:0">Föreningen behöver troligen lämna hela Inkomstdeklaration 3 med bilagor för de skattepliktiga inkomsterna. Skatten är 20,6 procent på överskottet efter avdrag för kostnaderna som hör till dem. ' +
+        'Plätt räknar inte fram skatten. Ta hjälp av revisorn eller Skatteverket, och se om något kan göras annorlunda nästa år.</p>';
+    }
+    html += '<label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-dekllamnad style="width:auto"' + (val.lamnad ? ' checked' : '') + dis + '> Deklarationen är lämnad' + (val.lamnad ? ' (' + esc(val.lamnad) + ')' : '') + '</label>';
+    html += '<p class="faint" style="margin-bottom:0">Ett stöd, inte ett besked från Skatteverket. Källa: <a href="https://skatteverket.se/foreningar/deklarera/deklareraochbetalaskattienideellforeningelleretttrossamfund.4.1927c51b15e7ee438721ff8.html" target="_blank" rel="noopener">Skatteverket, ideella föreningar</a>, ' +
+      '<a href="https://skatteverket.se/foreningar/deklarera/safyllerduiinkomstdeklaration3.4.1927c51b15e7ee43872276b.html" target="_blank" rel="noopener">Så fyller du i INK3</a> (kontrollerat 2026-11-29).</p></div>';
+    return html;
+  }
+  function sattDeklaration(fn) {
+    var ar = aktivt(); if (!ar) return;
+    var d = JSON.parse(JSON.stringify(ar.deklaration || {})); fn(d);
+    setAktivt(Object.assign({}, ar, { deklaration: d }));
+    render();
+  }
+
   // ---------- Mina föreningar ----------
   var FORENINGSLISTA = LS + 'foreningar';
   function foreningslista() { try { return JSON.parse(localStorage.getItem(FORENINGSLISTA) || '{}') || {}; } catch (e) { return {}; } }
@@ -7639,6 +8549,10 @@ var NYHETER = [
     if (typ === 'uppgift') { var u = s.uppgifter.find(function (x) { return x.id === id; }); rubrik = u ? 'Uppgift: ' + u.text + (u.ansvarig ? ' (' + u.ansvarig + (u.datum ? ', senast ' + u.datum : '') + ')' : '') : 'Uppgift'; }
     if (typ === 'mote') { var m = s.moten.find(function (x) { return x.id === id; }); rubrik = m ? motesNamn(m) + ' ' + m.datum : 'Möte'; }
     if (typ === 'arende') { var a = s.arenden.find(function (x) { return x.id === id; }); rubrik = a ? 'Ärende: ' + a.text.split('\n')[0].slice(0, 90) : 'Ärende'; }
+    if (typ === 'punkt') {
+      var pm = s.moten.find(function (x) { return x.id === id.split('/')[0]; }), pp = pm ? (pm.paragrafer || []).find(function (x) { return x.pid === id.split('/')[1]; }) : null;
+      rubrik = pm ? motesNamn(pm) + ' ' + pm.datum + (pp ? ', punkt: ' + pp.rubrik : '') : 'Punkt på dagordningen';
+    }
     return rubrik + '\n' + lank;
   }
   function kopiera(text, klar) {
@@ -7648,7 +8562,8 @@ var NYHETER = [
   function oppnaDjuplank(d) {
     if (!d) return;
     if (d.typ === 'uppgift') { vy = 'st-uppgifter'; uppgFilter = 'alla'; kommentarOppen = 'uppgift:' + d.id; }
-    if (d.typ === 'mote') { vy = 'st-moten'; oppetMote = d.id; }
+    if (d.typ === 'mote') { vy = 'st-moten'; oppetMote = d.id; moteFlik = null; paketRedigera = null; }
+    if (d.typ === 'punkt') { vy = 'st-moten'; oppetMote = d.id.split('/')[0]; moteFlik = 'handlingar'; paketRedigera = false; kommentarOppen = 'punkt:' + d.id; }
     if (d.typ === 'arende') { vy = 'st-arenden'; kommentarOppen = 'arende:' + d.id; }
     meddelande = null; render();
     setTimeout(function () { var el = document.getElementById('obj-' + d.typ + '-' + d.id); if (el) el.scrollIntoView({ block: 'center' }); }, 50);
@@ -7727,7 +8642,7 @@ var NYHETER = [
         '<div class="scroll"><table class="kortlista"><thead><tr><th>Person</th><th>Väntar</th><th></th></tr></thead><tbody>' + lista.map(function (r) {
           var x = r.x;
           var delar = x ? [x.kommentarer.length ? antal(x.kommentarer.length, 'kommentar', 'kommentarer') : '', (x.protokoll.length + x.arsrapporter.length) ? antal(x.protokoll.length + x.arsrapporter.length, 'underskrift', 'underskrifter') : '',
-            x.uppgifter.length ? antal(x.uppgifter.length, 'uppgift', 'uppgifter') : ''].filter(Boolean).join(', ') : '';
+            x.uppgifter.length ? antal(x.uppgifter.length, 'uppgift', 'uppgifter') : '', (x.handlingar || []).length ? antal(x.handlingar.length, 'möte med handlingar', 'möten med handlingar') : ''].filter(Boolean).join(', ') : '';
           return '<tr><td data-etikett="Person">' + esc(r.p.namn) + '</td><td data-etikett="Väntar">' + (x ? esc(delar) : '<span class="faint">Inget, får inget mejl</span>') + '</td><td>' +
             (x && !kanSkickaDirekt() ? '<button class="btn btn-secondary btn-small" data-action="paminn-en" data-epost="' + esc(r.p.epost) + '">Öppna mejl</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' +
@@ -7897,10 +8812,72 @@ var NYHETER = [
     if (aiUtkast.arbetar === 'stadgar') return '<p role="status">✦ Läser in <strong>' + esc(x.fil) + '</strong> … Det kan ta upp till en minut.</p>';
     return '';
   }
+  // Samlad granskning mot flera kravlistor, med minimal eller utökad nivå.
+  var LISTKORT = { stockholm: 'Stockholm', skatteverket: 'Skatteverket', rf: 'RF', grund: 'God sed' };
+  function samladeListor() {
+    if (!stadgeVal.samlade) stadgeVal.samlade = { stockholm: true, skatteverket: true };
+    return K.KRAVLISTOR.filter(function (l) { return stadgeVal.samlade[l.id]; });
+  }
+  function vySamladGranskning(st, skriv) {
+    var g = (st.granskningar || {}).samlad, valda = samladeListor(), niva = stadgeVal.niva || 'minimal';
+    var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Samlad granskning</h3>' +
+      '<p style="margin-top:0">Granska mot flera källor på en gång. Varje paragraf får ett förslag som löser kraven från alla källor, och det syns var kraven kommer ifrån.</p>' +
+      '<fieldset style="border:0;padding:0;margin:0"><legend class="faint">Granska mot</legend>' + K.KRAVLISTOR.map(function (l) {
+        return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center"><input type="checkbox" data-samladlista="' + l.id + '" style="width:auto"' + (stadgeVal.samlade[l.id] ? ' checked' : '') + '> ' + esc(l.namn) + '</label>';
+      }).join('') + '</fieldset>' +
+      '<div class="row" style="margin-top:8px">' + (skriv && aiKanAnvandas() ? '<button class="btn" data-action="stadgar-samlad"' + (aiUtkast.arbetar || valda.length < 2 ? ' disabled' : '') + '>' +
+        (aiUtkast.arbetar === 'samlad' ? '✦ AI granskar … det kan ta en minut' : g ? '✦ Granska samlat igen' : '✦ Granska samlat') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>' +
+      (valda.length < 2 ? '<p class="faint">Välj minst två källor.</p>' : '');
+    if (!g) return html + '</div>';
+    var kravNamn = {}; g.resultat.forEach(function (r) { kravNamn[r.krav] = r; });
+    var alla = K.samladForslag(g, 'utokad').length, min = K.samladForslag(g, 'minimal');
+    var lista = K.samladForslag(g, niva), merUtokad = g.forslag.filter(function (f) { return f.niva === 'utokad'; }).length;
+    if (!stadgeVal.samladVal) stadgeVal.samladVal = {};
+    var nyckel = function (f) { return f.niva + '|' + (f.paragraf || 'ny:' + f.rubrik); };
+    html += '<p style="margin-bottom:6px"><strong>Granskad ' + esc(g.datum || '') + ' mot ' + esc(g.listor.map(function (id) { return LISTKORT[id] || id; }).join(', ')) + ':</strong> ' + esc(g.sammanfattning) + '</p>' +
+      '<div class="row" role="group" aria-label="Nivå" style="margin:10px 0">' +
+      '<button class="btn btn-small' + (niva === 'minimal' ? '' : ' btn-secondary') + '" data-action="stadgar-niva" data-v="minimal" aria-pressed="' + (niva === 'minimal') + '">Minimal (' + min.length + ')</button>' +
+      '<button class="btn btn-small' + (niva === 'utokad' ? '' : ' btn-secondary') + '" data-action="stadgar-niva" data-v="utokad" aria-pressed="' + (niva === 'utokad') + '"' + (merUtokad ? '' : ' disabled') + '>Utökad (' + alla + ')</button></div>' +
+      '<p class="faint" style="margin-top:0">' + (niva === 'minimal' ? 'Bara det som måste ändras: där stadgarna strider mot ett krav eller kravet måste stå i stadgarna. Så lite text som möjligt.' :
+        'Även rekommenderade förbättringar och en fylligare lydelse. Välj bort det ni inte vill ha.') + '</p>';
+    if (!lista.length) html += '<p>Inga ändringar behövs på den här nivån.</p>';
+    html += lista.map(function (f) {
+      var k = nyckel(f), med = stadgeVal.samladVal[k] !== false;
+      return '<div class="samlad-forslag" style="border-top:1px solid var(--hairline);padding:10px 0">' +
+        '<div class="row" style="justify-content:space-between;align-items:center"><strong>' + (f.paragraf ? '§ ' + esc(f.paragraf) : 'Ny paragraf') + (f.rubrik ? ' ' + esc(f.rubrik) : '') + '</strong>' +
+        '<span>' + (f.niva === 'utokad' ? '<span class="tag">Utökad</span> ' : '') + Object.keys(f.perLista || {}).map(function (id) {
+          var s0 = GRANSKNINGSTATUS[f.perLista[id]] || GRANSKNINGSTATUS.oklart;
+          return '<span class="granskning-pill ' + s0[1] + '" title="' + esc(s0[0]) + '">' + esc(LISTKORT[id] || id) + ': ' + s0[0].toLowerCase() + '</span>';
+        }).join(' ') + '</span></div>' +
+        (f.krav.length ? '<p class="faint" style="margin:4px 0">Löser: ' + f.krav.map(function (id) { var r = kravNamn[id]; return esc((r ? r.rubrik : id) + ' (' + (LISTKORT[id.split(':')[0]] || id.split(':')[0]) + ')'); }).join(', ') + '</p>' : '') +
+        (f.kommentar ? '<p style="margin:4px 0">' + esc(f.kommentar) + '</p>' : '') +
+        (f.krock ? '<p class="fel" style="margin:4px 0"><strong>Krock:</strong> ' + esc(f.krock) + '</p>' : '') +
+        (f.nuvarande ? '<details><summary>Nuvarande lydelse</summary><p style="white-space:pre-wrap">' + esc(f.nuvarande) + '</p></details>' : '') +
+        '<div class="forslag-lydelse"><span class="faint">Förslag till lydelse:</span><br>' + esc(f.text) + '</div>' +
+        f.alternativ.map(function (a) { return '<div class="forslag-lydelse"><span class="faint">Alternativ:</span><br>' + esc(a) + '</div>'; }).join('') +
+        (f.omNiAvstar ? '<p style="margin:6px 0 0"><strong>Om ni avstår:</strong> ' + esc(f.omNiAvstar) + '</p>' : '') +
+        (skriv ? '<label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-samladval="' + esc(k) + '" style="width:auto"' + (med ? ' checked' : '') + '> Ta med i utkastet</label>' : '') + '</div>';
+    }).join('');
+    if (skriv && lista.length) html += '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="stadgar-samlad-utkast">Lägg valda förslag i ' + (stadgeUtkast() ? 'utkastet' : 'ett utkast till nya stadgar') + '</button></div>' +
+      '<p class="faint">Ett förslag till en befintlig paragraf ersätter texten i utkastet. I utkastet kan ni justera, ladda ner en jämförelse och skapa ett ärende till årsmötet.</p>';
+    var rad = function (r) { return '<li><strong>' + esc(r.rubrik) + '</strong> <span class="faint">(' + esc(LISTKORT[r.lista] || r.lista) + ')</span>' + (r.utanStadgeandring ? ': ' + esc(r.utanStadgeandring) : r.kommentar ? ': ' + esc(r.kommentar) : '') + '</li>'; };
+    if (g.annatSatt.length) html += '<h4>Kan uppfyllas utan stadgeändring</h4><ul>' + g.annatSatt.map(rad).join('') + '</ul>';
+    if (g.arbetssatt.length) html += '<h4>Gäller hur ni arbetar</h4><p class="faint" style="margin-top:0">Kan inte bedömas av stadgarna.</p><ul>' + g.arbetssatt.map(rad).join('') + '</ul>';
+    if (g.utanForslag.length) html += '<h4>Brister utan förslag</h4><ul>' + g.utanForslag.map(rad).join('') + '</ul>';
+    if ((g.ejBedomda || []).length) html += '<h4>Inte bedömda</h4><p class="faint" style="margin-top:0">AI gav ingen bedömning av ' + antal(g.ejBedomda.length, 'krav', 'krav') + '. Granska igen, eller granska mot en källa i taget.</p><ul>' + g.ejBedomda.map(function (r) { return '<li>' + esc(r.rubrik) + ' <span class="faint">(' + esc(LISTKORT[r.lista] || r.lista) + ')</span></li>'; }).join('') + '</ul>';
+    html += '<details><summary>Alla krav (' + g.resultat.length + ')</summary><div class="scroll"><table class="kortlista granskning"><thead><tr><th>Krav</th><th>Källa</th><th>Bedömning</th><th>I stadgarna</th></tr></thead><tbody>' +
+      g.resultat.map(function (r) {
+        var s0 = GRANSKNINGSTATUS[r.status] || GRANSKNINGSTATUS.oklart;
+        return '<tr><td data-etikett="Krav">' + esc(r.rubrik) + '</td><td data-etikett="Källa">' + esc(LISTKORT[r.lista] || r.lista) + '</td><td data-etikett="Bedömning"><span class="granskning-pill ' + s0[1] + '">' + s0[0] + '</span></td>' +
+          '<td data-etikett="I stadgarna">' + (r.paragraf ? '§ ' + esc(r.paragraf) : '') + (r.citat ? '<div class="faint">"' + esc(r.citat) + '"</div>' : '') + (r.citatOsakert ? '<div class="fel">Citatet hittades inte ordagrant. Kontrollera.</div>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></details>';
+    return html + '<p class="faint">Granskningen är ett stöd, inte juridisk rådgivning. Läs källornas regler innan ni ändrar stadgarna.</p></div>';
+  }
+
   function vyStadgar() {
     var skriv = styrBeh('styr') === 'write';
     var st = aktuellaStadgar();
-    var html = '<p class="faint" style="margin-top:0">Läs in föreningens stadgar och låt AI granska dem mot Stockholms stads villkor, Skatteverkets krav eller en allmän checklista. ' +
+    var html = '<p class="faint" style="margin-top:0">Läs in föreningens stadgar och låt AI granska dem mot Stockholms stads villkor, Skatteverkets krav, RF eller en allmän checklista, en i taget eller samlat. ' +
       'Granskningen är ett stöd, inte juridisk rådgivning.</p>';
     if (!st) {
       return html + '<div class="card ai-kort"><h3 style="margin-top:0">✦ Läs in stadgarna</h3><p style="margin-top:0">Välj stadgarna som Word-fil (.docx), PDF eller text. Word ger renast text, men PDF fungerar också. ' +
@@ -7921,9 +8898,10 @@ var NYHETER = [
     if (skriv && !utkast) html = html.replace('<button class="btn btn-secondary btn-small" data-action="stadgar-bort">', '<button class="btn btn-small" data-action="su-skapa">Ta fram nya stadgar</button><button class="btn btn-secondary btn-small" data-action="stadgar-bort">');
     if (utkast) html += vyStadgeUtkast(st, utkast, skriv);
     html += vyStadgeFraga(st);
+    html += vySamladGranskning(st, skriv);
     var lista = K.kravlista(stadgeVal.lista) || K.KRAVLISTOR[0];
     var g = (st.granskningar || {})[lista.id];
-    html += '<div class="card ai-kort"><h3 style="margin-top:0">✦ Granska stadgarna</h3>' +
+    html += '<div class="card ai-kort"><h3 style="margin-top:0">✦ Granska mot en källa</h3>' +
       '<label for="stadgeLista">Granska mot</label><select id="stadgeLista" data-stadgelista style="width:auto;max-width:100%">' + K.KRAVLISTOR.map(function (l) {
         return '<option value="' + l.id + '"' + (l.id === lista.id ? ' selected' : '') + '>' + esc(l.namn) + '</option>';
       }).join('') + '</select>' +
@@ -8610,7 +9588,7 @@ var NYHETER = [
   // Förtroendeuppdragen ligger i en egen fil i mappen, så att den kan delas med valberedningen utan resten.
 
   var STYRFILER = {
-    styr: { fil: STYRFIL, tom: K.tomStyrelse, norm: K.normaliseraStyrelse, nycklar: ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar'] },
+    styr: { fil: STYRFIL, tom: K.tomStyrelse, norm: K.normaliseraStyrelse, nycklar: ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar', 'paketsvar'] },
     upp: { fil: UPPDRAGFIL, tom: K.tomaUppdrag, norm: K.normaliseraUppdrag, nycklar: ['uppdrag'] }
   };
 
@@ -9540,7 +10518,7 @@ var NYHETER = [
       typ: typ, mottagareId: '', mottagare: { namn: '', foretag: '', adress: '', epost: '', telefon: '' },
       adressId: store.adresser[0] ? store.adresser[0].id : '', kontaktId: store.kontakter[0] ? store.kontakter[0].id : '',
       datum: d, forfallodatum: K.laggTillDagar(d, 30), betaldDatum: typ === 'kvitto' ? d : '', betalsatt: typ === 'kvitto' ? 'Swish' : '',
-      rader: [{ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '' }], verifikation: null
+      rader: [{ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '', moms: momsPa() ? '25' : '' }], verifikation: null
     };
   }
 
@@ -9549,7 +10527,9 @@ var NYHETER = [
     var radlista = dokUtkast.rader.filter(function (r) { return r.beskrivning || r.pris; }).map(function (r, i) {
       var pris = 0;
       try { pris = K.parseBelopp(r.pris || '0'); } catch (e) { fel.push('Rad ' + (i + 1) + ': ' + e.message); }
-      return { antal: Number(String(r.antal).replace(',', '.')), beskrivning: r.beskrivning.trim(), pris: pris, konto: (r.konto || '').trim() };
+      var x = { antal: Number(String(r.antal).replace(',', '.')), beskrivning: r.beskrivning.trim(), pris: pris, konto: (r.konto || '').trim() };
+      if (momsPa() && Number(r.moms)) x.moms = Number(r.moms);
+      return x;
     });
     var dok = {
       typ: dokUtkast.typ, datum: dokUtkast.datum,
@@ -9570,6 +10550,11 @@ var NYHETER = [
     return { text: 'Väntar på betalning', klass: '' };
   }
 
+  function momsRadText(d) {
+    var f = d.forening || {}, dm = K.dokumentMoms(d);
+    if (f.momsnummer) return 'Momsregistreringsnummer ' + f.momsnummer + '.' + (dm.momsSumma ? '' : ' Fakturan innehåller ingen momspliktig försäljning.');
+    return dm.momsSumma ? 'Moms enligt ovan.' : 'Föreningen är inte momsregistrerad.';
+  }
   // Fakturans eller kvittots innehåll, i samma upplägg som föreningens Excelmall.
   function dokumentInnehall(d) {
     var f = d.forening || {};
@@ -9591,9 +10576,11 @@ var NYHETER = [
       d.rader.map(function (r) {
         return '<tr><td class="num">' + esc(String(r.antal).replace('.', ',')) + '</td><td>' + esc(r.beskrivning) + '</td><td class="num">' + kr(r.pris) + ' kr</td><td class="num">' + kr(K.dokumentRadTotal(r)) + ' kr</td></tr>';
       }).join('') + '</tbody></table>';
-    var summa = K.dokumentSumma(d);
-    html += '<table class="dok-summa"><tr class="total"><td>' + (arF ? 'Att betala' : 'Totalt betalt') + '</td><td class="num">' + kr(summa) + ' kr</td></tr></table>' +
-      '<div class="dok-moms">Föreningen är inte momsregistrerad.</div>';
+    var summa = K.dokumentSumma(d), dm = K.dokumentMoms(d);
+    html += '<table class="dok-summa">' + (dm.momsSumma ? '<tr><td>Summa exkl. moms</td><td class="num">' + kr(dm.netto) + ' kr</td></tr>' +
+        dm.moms.map(function (x) { return '<tr><td>Moms ' + x.sats + ' % (på ' + kr(x.underlag) + ' kr)</td><td class="num">' + kr(x.moms) + ' kr</td></tr>'; }).join('') : '') +
+      '<tr class="total"><td>' + (arF ? 'Att betala' : 'Totalt betalt') + '</td><td class="num">' + kr(summa) + ' kr</td></tr></table>' +
+      '<div class="dok-moms">' + esc(momsRadText(d)) + '</div>';
     if (arF) {
       var falt = [['Att betala', kr(summa) + ' kr'], ['Förfallodatum', d.forfallodatum]];
       if (f.bankgiro) falt.push(['Bankgiro', f.bankgiro]);
@@ -9822,14 +10809,21 @@ var NYHETER = [
       doc.setDrawColor.apply(doc, LINJE); doc.setLineWidth(0.2); doc.line(V, y - 3, H, y - 3);
     });
     // Summa
-    var summa = K.dokumentSumma(d);
+    var summa = K.dokumentSumma(d), dmp = K.dokumentMoms(d);
     y += 3;
+    if (dmp.momsSumma) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+      [['Summa exkl. moms', dmp.netto]].concat(dmp.moms.map(function (x) { return ['Moms ' + x.sats + ' % (på ' + krPdf(x.underlag) + ')', x.moms]; })).forEach(function (x) {
+        doc.text(pt(x[0]), 110, y); doc.text(krPdf(x[1]), H, y, { align: 'right' }); y += 5;
+      });
+      y += 2;
+    }
     doc.setDrawColor(26, 26, 26); doc.setLineWidth(0.4); doc.line(110, y - 4, H, y - 4);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
     doc.text(arF ? 'Att betala' : 'Totalt betalt', 110, y + 1);
     doc.text(krPdf(summa), H, y + 1, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GRA);
-    doc.text('Föreningen är inte momsregistrerad.', H, y + 6, { align: 'right' });
+    doc.text(pt(momsRadText(d)), H, y + 6, { align: 'right' });
     doc.setTextColor(26, 26, 26);
     y += 14;
     if (arF) {
@@ -10578,6 +11572,7 @@ var NYHETER = [
     d.id = nyttId();
     d.nummer = K.nastaDokumentnummer(store.dokument, d.typ, d.datum);
     d.forening = { namn: store.forening.namn, orgnr: store.forening.orgnr, bankgiro: store.forening.bankgiro, swish: store.forening.swish, webb: store.forening.webb, epost: store.forening.epost };
+    if (momsPa()) d.forening.momsnummer = momsInst().nummer || '';
     d.avsandare = adress ? adress.text : '';
     d.referens = kontakt ? { namn: kontakt.namn, epost: kontakt.epost, mobil: kontakt.mobil } : null;
     d.logo = logoUrl;
@@ -10936,7 +11931,9 @@ var NYHETER = [
           '<td class="num" data-etikett="Belopp"><div><input class="num" style="width:110px"' + (K.valutaUtanSek(u) ? ' placeholder="Ange SEK"' : '') + ' data-underlag="belopp" data-id="' + esc(u.id) + '" value="' + (u.belopp ? kr(u.belopp) : '') + '" aria-label="Belopp i kronor">' +
           '<div class="faint">' + (u.riktning === 'intakt' ? 'intäkt' : 'utgift') + '</div></div></td>' +
           '<td data-etikett="Konto"><div><input list="kontolista" style="width:120px" data-underlag="foreslagetKonto" data-id="' + esc(u.id) + '" value="' + esc(u.foreslagetKonto || '') + '" aria-label="Konto">' +
-          '<div class="faint">' + esc(u.foreslagetKonto ? K.kontonamn(ar, u.foreslagetKonto) : 'inget förslag') + (kontoKallaText(u) ? '<br>' + esc(kontoKallaText(u)) : '') + '</div></div></td>' +
+          '<div class="faint">' + esc(u.foreslagetKonto ? K.kontonamn(ar, u.foreslagetKonto) : 'inget förslag') + (kontoKallaText(u) ? '<br>' + esc(kontoKallaText(u)) : '') + '</div>' +
+          (momsPa() && u.riktning === 'utgift' && u.moms > 0 ? '<label style="font-weight:normal;display:flex;gap:6px;align-items:center;margin:4px 0 0" title="Bara för kostnader i den momspliktiga verksamheten"><input type="checkbox" data-underlagmoms="' + esc(u.id) + '" style="width:auto"' + (u.momsAvdrag ? ' checked' : '') + '> Dra av momsen ' + esc(kr(u.moms)) + '</label>' : '') +
+          (u.delning ? '<div class="faint">Delas på ' + esc(u.delning.map(function (d) { return d.konto; }).join(', ')) + '</div>' : '') + '</div></td>' +
           '<td style="white-space:nowrap"><button class="btn btn-secondary btn-small" data-action="bokfor-underlag" data-id="' + esc(u.id) + '">Bokför utan bank…</button> ' +
           '<button class="btn btn-secondary btn-small" data-action="ta-bort-underlag" data-id="' + esc(u.id) + '" aria-label="Ta bort underlag">×</button></td></tr>';
       });
@@ -11061,6 +12058,7 @@ var NYHETER = [
       '<div><label for="uText">Text</label><input id="uText" data-u="text" value="' + esc(utkast.text) + '" placeholder="t.ex. Lokalhyra oktober"></div>' +
       '<div><label for="uUnderlag">Underlag (filnamn, separera med komma)</label><input id="uUnderlag" data-u="underlag" value="' + esc(utkast.underlag) + '"></div>' +
       '<div><label for="uKommentar">Eller: varför inget underlag behövs</label><input id="uKommentar" data-u="underlagKommentar" value="' + esc(utkast.underlagKommentar) + '" placeholder="t.ex. Swish, syns i bankutdraget"></div></div>' +
+      momsHjalpKort(ar) +
       '<h3>Rader' + hjalp('debetkredit') + '</h3><div class="scroll"><table class="rader-tabell"><thead><tr><th>Konto</th><th class="num">Debet</th><th class="num">Kredit</th><th></th></tr></thead><tbody>';
     utkast.rader.forEach(function (r, i) {
       html += '<tr><td><input list="kontolista" data-rad="' + i + '" data-f="konto" value="' + esc(r.konto) + '" placeholder="Konto" aria-label="Konto rad ' + (i + 1) + '"><div class="faint" id="kontonamn-' + i + '"></div></td>' +
@@ -11296,7 +12294,7 @@ var NYHETER = [
       resultat: '<button class="btn btn-small" data-action="bokfor-resultat">Bokför årets resultat</button>',
       last: '<button class="btn btn-small" data-action="las-aret">Lås året</button>'
     };
-    var html = momsKort(ar, false).replace('<div class="card', '<div id="moms" class="card') + '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
+    var html = (momsPa() ? momsKortRegistrerad(ar) : momsKort(ar, false).replace('<div class="card', '<div id="moms" class="card')) + deklarationsKort(ar) + '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
     lista.forEach(function (x) {
       html += '<li class="' + (x.klar ? 'klar' : x.varning ? 'varning' : 'kvar') + '"><span class="bock" aria-hidden="true">' + (x.klar ? '✓' : x.varning ? '!' : '○') + '</span>' +
         '<div><div>' + esc(x.text) + '</div>' + (!x.klar && !lasLage() && steg[x.id] ? '<div class="row" style="margin-top:6px">' + steg[x.id] + '</div>' : '') + '</div></li>';
@@ -11550,15 +12548,18 @@ var NYHETER = [
         return '<div><label>' + f[1] + '</label><input data-dokm="' + f[0] + '" value="' + esc(u.mottagare[f[0]]) + '"></div>';
       }).join('') +
       '<div><label>Adress (en rad per rad)</label><textarea data-dokm="adress">' + esc(u.mottagare.adress) + '</textarea></div></div>';
-    html += '<h3>Rader</h3><div class="scroll"><table class="rader-tabell dokrader"><thead><tr><th>Artikel</th><th class="num">Antal</th><th>Beskrivning</th><th class="num">á pris</th>' +
-      (arF ? '<th>Konto</th>' : '') + '<th class="num">Total</th><th></th></tr></thead><tbody>';
+    var medMoms = momsPa();
+    html += '<h3>Rader</h3>' + (medMoms ? '<p class="faint" style="margin-top:0">Föreningen är momsregistrerad: priset anges utan moms, och momsen läggs till per rad. Välj 0 % för det som inte är momspliktigt, till exempel medlemsavgifter.</p>' : '') +
+      '<div class="scroll"><table class="rader-tabell dokrader"><thead><tr><th>Artikel</th><th class="num">Antal</th><th>Beskrivning</th><th class="num">á pris' + (medMoms ? ' exkl. moms' : '') + '</th>' +
+      (medMoms ? '<th>Moms</th>' : '') + (arF ? '<th>Konto</th>' : '') + '<th class="num">Total</th><th></th></tr></thead><tbody>';
     u.rader.forEach(function (r, i) {
       html += '<tr><td class="hel" data-etikett="Artikel"><select data-dokrad="' + i + '" data-f="artikelId" style="min-width:120px"><option value="">Välj…</option>' +
         opt(store.artiklar, r.artikelId, function (x) { return x.beskrivning + (x.pris ? ' (' + kr(x.pris) + ')' : ''); }) + '</select></td>' +
         '<td data-etikett="Antal"><input class="num" style="width:70px" inputmode="decimal" data-dokrad="' + i + '" data-f="antal" value="' + esc(r.antal) + '"></td>' +
         '<td class="hel" data-etikett="Beskrivning"><input style="min-width:220px" data-dokrad="' + i + '" data-f="beskrivning" value="' + esc(r.beskrivning) + '"></td>' +
         '<td data-etikett="á pris"><input class="num" style="width:110px" inputmode="decimal" data-dokrad="' + i + '" data-f="pris" value="' + esc(r.pris) + '"></td>' +
-        (arF ? '<td data-etikett="Konto"><input list="kontolista" style="width:120px" data-dokrad="' + i + '" data-f="konto" value="' + esc(r.konto) + '"></td>' : '') +
+        (medMoms ? '<td data-etikett="Moms"><select data-dokrad="' + i + '" data-f="moms" style="width:auto">' + [25, 12, 6, 0].map(function (x) { return '<option value="' + x + '"' + (String(r.moms == null ? 25 : r.moms) === String(x) ? ' selected' : '') + '>' + x + ' %</option>'; }).join('') + '</select></td>' : '') +
+        (arF ? '<td data-etikett="Konto"><input list="kontolista" style="width:120px" data-dokrad="' + i + '" data-f="konto" value="' + esc(r.konto) + '" placeholder="' + (medMoms ? 'efter moms' : '') + '"></td>' : '') +
         '<td class="num" data-etikett="Total" id="dokTotal-' + i + '"></td><td>' + (u.rader.length > 1 ? '<button class="btn btn-secondary btn-small" data-action="dok-ta-bort-rad" data-rad="' + i + '" aria-label="Ta bort rad">×</button>' : '') + '</td></tr>';
     });
     html += '</tbody></table></div>';
@@ -11580,8 +12581,8 @@ var NYHETER = [
       try { el.textContent = r.pris ? kr(K.dokumentRadTotal({ antal: Number(String(r.antal).replace(',', '.')) || 0, pris: K.parseBelopp(r.pris) })) : ''; }
       catch (e) { el.textContent = ''; }
     });
-    var summa = res.dok.rader.reduce(function (s, r) { return s + (isFinite(r.antal) ? K.dokumentRadTotal(r) : 0); }, 0);
-    document.getElementById('dokSumma').innerHTML = '<strong>' + (dokUtkast.typ === 'faktura' ? 'Att betala: ' : 'Totalt: ') + kr(summa) + ' kr</strong> <span class="faint">(moms 0,00 kr)</span>';
+    var mm = K.dokumentMoms({ rader: res.dok.rader.filter(function (r) { return isFinite(r.antal); }) });
+    document.getElementById('dokSumma').innerHTML = '<strong>' + (dokUtkast.typ === 'faktura' ? 'Att betala: ' : 'Totalt: ') + kr(mm.total) + ' kr</strong> <span class="faint">(moms ' + kr(mm.momsSumma) + ' kr)</span>';
     var rort = dokUtkast.mottagare.namn || dokUtkast.rader.some(function (r) { return r.beskrivning || r.pris; });
     document.getElementById('dokFel').innerHTML = rort ? res.fel.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') : '';
     document.getElementById('dokSpara').disabled = res.fel.length > 0;
@@ -11625,7 +12626,7 @@ var NYHETER = [
       (logoUrl ? '<button class="btn btn-secondary btn-small" data-action="ta-bort-logo">Ta bort</button>' : '') + '</div>';
     ['adresser', 'kontakter', 'artiklar'].forEach(function (k) { html += listRedigerare(k); });
     html += '<details style="margin-top:12px"><summary>Sparade mottagare (' + store.mottagare.length + ')</summary>' + listRedigerare('mottagare') + '</details></div>';
-    return html;
+    return html + vyMomsInstallning();
   }
 
   function konfliktBanner() {
@@ -11713,7 +12714,7 @@ var NYHETER = [
       html += '<div class="card" style="margin-top:12px;background:var(--surface-2)"><div class="row" style="align-items:flex-start;gap:18px">' +
         '<div id="qrKod" data-text="' + esc(text) + '" style="width:180px;height:180px;background:#fff;border-radius:8px;padding:4px" aria-label="QR-kod"></div><div style="flex:1;min-width:220px">';
       if (revisor) {
-        html += '<strong>Bjud in revisorn</strong><ol style="padding-left:18px">' +
+        html += '<strong>Bjud in revisorerna</strong> <span class="faint">(gör samma sak för varje revisor)</span><ol style="padding-left:18px">' +
           '<li>Dela mappen <strong>' + esc(od.mapp.namn) + '</strong> med revisorns Microsoft-konto i OneDrive, med behörigheten <em>Kan visa</em>.</li>' +
           '<li>Skicka länken nedan till revisorn (eller låt revisorn skanna koden).</li>' +
           '<li>Revisorn öppnar länken och loggar in. Bokföringen öppnas då direkt för läsning.</li></ol>';
@@ -11739,7 +12740,7 @@ var NYHETER = [
       '<p class="faint">' + (odAnslutet() ? 'Bokföringen och underlagen sparas i föreningens OneDrive-mapp.' : 'Bokföringen sparas i den här webbläsaren tills appen kopplas till OneDrive under År och arkiv.') + '</p>' +
       '<p class="faint">Källkoden finns på <a href="https://github.com/KarmaDonkey/forening-bokforing" target="_blank" rel="noopener">GitHub</a>.</p></div>';
     html += '<h2>Kassörens årshjul</h2><div class="card">' + hjalpInnehall(HJALP.arshjul) + '</div>';
-    html += '<h2>För revisorn</h2><div class="card">' + hjalpInnehall(HJALP.revisorn) + '</div>';
+    html += '<h2>För revisorerna</h2><div class="card">' + hjalpInnehall(HJALP.revisorn) + (aktivt() ? '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen (Word)</button></div>' : '') + '</div>';
     html += '<h2>Förklaringar</h2><div class="card"><label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="visaHjalp" style="width:auto"' + (visaHjalp() ? ' checked' : '') + '> Visa frågetecken med förklaringar vid rubrikerna</label></div>';
     var allaNyheter = KANAL === 'test' ? NYHETER : NYHETER.filter(function (n) { return K.jamforVersion(n.version, SYNLIGA_VERSIONER[0].version) <= 0; });
     html += '<h2>Det största som är nytt</h2><div class="card"><ul class="nyhetslista">' + allaNyheter.map(function (n) {
@@ -12157,6 +13158,7 @@ var NYHETER = [
       if (b.styr || b.uppdrag || od.styrMapp) {
         await synkaStyrelsen();
         if (od.styrRot || od.styrMapp) await sattDelning(od.styrRot || od.styrMapp, epost, b.styr, text);
+        if (revMapp()) await sattDelning(revMapp(), epost, K.revisionsBehorighet(roller), 'Du kan skriva revisionsberättelsen i Plätt och skriva under den elektroniskt. ' + text);
         var uf = odNu.roller && odNu.roller.uppdragFil;
         if (uf) {
           var textValb = 'Du har fått rollen ' + namn + ' i Plätt för ' + (store.forening.namn || 'föreningen') + '. Öppna förtroendeuppdragen med den här länken och logga in med ditt Microsoft-konto: ' + uppdragslank(uf);
@@ -12164,7 +13166,7 @@ var NYHETER = [
         }
       }
     }
-    fil = Object.assign({}, fil, { styrMapp: odNu.roller.styrMapp || fil.styrMapp || null, styrRot: odNu.roller.styrRot || fil.styrRot || null, uppdragFil: odNu.roller.uppdragFil || fil.uppdragFil || null });
+    fil = Object.assign({}, fil, { styrMapp: odNu.roller.styrMapp || fil.styrMapp || null, styrRot: odNu.roller.styrRot || fil.styrRot || null, uppdragFil: odNu.roller.uppdragFil || fil.uppdragFil || null, revMapp: odNu.roller.revMapp || fil.revMapp || null });
     if (!fil.regMapp && od.regMapp) fil.regMapp = { driveId: od.regMapp.driveId, id: od.regMapp.id, namn: od.regMapp.namn };
     await sparaRoller(fil);
   }
@@ -12482,7 +13484,7 @@ var NYHETER = [
         '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="styr-arsmote-protokoll">Skapa årsmötesprotokoll</button>' +
         '<button class="btn btn-secondary btn-small" data-action="styr-uppg-arsmote">Lägg in checklistan som uppgifter</button></div></div>';
     }
-    return html + aiArsmoteKort(ar) + vyArsmotesHandlingar(ar) + vyArsmotet(ar) + vyArsmote(ar);
+    return html + aiArsmoteKort(ar) + vyArsmotesHandlingar(ar) + revisorKort() + vyArsmotet(ar) + vyArsmote(ar);
   }
 
   function nastaFrister() {
@@ -12572,6 +13574,15 @@ var NYHETER = [
         nya.slice(-3).map(function (k) { return '<span><button class="lank-text" data-action="djuplank" data-typ="' + k.typ + '" data-mal="' + esc(k.mal) + '">' + esc(k.avNamn || k.av) + ': ' + esc(k.text.slice(0, 90)) + '</button></span>'; }).join('') + '</div>' +
         '<button class="btn btn-secondary" data-action="kommentarer-lasta">Markera som lästa</button></div>';
     }
+    if (jag && odNu.revision && odNu.revision.data) K.berattelserAttSkrivaUnder(odNu.revision.data, jag).forEach(function (b) {
+      kort += '<div class="vantar-kort viktig">' + ikon(PENNA) + '<div class="vantar-text"><strong>Skriv under revisionsberättelsen</strong><span>' + esc(b.arNamn || '') + ' · ' + b.signaturer.length + ' av ' + b.undertecknare.length + ' har skrivit under</span></div>' +
+        '<button class="btn" data-action="till-revision" data-ar="' + esc(b.arId) + '">Läs och skriv under</button></div>';
+    });
+    (v.handlingar || []).forEach(function (h) {
+      kort += '<div class="vantar-kort viktig">' + ikon('<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>') + '<div class="vantar-text"><strong>' + (h.andrat ? 'Uppdaterade handlingar att läsa' : 'Läs handlingarna inför mötet') + '</strong><span>' +
+        esc(motesNamn(h) + ' ' + kortDatum(h.datum)) + (h.tid ? ' kl ' + esc(h.tid.replace(':', '.')) : '') + '</span></div>' +
+        '<button class="btn" data-action="styr-oppna" data-id="' + esc(h.id) + '" data-flik="handlingar">Läs handlingarna</button></div>';
+    });
     v.protokoll.forEach(function (p) {
       kort += '<div class="vantar-kort viktig">' + ikon(PENNA) + '<div class="vantar-text"><strong>Skriv under protokollet</strong><span>' +
         esc(motesNamn(p) + ' ' + kortDatum(p.datum)) + ' · ' + p.signerade + ' av ' + p.antal + ' har skrivit under</span></div>' +
@@ -12603,6 +13614,7 @@ var NYHETER = [
     var rad = function (antalTxt, knapp) { return '<li><span class="bock" aria-hidden="true">!</span><div><div>' + antalTxt + '</div>' + (knapp ? '<div class="row" style="margin-top:6px">' + knapp + '</div>' : '') + '</div></li>'; };
     // Revisorn
     if (odAnslutet() && odNu.roller && K.harRoll(odNu.roller, mig(), 'revisor') && !K.kanFaSkrivratt(odNu.roller, mig())) {
+      html += revisionsKort(ar);
       html += '<div class="card"><h3 style="margin-top:0">Revisor</h3><p>Du läser föreningens bokföring. Börja gärna med guiden, och gå sedan till rapporterna och verifikationerna.</p>' +
         '<div class="row"><button class="btn btn-small" data-action="hjalp" data-nyckel="revisorn">Guide för revisorn</button><button class="btn btn-secondary btn-small" data-vy="rapporter">Rapporter</button><button class="btn btn-secondary btn-small" data-vy="verifikationer">Verifikationer</button></div></div>';
     }
@@ -12628,7 +13640,19 @@ var NYHETER = [
           var avf = K.attAvfora(reg(), idag(), store.ar).length;
           if (avf) gor += rad(antal(avf, 'medlem ska', 'medlemmar ska') + ' avföras enligt stadgarna.', '<button class="btn btn-secondary btn-small" data-action="medl-vy" data-mvy="lista">Medlemmar</button>');
         }
-        var mk = K.momskoll(ar);
+        Object.keys(store.ar || {}).forEach(function (id) {
+          var a0 = store.ar[id], fr = K.deklarationsfrist(a0.slut), d0 = a0.deklaration || {};
+          if (a0.slut < idag() && idag() <= K.laggTillDagar(fr, 180) && !d0.lamnad) gor += rad(idag() <= fr ? 'Deklarationen för ' + esc(K.arNamn(a0)) + ' ska lämnas senast ' + esc(fr) + '.' : 'Sista dag för deklarationen för ' + esc(K.arNamn(a0)) + ' var ' + esc(fr) + '. Är den lämnad? Bocka av under Bokslut.', '<button class="btn btn-secondary btn-small" data-action="till-deklaration" data-ar="' + esc(id) + '">Underlaget</button>');
+        });
+        if (momsPa()) Object.keys(store.ar || {}).forEach(function (id) {
+          var a1 = store.ar[id], lam = (a1.moms && a1.moms.lamnade) || {};
+          K.momsperioder(a1, momsInst()).forEach(function (p) {
+            if (lam[p.id] || p.tom >= idag() || idag() > K.laggTillDagar(p.frist, 90)) return;
+            gor += rad('Moms för ' + esc(p.namn.toLowerCase()) + (idag() > p.frist ? ': sista dag var ' + esc(p.frist) + '. Är den deklarerad och betald?' : ' ska deklareras och betalas senast ' + esc(p.frist) + '.'),
+              '<button class="btn btn-secondary btn-small" data-action="till-moms" data-ar="' + esc(id) + '">Momsrapport</button>');
+          });
+        });
+        var mk = momsPa() ? { niva: 'ingen' } : K.momskoll(ar);
         if (mk.niva === 'nara' || mk.niva === 'over') gor += rad(MOMSNIVA[mk.niva][0] + ' (' + kr(mk.summa) + ' av ' + kr(mk.grans) + ').', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
         else if (mk.niva === 'info') gor += rad('Föreningen har intäkter som kan vara momspliktiga (' + kr(mk.summa) + '). Under gränsen, men bra att känna till.', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
       }
@@ -12792,7 +13816,7 @@ var NYHETER = [
   function vyMoten(ar) {
     var s = styrData(), skriv = styrBeh('styr') === 'write';
     var m0 = oppetMoteObj();
-    if (m0) return vyMote(ar, m0) + '<div class="card"><h3 style="margin-top:0">Kommentarer</h3>' + kommentarTrad('mote', m0.id) + '</div>';
+    if (m0) return (aktuellFlik(m0) === 'handlingar' ? vyHandlingar(ar, m0) : vyMote(ar, m0)) + '<div class="card"><h3 style="margin-top:0">Kommentarer om mötet</h3>' + kommentarTrad('mote', m0.id) + '</div>';
     oppetMote = null;
     var html = arsrapporterAttSkrivaUnder();
     if (skriv) {
@@ -12883,12 +13907,155 @@ var NYHETER = [
       (i != null && !dis ? '<button class="btn btn-secondary btn-small" data-action="styr-just-bort" data-si="' + i + '" aria-label="Ta bort justeraren">Ta bort</button>' : '') + '</div>';
   }
 
+  // ---------- Mötespaket: handlingar inför mötet ----------
+  var moteFlik = null, paketRedigera = null, paketArbetar = false;
+  function aktuellFlik(m) { return moteFlik || (m.status === 'utkast' && m.datum >= idag() ? 'handlingar' : 'protokoll'); }
+  function motesFlikar(m) {
+    var fl = aktuellFlik(m);
+    var knapp = function (id, text) { return '<button class="btn btn-small' + (fl === id ? '' : ' btn-secondary') + '" data-action="styr-mote-flik" data-flik="' + id + '" aria-pressed="' + (fl === id) + '">' + text + '</button>'; };
+    return '<div class="row" role="group" aria-label="Mötets delar" style="margin-bottom:10px">' + knapp('handlingar', 'Handlingar inför mötet') + knapp('protokoll', 'Protokoll') + '</div>';
+  }
+  function minNamn() { return odNu.roller && mig() ? K.visaPerson(odNu.roller, mig()) : ''; }
+  function namnFor(epost) { var p = styrPersoner().find(function (x) { return x.epost === epost; }); return p ? p.namn : epost; }
+  // Punkterna behöver ett id innan handlingarna kan ändras. Äldre möten får det första gången.
+  function pidFor(i) {
+    var m = oppetMoteObj();
+    if (!m.paragrafer[i].pid) {
+      andraStyr('styr', K.andraMote(styrData(), m.id, { paragrafer: K.medPunktIds(m).paragrafer }), false);
+      m = oppetMoteObj();
+    }
+    return m.paragrafer[i].pid;
+  }
+  function bilagaHtml(m, p, b, redigera, i) {
+    var bort = redigera ? ' <button class="lank-text" data-action="styr-pk-bilaga-bort" data-si="' + i + '" data-id="' + esc(b.id) + '">Ta bort</button>' : '';
+    var s = styrData();
+    if (b.typ === 'fil' || b.typ === 'lank') {
+      var url = b.typ === 'lank' ? b.url : b.webUrl;
+      return '<li>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(b.namn) + '</a>' : esc(b.namn)) + (b.typ === 'fil' ? ' <span class="faint">fil i ' + esc(K.motesmapp(m.typ, m.datum)) + '</span>' : '') + bort + '</li>';
+    }
+    if (b.typ === 'ekonomi') {
+      var e = b.ekonomi;
+      return '<li><strong>Ekonomin ' + esc(e.ar) + ' t.o.m. ' + esc(e.datum) + '</strong>' + bort + '<table class="mini" style="margin-top:4px"><tbody>' +
+        [['Intäkter', e.intakter], ['Kostnader', e.kostnader], ['Resultat hittills', e.resultat], ['Likvida medel', e.likvida]].map(function (r) { return '<tr><td>' + r[0] + '</td><td class="num">' + esc(kr(r[1])) + ' kr</td></tr>'; }).join('') +
+        '</tbody></table><span class="faint">Ögonblicksbild, ändras inte om bokföringen ändras.</span></li>';
+    }
+    if (b.typ === 'arende') {
+      var a = (s.arenden || []).find(function (x) { return x.id === b.ref; });
+      return '<li>' + (a ? '<details><summary>Ärende: ' + esc(a.text.split('\n')[0].slice(0, 90)) + '</summary><p style="white-space:pre-wrap">' + esc(a.text) + '</p>' +
+        '<button class="lank-text" data-action="djuplank" data-typ="arende" data-mal="' + esc(a.id) + '">Öppna ärendet</button></details>' : 'Ärendet finns inte längre') + bort + '</li>';
+    }
+    if (b.typ === 'stadgeutkast') {
+      var u = (s.stadgar || []).find(function (x) { return x.id === b.ref; }), st = aktuellaStadgar();
+      if (!u || !st) return '<li>Utkastet till nya stadgar finns inte längre' + bort + '</li>';
+      var andr = K.stadgeandringar(st, u);
+      return '<li><details><summary>Utkast till nya stadgar, ' + antal(andr.length, 'ändring', 'ändringar') + '</summary><pre style="white-space:pre-wrap;font-family:inherit">' + esc(K.stadgeandringarText(andr, st)) + '</pre></details>' + bort + '</li>';
+    }
+    return '';
+  }
+  function stodHtml(m, p, skriv) {
+    var st = K.stodFor(styrData(), m.id, p.pid), jag = mig();
+    var mitt = ['ja', 'nej', 'diskutera'].find(function (k) { return st[k].indexOf(jag) >= 0; }) || '';
+    var namn = function (l) { return l.map(namnFor).join(', '); };
+    var sum = K.STODVAL.map(function (v) { return st[v[0]].length ? v[1] + ': ' + esc(namn(st[v[0]])) : ''; }).filter(Boolean).join(' · ');
+    return '<div class="row" style="margin-top:6px;align-items:center">' + (skriv && jag ? K.STODVAL.map(function (v) {
+        return '<button class="btn btn-small' + (mitt === v[0] ? '' : ' btn-secondary') + '" data-action="styr-pk-stod" data-pid="' + esc(p.pid) + '" data-v="' + (mitt === v[0] ? '' : v[0]) + '" aria-pressed="' + (mitt === v[0]) + '">' + v[1] + '</button>';
+      }).join('') : '') + '</div>' + (sum ? '<p class="faint" style="margin:4px 0 0">' + sum + '</p>' : '') +
+      '<p class="faint" style="margin:2px 0 0;font-size:.85em">Det är inget beslut. Beslutet tas på mötet.</p>';
+  }
+  function vyHandlingar(ar, m) {
+    var skriv = styrBeh('styr') === 'write', s = styrData();
+    var pk = m.paket || {}, kanAndra = skriv && m.status === 'utkast';
+    var redigera = kanAndra && (paketRedigera != null ? paketRedigera : !pk.utskickat);
+    var personer = styrPersonerMedEpost();
+    var status = K.paketStatus(s, m.id, personer);
+    var andrade = {}; status.andrade.forEach(function (x) { andrade[x] = true; });
+    var html = '<p><button class="btn btn-secondary btn-small" data-action="styr-stang">Alla möten</button></p>' + motesFlikar(m);
+    html += '<div class="card"><h3 style="margin-top:0">' + esc(motesNamn(m)) + ' ' + esc(m.datum) + (m.tid ? ' kl ' + esc(m.tid) : '') + '</h3>' +
+      (m.plats ? '<p style="margin-top:0">' + esc(m.plats) + '</p>' : '') +
+      (pk.utskickat ? '<p style="margin-top:0"><span class="tag ok">Utskickade ' + esc(String(pk.utskickat).slice(0, 10)) + '</span>' + (pk.version > 1 ? ' <span class="faint">version ' + pk.version + '</span>' : '') +
+        (status.andrade.length ? ' <span class="tag varning">' + antal(status.andrade.length, 'punkt ändrad', 'punkter ändrade') + ' efter utskicket</span>' : '') + '</p>'
+        : '<p class="faint" style="margin-top:0">Handlingarna är inte utskickade ännu.' + (kanAndra ? ' Lägg till underlag, bilagor och beslutsförslag på punkterna och skicka ut dem till styrelsen.' : '') + '</p>') +
+      (kanAndra ? '<div class="row"><button class="btn btn-secondary btn-small" data-action="styr-pk-lage" data-v="' + (redigera ? 'las' : 'redigera') + '">' + (redigera ? 'Visa som läsare' : 'Förbered handlingarna') + '</button></div>' : '') + '</div>';
+    // Sammanfattning
+    if (redigera) {
+      html += '<div class="card"><h3 style="margin-top:0">I korthet</h3><p class="faint" style="margin-top:0">Det viktigaste att läsa på, överst i handlingarna och i mejlet. Frivilligt.</p>' +
+        '<textarea data-pks="sammanfattning" rows="4" aria-label="Sammanfattning av handlingarna">' + esc(pk.sammanfattning || '') + '</textarea>' +
+        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="styr-pk-ai"' + (paketArbetar ? ' disabled' : '') + '>' + (paketArbetar ? 'AI skriver…' : '✦ Föreslå med AI') + '</button></div>' +
+        '<p class="faint" style="margin-bottom:0">AI:s förslag hamnar i rutan. Läs och ändra innan du skickar ut.</p></div>';
+    } else if (String(pk.sammanfattning || '').trim()) html += '<div class="card"><h3 style="margin-top:0">I korthet</h3><p style="white-space:pre-wrap;margin:0">' + esc(pk.sammanfattning) + '</p></div>';
+    // Punkterna
+    var arenden = (s.arenden || []).filter(function (a) { return a.status === 'forslag' || a.status === 'arsmote'; }), utk = stadgeUtkast();
+    html += '<div class="card"><h3 style="margin-top:0">Dagordning och handlingar</h3>' + m.paragrafer.map(function (p, i) {
+      var ny = '<div class="paket-punkt" style="border-top:1px solid var(--hairline);padding:10px 0" id="punkt-' + esc(p.pid || i) + '">';
+      var rubrik = '<strong>' + (i + 1) + '. ' + esc(p.rubrik || 'Punkt') + '</strong>' + (p.pid && andrade[p.pid] ? ' <span class="tag varning">ändrad efter utskick</span>' : '');
+      if (redigera) {
+        return ny + rubrik +
+          '<label for="pkU' + i + '">Underlag</label><textarea id="pkU' + i + '" data-pk="underlag" data-si="' + i + '" rows="2" placeholder="Bakgrund och det som är bra att veta inför punkten">' + esc(p.underlag || '') + '</textarea>' +
+          '<label for="pkF' + i + '">Beslutsförslag</label><textarea id="pkF' + i + '" data-pk="forslag" data-si="' + i + '" rows="2" placeholder="Styrelsen föreslås besluta att …">' + esc(p.forslag || '') + '</textarea>' +
+          ((p.bilagor || []).length ? '<ul style="margin:6px 0">' + p.bilagor.map(function (b) { return bilagaHtml(m, p, b, true, i); }).join('') + '</ul>' : '') +
+          '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="styr-pk-fil" data-si="' + i + '">Bifoga fil</button>' +
+          '<button class="btn btn-secondary btn-small" data-action="styr-pk-lank" data-si="' + i + '">Bifoga länk</button>' +
+          (ar ? '<button class="btn btn-secondary btn-small" data-action="styr-pk-ekonomi" data-si="' + i + '">Bifoga ekonomin i dag</button>' : '') +
+          ((arenden.length || utk) ? '<select data-pkbifoga="' + i + '" style="width:auto;max-width:100%" aria-label="Bifoga ärende eller stadgeutkast"><option value="">Bifoga ärende…</option>' +
+            arenden.map(function (a) { return '<option value="arende:' + esc(a.id) + '">' + esc(a.text.split('\n')[0].slice(0, 60)) + '</option>'; }).join('') +
+            (utk ? '<option value="stadgeutkast:' + esc(utk.id) + '">Utkastet till nya stadgar</option>' : '') + '</select>' : '') + '</div></div>';
+      }
+      if (!K.harPaket(p)) return ny + rubrik + '</div>';
+      var mal = m.id + '/' + p.pid, km = K.kommentarerFor(s, 'punkt', mal), oppen = kommentarOppen === 'punkt:' + mal;
+      return ny + rubrik +
+        (String(p.underlag || '').trim() ? '<p style="white-space:pre-wrap;margin:6px 0">' + esc(p.underlag) + '</p>' : '') +
+        ((p.bilagor || []).length ? '<ul style="margin:6px 0">' + p.bilagor.map(function (b) { return bilagaHtml(m, p, b, false, i); }).join('') + '</ul>' : '') +
+        (String(p.forslag || '').trim() ? '<div style="background:var(--guld-ljus);border-radius:8px;padding:8px 10px;margin-top:6px"><strong>Beslutsförslag:</strong> ' + esc(p.forslag) + stodHtml(m, p, skriv) + '</div>' : '') +
+        (p.pid ? '<div class="row" style="margin-top:6px"><button class="lank-text" data-action="kommentar-visa" data-typ="punkt" data-id="' + esc(mal) + '" aria-expanded="' + oppen + '">Frågor och kommentarer (' + km.length + ')</button></div>' +
+          (oppen ? kommentarTrad('punkt', mal) : '') : '') + '</div>';
+    }).join('') + '<p class="faint" style="margin-bottom:0">Punkterna är desamma som paragraferna i protokollet. Rubrikerna ändras under Protokoll.</p></div>';
+    // Läst
+    if (pk.utskickat) {
+      var jagLast = status.lasta.some(function (x) { return x.epost === mig(); });
+      var namn = function (l) { return l.map(function (x) { return esc(x.namn); }).join(', ') || '–'; };
+      html += '<div class="card"><h3 style="margin-top:0">Vilka har läst?</h3>' +
+        '<p style="margin-top:0"><strong>Läst:</strong> ' + namn(status.lasta) + '</p>' +
+        (status.aldre.length ? '<p><strong>Läst en tidigare version:</strong> ' + namn(status.aldre) + '</p>' : '') +
+        '<p><strong>Inte läst ännu:</strong> ' + namn(status.ejLasta) + '</p>' +
+        (skriv && mig() && !jagLast ? '<div class="row"><button class="btn btn-small" data-action="styr-pk-last">Jag har läst handlingarna</button></div>' : jagLast ? '<p class="ok" style="margin-bottom:0">Du har läst handlingarna.</p>' : '') + '</div>';
+    }
+    // Skicka ut
+    if (kanAndra) {
+      html += '<div class="card"><h3 style="margin-top:0">' + (pk.utskickat ? 'Skicka ut igen' : 'Skicka ut handlingarna') + '</h3>' +
+        '<p style="margin-top:0">' + (pk.utskickat ? 'Har något ändrats får styrelsen veta det, och alla ombeds läsa igen.' : 'Styrelsen får se handlingarna under Väntar på dig, och du kan mejla dem.') + '</p>' +
+        '<div class="row"><button class="btn btn-small" data-action="styr-pk-skicka">' + (pk.utskickat ? 'Skicka ut uppdaterade handlingar' : 'Skicka ut') + '</button>' +
+        (pk.utskickat ? '<button class="btn btn-secondary btn-small" data-action="styr-pk-mejla">Mejla styrelsen</button>' : '') + '</div></div>';
+      if (m.paragrafer.some(function (p) { return String(p.forslag || '').trim(); }))
+        html += '<div class="card"><h3 style="margin-top:0">På mötet</h3><p style="margin-top:0">Beslutsförslagen kan läggas i protokollet som beslut, så justerar ni dem på mötet.</p>' +
+          '<div class="row"><button class="btn btn-secondary btn-small" data-action="styr-pk-beslut">Lägg beslutsförslagen i protokollet</button></div></div>';
+    }
+    return html;
+  }
+
+  // Mejlar handlingarna till styrelsen: ett mejl per person direkt, annars ett gemensamt i mejlprogrammet.
+  function paketMejla() {
+    var m = oppetMoteObj(); if (!m) return;
+    var andrat = ((m.paket || {}).version || 0) > 1;
+    var opt = { forening: store.forening.namn, lank: appLank(), fran: minNamn(), andrat: andrat };
+    var mottagare = styrPersonerMedEpost().filter(function (p) { return p.epost !== mig(); });
+    if (!mottagare.length) { visa('Det finns ingen annan i styrelsen med e-post i rollerna.', true); return; }
+    if (!kanSkickaDirekt()) {
+      var gem = K.paketMejl(m, { epost: '', namn: '' }, opt);
+      loggaUtskick('handlingar', mottagare.length);
+      location.href = K.mailtoMangaLank(mottagare.map(function (p) { return p.epost; }), gem.amne, gem.text.replace(/^Hej!/, 'Hej alla!'));
+      return;
+    }
+    visa('Skickar mejl…');
+    var ok = 0, fel = [];
+    mottagare.reduce(function (p, x) { return p.then(function () { return skickaGrafMejl(K.paketMejl(m, x, opt)).then(function () { ok++; }, function (err) { fel.push(x.epost + ': ' + err.message); }); }); }, Promise.resolve())
+      .then(function () { if (ok) loggaUtskick('handlingar', ok); render(); visa('Handlingarna är mejlade till ' + antal(ok, 'person', 'personer') + '.' + (fel.length ? ' Kunde inte skicka till: ' + fel.join('; ') : ''), !!fel.length); });
+  }
   function vyMote(ar, m) {
     var skriv = styrBeh('styr') === 'write';
     var redigera = skriv && m.status === 'utkast';
     var dis = redigera ? '' : ' disabled';
     var f = K.normFunktionarer(m.funktionarer, true);
-    var html = '<p><button class="btn btn-secondary btn-small" data-action="styr-stang">Alla protokoll</button></p>';
+    var html = '<p><button class="btn btn-secondary btn-small" data-action="styr-stang">Alla möten</button></p>' + motesFlikar(m);
     html += '<div class="card"><h3 style="margin-top:0">' + esc(motesNamn(m)) + ' ' + esc(m.datum) + ' ' + statusTag(m) + '</h3>' +
       (m.status !== 'utkast' ? '<p class="faint">Protokollet är låst för underskrift och kan inte ändras.</p>' : '') +
       '<div class="grid2"><div><label for="mDatum">Datum</label><input id="mDatum" type="date" data-mf="datum" value="' + esc(m.datum) + '"' + dis + '></div>' +
@@ -12929,7 +14096,8 @@ var NYHETER = [
         '<div class="row"><input data-bf="belopp" data-si="' + i + '" value="' + (b.belopp ? esc(kr(b.belopp)) : '') + '" placeholder="Belopp, kr (frivilligt)" style="max-width:180px" inputmode="decimal" aria-label="Belopp"' + dis + '>' +
         '<select data-bf="verifikation" data-si="' + i + '" style="max-width:320px" aria-label="Verifikation"' + dis + '>' + verOpt(b.verifikation || '') + '</select>' +
         (redigera ? '<button class="btn btn-secondary btn-small" data-action="styr-bes-bort" data-si="' + i + '">Ta bort</button>' : '') + '</div></div>';
-    }).join('') + (redigera ? '<button class="btn btn-secondary btn-small" data-action="styr-bes-ny">Lägg till beslut</button>' : '') + '</div>';
+    }).join('') + (redigera ? '<button class="btn btn-secondary btn-small" data-action="styr-bes-ny">Lägg till beslut</button>' +
+      (m.paragrafer.some(function (p) { return p.pid && String(p.forslag || '').trim() && !m.beslut.some(function (b) { return b.punkt === p.pid; }); }) ? ' <button class="btn btn-secondary btn-small" data-action="styr-pk-beslut">Lägg in beslutsförslagen från handlingarna</button>' : '') : '') + '</div>';
     html += vyUnderskrift(m, skriv);
     return html;
   }
@@ -13068,6 +14236,152 @@ var NYHETER = [
     }).join('') + '</tbody></table></div>';
   }
 
+  // ---------- Revisionsberättelsen: revisorernas egen mapp och elektronisk underskrift ----------
+  var REVMAPP = 'Revision', REVFIL = 'Revisionsberättelser.json';
+  var REV_LOKAL = OVNING ? LS + 'ovning:revision' : LSF + 'revision';
+  var revUtkast = {};
+  function revMapp() { return (odNu.roller && odNu.roller.revMapp) || null; }
+  function revLokal() { try { return K.normaliseraRevision(JSON.parse(localStorage.getItem(REV_LOKAL) || 'null')); } catch (e) { return K.tomRevision(); } }
+  function revData() { return odAnslutet() ? (odNu.revision && odNu.revision.data) || null : revLokal(); }
+  function arRevisor() { return OVNING || (odAnslutet() && odNu.roller && K.harRoll(odNu.roller, mig(), 'revisor')); }
+  function revisorerIRoller() {
+    if (!odNu.roller) return OVNING ? [{ epost: 'revisor1@exempel.se', namn: 'Revisor Ett (övning)' }, { epost: 'revisor2@exempel.se', namn: 'Revisor Två (övning)' }] : [];
+    return odNu.roller.personer.filter(function (p) { return (p.roller || []).indexOf('revisor') >= 0; }).map(function (p) { return { epost: p.epost, namn: K.visaPerson(odNu.roller, p.epost) }; });
+  }
+  async function hamtaRevision() {
+    var m = revMapp();
+    if (!m) { odNu.revision = { data: K.tomRevision(), eTag: null, saknas: true }; return; }
+    var url = '/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(REVFIL) + ':';
+    var meta = await graf(url, { tillat: [404], ra: true });
+    if (meta.status === 404) { odNu.revision = { data: K.tomRevision(), eTag: null }; return; }
+    var info = await meta.json();
+    var data = K.normaliseraRevision(await (await graf(url + '/content', { ra: true })).json());
+    odNu.revision = { data: data, eTag: info.eTag };
+  }
+  // Ändrar revisionsfilen. Krockar någon annans ändring hämtas filen igen och ändringen görs om.
+  async function revOperation(op) {
+    if (!odAnslutet()) { var ny0 = op(revLokal()); try { localStorage.setItem(REV_LOKAL, JSON.stringify(ny0)); } catch (e) { /* full */ } render(); return; }
+    var m = revMapp();
+    if (!m) throw new Error('Mappen Revision finns inte ännu.');
+    var url = '/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(REVFIL) + ':';
+    for (var i = 0; i < 4; i++) {
+      if (!odNu.revision || odNu.revision.saknas) await hamtaRevision();
+      var ny = op(odNu.revision.data), rub = { 'Content-Type': 'application/json' };
+      if (odNu.revision.eTag) rub['If-Match'] = odNu.revision.eTag; else rub['If-None-Match'] = '*';
+      var res = await graf(url + '/content', { method: 'PUT', headers: rub, body: JSON.stringify(ny), tillat: [412], ra: true });
+      if (res.status !== 412) { var post = await res.json(); odNu.revision = { data: ny, eTag: post.eTag }; render(); return; }
+      await hamtaRevision();
+    }
+    throw new Error('Revisionsberättelsen ändras av någon annan just nu. Försök igen.');
+  }
+  // Skapar mappen Revision i Styrelsearbete och ger revisorerna skrivrätt till den (och bara den).
+  async function skapaRevMapp() {
+    await sakerstallStyrMapp();
+    if (!od.styrRot) throw new Error('Styrelsearbete finns inte ännu. Samla appens mappar under Inställningar, År och arkiv, OneDrive.');
+    var mapp = await sakerstallUndermapp(od.styrRot.driveId, od.styrRot.id, REVMAPP);
+    var ref = { driveId: od.styrRot.driveId, id: mapp.id, namn: od.styrRot.namn + '/' + REVMAPP };
+    await hamtaRoller();
+    await sparaRoller(Object.assign({}, odNu.roller, { revMapp: ref }));
+    var text = 'Du kan nu skriva revisionsberättelsen för ' + (store.forening.namn || 'föreningen') + ' i Plätt och skriva under den elektroniskt. Logga in med ditt Microsoft-konto: ' + inbjudningslank();
+    var rev = revisorerIRoller();
+    for (var i = 0; i < rev.length; i++) await sattDelning(ref, rev[i].epost, 'write', text);
+    odNu.revision = null;
+    return rev.length;
+  }
+  async function revisionsPdf(b) {
+    var doc = nyPdf(await laddaJsPdf()), f = store.forening;
+    var V = 20, H = 190, NED = 275, y = 12 + (function () { var h = ritaLogo(doc, V, 12, 18, 16); return h ? h + 6 : 4; })();
+    var summa = await sha256(b.text);
+    var skriv = function (t, stil, storlek, farg) {
+      storlek = storlek || 10; doc.setFont('helvetica', stil || 'normal'); doc.setFontSize(storlek);
+      if (farg) doc.setTextColor.apply(doc, farg);
+      String(t == null ? '' : t).split('\n').forEach(function (st) { doc.splitTextToSize(pt(st), H - V).forEach(function (r) { if (y > NED) { doc.addPage(); y = 20; } doc.text(r, V, y); y += storlek * 0.45; }); });
+      doc.setTextColor(26, 26, 26);
+    };
+    skriv(f.namn || '', 'bold', 11); if (f.orgnr) skriv('Org.nr ' + f.orgnr, 'normal', 8.5, GRA); y += 6;
+    skriv('Revisionsberättelse ' + (b.arNamn || ''), 'bold', 16); y += 3;
+    if (b.status === 'utkast') { skriv('UTKAST', 'bold', 10, [170, 40, 40]); y += 2; }
+    skriv(b.text); y += 6;
+    if (b.status !== 'utkast') {
+      skriv('Elektroniska underskrifter', 'bold', 12, SKIFFER); y += 1;
+      b.undertecknare.forEach(function (u) {
+        var s = (b.signaturer || []).find(function (x) { return x.epost === u.epost; });
+        skriv('Revisor: ' + (u.namn || u.epost), 'bold', 10);
+        skriv(s ? 'Underskrivet ' + new Date(s.tid).toLocaleString('sv-SE') + ' av ' + s.epost + ' (inloggad med Microsoft-konto)' : 'Inte underskrivet ännu', 'normal', 9.5, s ? null : GRA);
+        y += 1.5;
+      });
+      y += 3;
+      skriv('Kontrollsumma (SHA-256) för texten när den låstes: ' + b.kontrollsumma, 'normal', 8.5);
+      skriv(summa === b.kontrollsumma ? 'Texten i den här utskriften har samma kontrollsumma, alltså är den oförändrad.' : 'OBS: texten har ändrats efter att den låstes.', 'normal', 8.5, summa === b.kontrollsumma ? GRA : [170, 40, 40]);
+      skriv('Revisionsberättelsen har skrivits under i Plätt. Varje revisor har loggat in med sitt Microsoft-konto och bekräftat att hen står bakom texten.', 'normal', 8.5, GRA);
+    }
+    return doc.output('blob');
+  }
+  function revisionsKort(ar) {
+    if (!ar) return '';
+    var html = '<div class="card" id="revKort"><h3 style="margin-top:0">Revisionsberättelse ' + esc(K.arNamn(ar)) + '</h3>';
+    if (odAnslutet() && !revMapp()) {
+      var admin = od.lage === 'agare' && styrBeh('styr') === 'write';
+      return html + '<p style="margin-top:0">Revisorerna kan skriva revisionsberättelsen i Plätt och skriva under den elektroniskt. De får då skrivrätt till en egen mapp, ' + esc(STYRARBETE + '/' + REVMAPP) + ', men till inget annat.</p>' +
+        (admin ? '<div class="row"><button class="btn btn-small" data-action="rev-mapp">Skapa mappen och dela med revisorerna</button></div>' : '<p class="faint">Den som har hand om rollerna skapar mappen här eller under Förtroendeuppdrag.</p>') + '</div>';
+    }
+    if (odAnslutet() && !odNu.revision) {
+      hamtaRevision().then(render, function (err) { odNu.revision = { data: K.tomRevision(), fel: err.message }; render(); });
+      return html + '<div id="revKortInre"><p class="faint">Hämtar…</p></div></div>';
+    }
+    return html + '<div id="revKortInre">' + revisionsKortInre(ar) + '</div></div>';
+  }
+  function revisionsKortInre(ar) {
+    var rev = revData(), b = rev ? K.hittaBerattelse(rev, store.aktivt) : null, st = K.berattelseStatus(b), revisor = arRevisor();
+    if (odNu.revision && odNu.revision.fel) return '<p class="fel">' + esc(odNu.revision.fel) + '</p>';
+    if (!b || b.status === 'utkast') {
+      if (!revisor) return '<p class="faint" style="margin:0">' + (b ? 'Revisorerna skriver på revisionsberättelsen.' : 'Revisorerna har inte börjat på revisionsberättelsen.') + '</p>';
+      var revs = revisorerIRoller();
+      var text = revUtkast[store.aktivt] != null ? revUtkast[store.aktivt] : b ? b.text : K.revisionsberattelseText({ forening: store.forening.namn, orgnr: store.forening.orgnr, start: ar.start, slut: ar.slut, revisorer: revs.map(function (r) { return r.namn; }) });
+      return '<p style="margin-top:0">Skriv revisionsberättelsen här. Mallen är ett förslag; ändra så att den stämmer med er granskning. När texten är klar låser du den, och sedan skriver varje revisor under.</p>' +
+        '<textarea id="revText" data-revtext rows="12" aria-label="Revisionsberättelsens text">' + esc(text) + '</textarea>' +
+        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="rev-spara">Spara utkast</button></div>' +
+        '<h4>Vilka ska skriva under?</h4>' + (revs.length ? revs.map(function (r) { return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center"><input type="checkbox" data-revund="' + esc(r.epost) + '" checked style="width:auto"> ' + esc(r.namn) + ' <span class="faint">' + esc(r.epost) + '</span></label>'; }).join('')
+          : '<p class="faint">Ingen har rollen revisor i Plätt. Lägg till revisorerna under Inställningar, Roller.</p>') +
+        '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="rev-las">Lås och skicka för underskrift</button></div>';
+    }
+    var html = '<p style="margin-top:0">' + (st.klar ? '<span class="tag ok">Underskriven av alla revisorer</span>' : '<span class="tag varning">Väntar på underskrift, ' + st.signerade + ' av ' + st.antal + '</span>') + ' <span class="faint">Låst ' + esc(klockslag(b.last)) + '</span></p>' +
+      '<details' + (st.klar ? '' : ' open') + '><summary>Texten</summary><p style="white-space:pre-wrap">' + esc(b.text) + '</p></details>' +
+      '<ul>' + b.undertecknare.map(function (u) { var s = b.signaturer.find(function (x) { return x.epost === u.epost; }); return '<li>' + esc(u.namn || u.epost) + ' – ' + (s ? '<span class="ok">underskrivet ' + esc(klockslag(s.tid)) + '</span>' : '<span class="faint">väntar</span>') + '</li>'; }).join('') + '</ul>';
+    var mina = OVNING ? st.vantar : st.vantar.filter(function (u) { return u.epost === mig(); });
+    if (revisor && mina.length) {
+      html += (OVNING ? '' : '<label style="font-weight:normal;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="revGodkann" style="width:auto"><span>Jag har läst revisionsberättelsen och står bakom den.</span></label>') +
+        '<div class="row">' + mina.map(function (u) { return '<button class="btn btn-small" data-action="rev-signera" data-epost="' + esc(u.epost) + '">Skriv under' + (OVNING ? ' som ' + esc(u.namn) : '') + '</button>'; }).join('') + '</div>';
+    }
+    html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="rev-pdf">Ladda ner PDF</button>' +
+      (revisor && !b.signaturer.length ? '<button class="btn btn-secondary btn-small" data-action="rev-las-upp">Lås upp och ändra</button>' : '') +
+      (st.klar && odAnslutet() && styrBeh('styr') === 'write' && od.styrRot ? '<button class="btn btn-secondary btn-small" data-action="rev-am">Spara i ÅM-mappen</button>' : '') + '</div>';
+    return html;
+  }
+  // Revisorerna: valda jämfört med stadgarna, jäv, råd och mallen för revisionsberättelsen.
+  function revisorStatus() {
+    var st = (styrData().stadgar || []).filter(function (x) { return !x.utkast; }).pop() || null;
+    return K.revisorKontroll(uppData(), K.revisorKravIStadgar(st), idag(), arsmotesdatum());
+  }
+  function revisorKort() {
+    if (!styrBeh('upp')) return '';
+    var k = revisorStatus();
+    var krav = k.kravRevisorer ? 'Stadgarna' + (k.paragraf ? ' (§ ' + esc(k.paragraf) + ')' : '') + ' säger ' + antal(k.kravRevisorer, 'revisor', 'revisorer') +
+      (k.kravSuppleanter ? ' och ' + antal(k.kravSuppleanter, 'suppleant', 'suppleanter') : '') + '.' : 'Plätt hittar inte hur många revisorer stadgarna kräver' + ((styrData().stadgar || []).length ? '.' : ' (läs in stadgarna under Stadgar).');
+    var html = '<div class="card"><h3 style="margin-top:0">Revisorer</h3><p style="margin-top:0">' + krav + ' Valda nu: ' +
+      (k.revisorer.length ? esc(k.revisorer.join(', ')) : 'ingen revisor') + (k.suppleanter.length ? '; suppleant: ' + esc(k.suppleanter.join(', ')) : '') + '.</p>';
+    if (k.saknasRevisorer || k.saknasSuppleanter) html += '<p class="fel" style="margin:4px 0">Det saknas ' + [k.saknasRevisorer ? antal(k.saknasRevisorer, 'revisor', 'revisorer') : '', k.saknasSuppleanter ? antal(k.saknasSuppleanter, 'suppleant', 'suppleanter') : ''].filter(Boolean).join(' och ') +
+      '. Välj fler på årsmötet, eller ändra stadgarna om ni inte hittar fler (till exempel till en revisor och en suppleant).</p>';
+    if (k.jav.length) html += '<p class="fel" style="margin:4px 0">' + esc(k.jav.join(', ')) + ' är vald både till styrelsen och som revisor eller revisorssuppleant. En revisor ska inte granska sig själv.</p>';
+    html += '<details><summary>Vem kan vara revisor?</summary><ul>' +
+      '<li>Årsmötet väljer revisorerna. Valberedningen, eller medlemmarna, föreslår.</li>' +
+      '<li>Inte någon i styrelsen, och inte någon som har skött bokföringen. Undvik nära anhöriga till någon i styrelsen, särskilt kassören.</li>' +
+      '<li>Revisorn behöver inte vara medlem om stadgarna inte kräver det. RF:s stadgar kräver inte medlemskap för revisorer, men den som är anställd av föreningen får inte vara revisor.</li>' +
+      '<li>En förälder till ett barn i föreningen, någon från en annan förening eller en granne med vana vid siffror går bra. Uppdraget tar några timmar om året.</li>' +
+      '<li>Stockholms stad kräver en revisionsberättelse undertecknad av den eller de revisorer som valts på årsmötet. En revisor räcker om stadgarna säger det.</li></ul></details>' +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen på papper (Word)</button></div></div>';
+    return html + revisionsKort(aktivt());
+  }
   function vyUppdrag() {
     var skriv = styrBeh('upp') === 'write';
     var html = '<p class="faint" style="margin-top:0">Vem som är vald till vad och hur länge. Valberedningen kan läsa listan.' + hjalp('uppdrag') + '</p>';
@@ -13081,7 +14395,7 @@ var NYHETER = [
         '<label style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;max-width:100%">till ' + mandatVal('nyMandat') + '</label>' +
         '<button class="btn btn-small" data-action="styr-uppdrag-ny">Lägg till</button></div></div>';
     }
-    return html + uppdragTabell(skriv);
+    return html + uppdragTabell(skriv) + revisorKort();
   }
 
   var arendeRedigera = null;
@@ -13136,6 +14450,9 @@ var NYHETER = [
     if (sena.length) ut += rad(antal(sena.length, 'uppgift', 'uppgifter') + ' med sista datum inom två veckor eller passerat: ' + esc(sena.slice(0, 3).map(function (u) { return u.text; }).join(', ')) + (sena.length > 3 ? ' …' : '') + '.',
       '<button class="btn btn-secondary btn-small" data-action="styr-vy" data-v="uppgifter">Uppgifter</button>');
     if (styrBeh('upp')) {
+      var rk = revisorStatus();
+      if (rk.saknasRevisorer || rk.jav.length) ut += rad(rk.jav.length ? esc(rk.jav.join(', ')) + ' är vald både till styrelsen och som revisor eller revisorssuppleant.' : rk.kravRevisorer ? 'Det saknas ' + antal(rk.saknasRevisorer, 'revisor', 'revisorer') + ' jämfört med stadgarna.' : 'Ingen revisor är inlagd under Förtroendeuppdrag.',
+        '<button class="btn btn-secondary btn-small" data-action="styr-vy" data-v="uppdrag">Revisorer</button>');
       var gar = K.uppdragSomGarUt(uppData(), K.laggTillManader(nu0, 3), arsmotesdatum());
       if (gar.length) ut += rad(antal(gar.length, 'förtroendeuppdrag går', 'förtroendeuppdrag går') + ' ut inom tre månader.', '<button class="btn btn-secondary btn-small" data-action="styr-vy" data-v="uppdrag">Förtroendeuppdrag</button>');
     }
@@ -13175,7 +14492,7 @@ var NYHETER = [
     if (!m) return;
     var k = JSON.parse(JSON.stringify(m));
     fn(k);
-    andraStyr('styr', K.andraMote(styrData(), m.id, { datum: k.datum, tid: k.tid, plats: k.plats, narvarande: k.narvarande, paragrafer: k.paragrafer, beslut: k.beslut, funktionarer: k.funktionarer }), ritaOm);
+    andraStyr('styr', K.andraMote(styrData(), m.id, { datum: k.datum, tid: k.tid, plats: k.plats, narvarande: k.narvarande, paragrafer: K.medPunktIds(k).paragrafer, beslut: k.beslut, funktionarer: k.funktionarer }), ritaOm);
   }
 
   // Protokollet som PDF. Elektroniskt underskrivet: en sida med underskrifterna och kontrollsumman. Annars: rader för underskrift.
@@ -13336,7 +14653,17 @@ var NYHETER = [
     }
     var lista = (ar.utlagg || []).slice().reverse();
     if (!lista.length) return html + (utlaggUtkast ? '' : '<p class="muted">Inga utläggsredovisningar.</p>');
-    return html + lista.map(function (x) {
+    // Pågående utlägg syns direkt. Utbetalda ligger hopfällda längst ner, senaste först.
+    var klara = lista.filter(function (x) { return K.utlaggStatus(ar, x.id).klar; }), pagaende = lista.filter(function (x) { return klara.indexOf(x) < 0; });
+    var senast = function (x) { return K.utlaggStatus(ar, x.id).poster.reduce(function (m, u) { return (u.datum || '') > m ? u.datum : m; }, ''); };
+    klara.sort(function (a, b) { return senast(b) < senast(a) ? -1 : senast(b) > senast(a) ? 1 : 0; });
+    return html + (pagaende.length ? utlaggKort(ar, pagaende, lasbar) : '<p class="muted">Inga utlägg väntar på utbetalning.</p>') +
+      (klara.length ? '<details class="utbetalda-utlagg"' + (utlaggVisaKlara ? ' open' : '') + ' style="margin-top:12px"><summary><strong>Utbetalda utlägg (' + klara.length + ')</strong></summary>' + utlaggKort(ar, klara, lasbar) + '</details>' : '');
+  }
+  var utlaggVisaKlara = false;
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('utbetalda-utlagg')) utlaggVisaKlara = e.target.open; }, true);
+  function utlaggKort(ar, lista, lasbar) {
+    return lista.map(function (x) {
       var st = K.utlaggStatus(ar, x.id);
       var tag = st.klar ? '<span class="tag ok">utbetald</span>' : st.betalt ? '<span class="tag varning">delvis utbetald, ' + kr(st.kvar) + ' kr kvar</span>' : '<span class="tag">väntar på utbetalning</span>';
       return '<div class="card"><div class="row" style="justify-content:space-between"><div><strong>' + esc(x.person) + '</strong>' + (x.text ? ' · ' + esc(x.text) : '') + ' ' + tag + '</div><div class="belopp">' + kr(st.summa) + '</div></div>' +
@@ -14584,7 +15911,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -14621,6 +15948,9 @@ var NYHETER = [
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.dataset.mf || t.dataset.pf || t.dataset.bf || t.dataset.ff) { try { styrInput(t); } catch (err) { visa(err.message, true); } return; }
+    if (t.dataset.pk) { try { var pkPid = pidFor(Number(t.dataset.si)); andraStyr('styr', K.andraPunkt(styrData(), oppetMote, pkPid, (function () { var o = {}; o[t.dataset.pk] = t.value; return o; })()), false); } catch (err) { visa(err.message, true); } return; }
+    if (t.hasAttribute && t.hasAttribute('data-revtext')) { revUtkast[store.aktivt] = t.value; return; }
+    if (t.dataset.pks) { try { andraStyr('styr', K.sparaPaketSammanfattning(styrData(), oppetMote, t.value), false); } catch (err) { visa(err.message, true); } return; }
     if (utlaggUtkast && (t.dataset.ut || t.dataset.utF)) {
       if (t.dataset.utF) utlaggUtkast[t.dataset.utF] = t.value;
       else {
@@ -14681,6 +16011,11 @@ var NYHETER = [
   document.addEventListener('change', function (e) {
     // När man lämnar ett fält i utkastet till nya stadgar ritas listan över ändringar om.
     if (e.target && e.target.dataset && e.target.dataset.su) { render(); return; }
+    if (e.target.dataset.pkbifoga != null && e.target.value) {
+      var bv = e.target.value.split(':'), bpid = pidFor(Number(e.target.dataset.pkbifoga));
+      try { andraStyr('styr', K.laggTillBilaga(styrData(), oppetMote, bpid, { typ: bv[0], ref: bv.slice(1).join(':'), namn: bv[0] === 'arende' ? 'Ärende' : 'Utkast till nya stadgar' })); } catch (err) { visa(err.message, true); }
+      return;
+    }
     if (e.target.dataset.arende) { try { andraStyr('styr', K.andraArende(styrData(), e.target.dataset.arende, { status: e.target.value })); } catch (err) { visa(err.message, true); } return; }
     if (e.target.id === 'inlasKonto') { valtInlasKonto = e.target.value; return; }
     if (e.target.dataset.regel != null) {
@@ -14816,6 +16151,26 @@ var NYHETER = [
       if (odNu.visaArsmote || ['motesdatum', 'dagordning', 'rostalder', 'bidragnot'].indexOf(t.dataset.arsmote) >= 0) { odNu.arsmoteVersion = (odNu.arsmoteVersion || 0) + 1; render(); }
     }
     if (t.hasAttribute('data-stadgelista')) { stadgeVal.lista = t.value; render(); return; }
+    if (t.dataset.momsinst) {
+      if (lasLage()) return;
+      var mi = Object.assign({}, momsInst());
+      mi[t.dataset.momsinst] = t.type === 'checkbox' ? t.checked : t.value.trim();
+      store.forening = Object.assign({}, store.forening, { moms: mi });
+      if (mi.registrerad) Object.keys(store.ar || {}).forEach(function (id) { store.ar[id] = K.sakraMomskonton(store.ar[id]); });
+      spara(); render(); return;
+    }
+    if (t.dataset.momslamnad) {
+      if (lasLage()) return;
+      var ma = aktivt(), mm = JSON.parse(JSON.stringify(ma.moms || {})); mm.lamnade = mm.lamnade || {};
+      if (t.checked) mm.lamnade[t.dataset.momslamnad] = idag(); else delete mm.lamnade[t.dataset.momslamnad];
+      setAktivt(Object.assign({}, ma, { moms: mm })); render(); return;
+    }
+    if (t.dataset.mh) { momsHjalp[t.dataset.mh] = t.type === 'checkbox' ? t.checked : t.value; momsHjalp.oppen = true; if (t.dataset.mh === 'typ') render(); return; }
+    if (t.hasAttribute('data-deklallm')) { if (lasLage()) return; sattDeklaration(function (d) { d.allmannyttig = t.value; }); return; }
+    if (t.hasAttribute('data-dekllamnad')) { if (lasLage()) return; sattDeklaration(function (d) { d.lamnad = t.checked ? idag() : ''; }); return; }
+    if (t.dataset.dekltyp) { if (lasLage()) return; sattDeklaration(function (d) { d.typer = d.typer || {}; d.typer[t.dataset.dekltyp] = t.value; }); return; }
+    if (t.dataset.samladlista) { samladeListor(); stadgeVal.samlade[t.dataset.samladlista] = t.checked; render(); return; }
+    if (t.dataset.samladval) { if (!stadgeVal.samladVal) stadgeVal.samladVal = {}; stadgeVal.samladVal[t.dataset.samladval] = t.checked; return; }
     if (t.hasAttribute('data-usmall')) { utskickVal.mall = t.value; utskickVal.amne = null; render(); return; }
     if (t.hasAttribute('data-usmottagare')) { utskickVal.mottagare[t.dataset.usmottagare] = t.checked; render(); return; }
     if (t.hasAttribute('data-paminnelseaven')) { store.forening.paminnelseAven = !!t.checked; spara(); render(); return; }
@@ -14881,6 +16236,10 @@ var NYHETER = [
       var valdaUnderlag = forslagMedVal(ar, rad).underlagIds;
       inkorgVal[t.dataset.id] = Object.assign({}, inkorgVal[t.dataset.id], { underlagIds: valdaUnderlag.concat([t.value]), ungefar: true });
       render();
+    }
+    if (t.dataset.underlagmoms) {
+      if (lasLage()) return;
+      setAktivt(K.andraUnderlag(aktivt(), t.dataset.underlagmoms, { momsAvdrag: !!t.checked })); spara(); render(); return;
     }
     if (t.dataset.underlag) {
       try {
@@ -15036,8 +16395,72 @@ var NYHETER = [
     },
     'min-bild-bort': function () { sattMinBild(null); uppdateraNarvaro().catch(function () { /* nästa gång */ }); visa('Bilden är borttagen. Cirkeln visar dina initialer.'); },
     'styr-vy': function (t) { vy = 'st-' + t.dataset.v; oppetMote = null; render(); },
-    'styr-oppna': function (t) { vy = 'st-moten'; oppetMote = t.dataset.id; meddelande = null; render(); window.scrollTo(0, 0); },
-    'styr-stang': function () { oppetMote = null; meddelande = null; render(); },
+    'styr-oppna': function (t) { vy = 'st-moten'; oppetMote = t.dataset.id; moteFlik = t.dataset.flik || null; paketRedigera = null; meddelande = null; render(); window.scrollTo(0, 0); },
+    'styr-stang': function () { oppetMote = null; moteFlik = null; paketRedigera = null; meddelande = null; render(); },
+    'styr-mote-flik': function (t) { moteFlik = t.dataset.flik; render(); },
+    'styr-pk-lage': function (t) { paketRedigera = t.dataset.v === 'redigera'; render(); },
+    'styr-pk-lank': function (t) {
+      var pid = pidFor(Number(t.dataset.si));
+      var url = window.prompt('Länk till handlingen (börjar med https://):', 'https://');
+      if (!url || url === 'https://') return;
+      var namn = window.prompt('Vad ska länken heta?', '') || '';
+      andraStyr('styr', K.laggTillBilaga(styrData(), oppetMote, pid, { typ: 'lank', url: url.trim(), namn: namn }));
+    },
+    'styr-pk-ekonomi': function (t) {
+      var ar = aktivt(); if (!ar) throw new Error('Det finns ingen bokföring att ta ögonblicksbilden från.');
+      var pid = pidFor(Number(t.dataset.si)), d = idag() < ar.slut ? idag() : ar.slut;
+      andraStyr('styr', K.laggTillBilaga(styrData(), oppetMote, pid, { typ: 'ekonomi', ekonomi: K.ekonomiOgonblick(ar, d) }));
+      visa('Ekonomin t.o.m. ' + d + ' är bifogad.');
+    },
+    'styr-pk-fil': function (t) {
+      if (!odAnslutet() || !od.styrRot) throw new Error('Filer sparas i mötets mapp i OneDrive. Koppla appen till föreningens OneDrive, eller bifoga en länk i stället.');
+      var pid = pidFor(Number(t.dataset.si)), m = oppetMoteObj();
+      var input = document.createElement('input'); input.type = 'file';
+      input.onchange = function () {
+        var f = input.files[0]; if (!f) return;
+        var mapp = K.motesmapp(m.typ, m.datum), namn = String(f.name || 'Bilaga').indexOf(m.datum) === 0 ? f.name : m.datum + ' ' + f.name;
+        visa('Sparar ' + f.name + ' i ' + mapp + '…');
+        sparaIMotesmapp(mapp, namn, f, false).then(function (post) {
+          andraStyr('styr', K.laggTillBilaga(styrData(), m.id, pid, { typ: 'fil', namn: post.name || namn, odId: post.id, driveId: (post.parentReference || {}).driveId || '', webUrl: post.webUrl || '' }));
+          visa(post.name + ' är sparad i ' + mapp + ' och bifogad.');
+        }, function (err) { visa('Filen kunde inte sparas: ' + err.message, true); });
+      };
+      klickaFil(input);
+    },
+    'styr-pk-bilaga-bort': function (t) { var pid = pidFor(Number(t.dataset.si)); andraStyr('styr', K.taBortBilaga(styrData(), oppetMote, pid, t.dataset.id)); },
+    'styr-pk-stod': function (t) {
+      var id = oppetMote;
+      styrOperation(function (d) { return K.sattStod(d, id, t.dataset.pid, mig(), t.dataset.v, new Date().toISOString()); }).catch(function (err) { visa(err.message, true); });
+    },
+    'styr-pk-last': function () {
+      var id = oppetMote;
+      styrOperation(function (d) { return K.markeraPaketLast(d, id, mig(), new Date().toISOString()); }).then(function () { visa('Tack! Handlingarna är markerade som lästa.'); }, function (err) { visa(err.message, true); });
+    },
+    'styr-pk-skicka': function () {
+      var m = oppetMoteObj(), forra = (m.paket || {}).version || 0;
+      if (!window.confirm(forra ? 'Skicka ut de uppdaterade handlingarna? Alla ombeds läsa dem igen.' : 'Skicka ut handlingarna till styrelsen?')) return;
+      var id = m.id;
+      styrOperation(function (d) { return K.skickaUtPaket(d, id, mig(), new Date().toISOString()); }).then(function () {
+        paketRedigera = false;
+        if (styrPersonerMedEpost().length && window.confirm('Handlingarna är utskickade och syns under Väntar på dig. Vill du också mejla styrelsen nu?')) paketMejla();
+        else { render(); visa('Handlingarna är utskickade. De syns under Väntar på dig för alla i styrelsen.'); }
+      }, function (err) { visa(err.message, true); });
+    },
+    'styr-pk-mejla': function () { paketMejla(); },
+    'styr-pk-beslut': function () {
+      var r = K.forslagTillBeslut(styrData(), oppetMote);
+      andraStyr('styr', r.styr);
+      visa(r.antal ? antal(r.antal, 'beslutsförslag är inlagt', 'beslutsförslag är inlagda') + ' som beslut i protokollet.' : 'Beslutsförslagen finns redan i protokollet.');
+    },
+    'styr-pk-ai': function () {
+      var m = oppetMoteObj();
+      paketArbetar = true; render();
+      aiSvar(K.paketSammanfattningUppdrag(m, styrData())).then(function (svar) {
+        paketArbetar = false;
+        andraStyr('styr', K.sparaPaketSammanfattning(styrData(), m.id, svar.text || ''));
+        visa('AI:s förslag finns i rutan I korthet. Läs och ändra innan du skickar ut.');
+      }, function (err) { paketArbetar = false; render(); visa(claudeFel(err), true); });
+    },
     'styr-krock-stang': function () { styrKrockar = []; render(); },
     'styr-uppdrag-hamta': function () { synkaStyrelsen().then(function () { visa('Förtroendeuppdragen är hämtade.'); }, function (err) { visa(err.message, true); }); },
     'styr-nytt-mote': function () {
@@ -15955,6 +17378,92 @@ var NYHETER = [
       andraStyr('styr', Object.assign({}, styrData(), { stadgar: [] }));
       visa('Stadgarna är borttagna från appen.');
     },
+    'revisionsberattelse-mall': function () {
+      var ar = aktivt(); if (!ar) throw new Error('Det finns inget räkenskapsår.');
+      var rev = styrBeh('upp') ? revisorStatus().revisorer : [];
+      var f = store.forening || {};
+      laddaNerWord('Revisionsberättelse ' + K.arNamn(ar) + '.docx', K.revisionsberattelseXml({ forening: f.namn, orgnr: f.orgnr, start: ar.start, slut: ar.slut, revisorer: rev }))
+        .then(function () { visa('Mallen är nedladdad. Revisorerna fyller i, skriver under och lämnar den till styrelsen, som lägger den i ÅM-mappen.'); }, function (err) { visa(err.message, true); });
+    },
+    'till-moms': function (t) { store.aktivt = t.dataset.ar; spara(); vy = 'bokslut'; render(); setTimeout(function () { var el = document.getElementById('moms'); if (el) el.scrollIntoView(); }, 50); },
+    'till-deklaration': function (t) { store.aktivt = t.dataset.ar; spara(); vy = 'bokslut'; render(); setTimeout(function () { var el = document.getElementById('deklaration'); if (el) el.scrollIntoView(); }, 50); },
+    'moms-fyll': function () {
+      var h = momsHjalp, brutto;
+      try { brutto = Math.abs(K.parseBelopp(h.brutto)); } catch (e) { throw new Error('Ange beloppet inklusive moms.'); }
+      if (h.typ === 'kostnad' && !h.konto) throw new Error('Ange kostnadskontot.');
+      var rader = K.momsRader({ typ: h.typ, brutto: brutto, sats: Number(h.sats), konto: h.konto.trim(), motkonto: (h.motkonto || '1930').trim(), avdrag: !!h.avdrag });
+      utkast.rader = rader.map(function (r) { return { konto: r.konto, debet: r.belopp > 0 ? oreTillFalt(r.belopp) : '', kredit: r.belopp < 0 ? oreTillFalt(r.belopp) : '' }; });
+      momsHjalp.oppen = false; render();
+      visa('Raderna är ifyllda: netto ' + kr(Math.abs(rader[1].belopp)) + (rader.length > 2 ? ' och moms ' + kr(Math.abs(rader.find(function (r) { return /^26/.test(r.konto); }).belopp)) : '') + '. Kontrollera och bokför.');
+    },
+    'moms-avrakna': function (t) {
+      var ar = aktivt(), r = K.momsrapport(ar, t.dataset.fran, t.dataset.tom), v = K.momsavrakning(r);
+      if (!window.confirm('Bokför momsavräkningen för ' + t.dataset.fran + '–' + t.dataset.tom + '? Moms att betala: ' + K.helaKronor(r.falt['49']) + ' kr.')) return;
+      var res = K.bokfor(K.sakraMomskonton(ar), v);
+      setAktivt(res.ar); render();
+      visa('Momsavräkningen är bokförd som verifikation ' + res.verifikation.nr + '.');
+    },
+    'rev-mapp': function () {
+      visa('Skapar mappen och delar med revisorerna…');
+      skapaRevMapp().then(function (n) { render(); visa('Mappen ' + STYRARBETE + '/' + REVMAPP + ' är skapad' + (n ? ' och delad med ' + antal(n, 'revisor', 'revisorer') + '.' : '. Ingen har rollen revisor än; mappen delas när någon får rollen.')); }, function (err) { visa(err.message, true); });
+    },
+    'rev-spara': function () {
+      var text = varde('revText'), ar = aktivt();
+      revOperation(function (r) { return K.sparaBerattelseUtkast(r, { arId: store.aktivt, arNamn: K.arNamn(ar), text: text, av: mig(), tid: new Date().toISOString() }); })
+        .then(function () { delete revUtkast[store.aktivt]; visa('Utkastet är sparat.'); }, function (err) { visa(err.message, true); });
+    },
+    'rev-las': function () {
+      var text = varde('revText'), ar = aktivt(), id = store.aktivt;
+      var und = revisorerIRoller().filter(function (r) { var c = document.querySelector('[data-revund="' + r.epost + '"]'); return c && c.checked; });
+      if (!und.length) { visa('Välj vilka revisorer som ska skriva under.', true); return; }
+      if (!window.confirm('Lås revisionsberättelsen? Texten kan inte ändras när någon har skrivit under.')) return;
+      sha256(K.sparaBerattelseUtkast(K.tomRevision(), { arId: id, text: text }).berattelser[0].text).then(function (summa) {
+        return revOperation(function (r) { return K.lasBerattelse(K.sparaBerattelseUtkast(r, { arId: id, arNamn: K.arNamn(ar), text: text, av: mig(), tid: new Date().toISOString() }), id, und, summa, new Date().toISOString()); });
+      }).then(function () { delete revUtkast[id]; visa('Revisionsberättelsen är låst. Varje revisor skriver under när de loggar in.'); }, function (err) { visa(err.message, true); });
+    },
+    'rev-las-upp': function () { var id = store.aktivt; revOperation(function (r) { return K.lasUppBerattelse(r, id); }).catch(function (err) { visa(err.message, true); }); },
+    'rev-signera': function (t) {
+      if (!OVNING && !(document.getElementById('revGodkann') || {}).checked) { visa('Kryssa i att du har läst revisionsberättelsen och står bakom den.', true); return; }
+      var id = store.aktivt, b = K.hittaBerattelse(revData(), id), vem = OVNING ? t.dataset.epost : mig();
+      var u = b.undertecknare.find(function (x) { return x.epost === vem; }) || {};
+      sha256(b.text).then(function (summa) { return revOperation(function (r) { return K.signeraBerattelse(r, id, vem, u.namn || vem, summa, new Date().toISOString()); }); })
+        .then(function () { var st = K.berattelseStatus(K.hittaBerattelse(revData(), id)); visa('Du har skrivit under revisionsberättelsen.' + (st.klar ? ' Alla revisorer har nu skrivit under.' : '')); }, function (err) { visa(err.message, true); });
+    },
+    'rev-pdf': function () {
+      var b = K.hittaBerattelse(revData(), store.aktivt); if (!b) return;
+      revisionsPdf(b).then(function (blob) { laddaNer(K.sakertNamn('Revisionsberättelse ' + (b.arNamn || '') + (b.status === 'signerad' ? ' undertecknad' : '') + '.pdf'), blob, 'application/pdf'); }, function (err) { visa(err.message, true); });
+    },
+    'rev-am': function () {
+      var b = K.hittaBerattelse(revData(), store.aktivt), ar = aktivt(); if (!b) return;
+      var mapp = K.motesmapp('arsmote', (Number(ar.slut.slice(0, 4)) + 1) + '-01-01'), namn = K.sakertNamn('Revisionsberättelse ' + (b.arNamn || '') + ' undertecknad.pdf');
+      revisionsPdf(b).then(function (blob) { return sparaIMotesmapp(mapp, namn, blob, true); })
+        .then(function () { visa('Revisionsberättelsen är sparad som ' + namn + ' i ' + mapp + '.'); render(); }, function (err) { visa(err.message, true); });
+    },
+    'till-revision': function (t) { store.aktivt = t.dataset.ar; spara(); vy = 'oversikt'; render(); setTimeout(function () { var el = document.getElementById('revKort'); if (el) el.scrollIntoView(); }, 50); },
+    'stadgar-samlad': function () {
+      var st = aktuellaStadgar(), listor = samladeListor();
+      if (!st || listor.length < 2) return;
+      aiKorFor('samlad', function () {
+        return aiSvar(K.samladGranskningsUppdrag(st, listor)).then(function (svar) {
+          var g = Object.assign(K.normaliseraSamlad(svar, listor, st), { datum: idag() });
+          var ny = Object.assign({}, st, { granskningar: Object.assign({}, st.granskningar, { samlad: g }) });
+          stadgeVal.samladVal = {}; stadgeVal.niva = 'minimal';
+          andraStyr('styr', Object.assign({}, styrData(), { stadgar: (styrData().stadgar || []).map(function (x) { return x.id === st.id ? ny : x; }) }), false);
+        });
+      });
+    },
+    'stadgar-niva': function (t) { stadgeVal.niva = t.dataset.v; render(); },
+    'stadgar-samlad-utkast': function () {
+      var st = aktuellaStadgar(), g = st && (st.granskningar || {}).samlad;
+      if (!g) return;
+      var val = stadgeVal.samladVal || {};
+      var valda = K.samladForslag(g, stadgeVal.niva || 'minimal').filter(function (f) { return val[f.niva + '|' + (f.paragraf || 'ny:' + f.rubrik)] !== false; });
+      if (!valda.length) { visa('Kryssa i minst ett förslag.', true); return; }
+      if (!stadgeUtkast()) andraStyr('styr', Object.assign({}, styrData(), { stadgar: styrData().stadgar.concat([K.nyttStadgeutkast(st)]) }), false);
+      var r = K.samladTillUtkast(st, stadgeUtkast(), valda);
+      sparaUtkast(function (k) { k.paragrafer = r.utkast.paragrafer; }, true);
+      visa('Inlagt i utkastet: ' + antal(r.andrade, 'ändrad paragraf', 'ändrade paragrafer') + ' och ' + antal(r.nya, 'ny paragraf', 'nya paragrafer') + '. Läs igenom och justera texten i utkastet ovan.');
+    },
     'stadgar-granska': function () {
       var st = aktuellaStadgar(), lista = K.kravlista(stadgeVal.lista);
       if (!st || !lista) return;
@@ -16220,7 +17729,8 @@ var NYHETER = [
       var datum = u.datum && u.datum >= ar.start && u.datum <= ar.slut ? u.datum : standardDatum(ar);
       utkast = {
         datum: datum, text: [u.motpart, u.beskrivning].filter(Boolean).join(': '), underlag: '', underlagKommentar: '',
-        rader: [radTillUtkast({ konto: u.foreslagetKonto || '', belopp: b }), radTillUtkast({ konto: huvudbankkonto(), belopp: -b })],
+        rader: (K.underlagDelning(u) ? K.underlagDelning(u).map(function (d) { return radTillUtkast({ konto: d.konto, belopp: b < 0 ? -d.belopp : d.belopp }); }) : [radTillUtkast({ konto: u.foreslagetKonto || '', belopp: b })])
+          .concat([radTillUtkast({ konto: huvudbankkonto(), belopp: -b })]),
         koppling: { underlagIds: [u.id] }
       };
       vy = 'ny';
@@ -16324,7 +17834,7 @@ var NYHETER = [
     'ny-faktura': function () { dokUtkast = nyttDokUtkast('faktura'); dokVisas = null; meddelande = null; render(); },
     'nytt-kvitto': function () { dokUtkast = nyttDokUtkast('kvitto'); dokVisas = null; meddelande = null; render(); },
     'avbryt-dok': function () { dokUtkast = null; render(); },
-    'dok-ny-rad': function () { dokUtkast.rader.push({ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '' }); render(); },
+    'dok-ny-rad': function () { dokUtkast.rader.push({ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '', moms: momsPa() ? '25' : '' }); render(); },
     'dok-ta-bort-rad': function (t) { dokUtkast.rader.splice(Number(t.dataset.rad), 1); render(); },
     'spara-dok': function () {
       sparaDokument().then(function (d) {

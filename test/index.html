@@ -587,6 +587,17 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89', datum: '2026-11-29',
+    nyheter: [
+      'Mötespaket: handlingar inför varje möte med underlag, bilagor och beslutsförslag per punkt. Styrelsen läser i förväg, markerar Läst, ställer frågor per punkt och visar stöd för förslagen. Förslagen läggs i protokollet med ett klick.',
+      'Samlad granskning av stadgarna mot flera källor på en gång, med en minimal nivå (bara det som måste ändras) och en utökad. Varje förslag säger vad som kan hända om ni avstår, och valda förslag läggs i utkastet till nya stadgar.',
+      'Revisorer: Plätt jämför valda revisorer med stadgarna och varnar för jäv. Revisorerna får en egen mapp där de skriver revisionsberättelsen och skriver under den elektroniskt; en Word-mall finns för papper.',
+      'Deklarationshjälp för Inkomstdeklaration 3 under Bokslut: intäkterna sorteras i Skatteverkets kategorier, 75-procentsregeln räknas och beloppen till bilagan Särskild uppgift visas. Sista dag syns under Att göra.',
+      'Moms för momsregistrerade föreningar (tillval): momskonton, momshjälp i Ny verifikation, moms på fakturor, avdrag för ingående moms från kvitton, momsrapport per period och momsavräkning.',
+      'Utlägg: bara de som väntar på utbetalning syns direkt; utbetalda ligger hopfällda.'
+    ]
+  },
+  {
     version: '1.89-test.8', datum: '2026-11-29',
     nyheter: [
       'Utlägg: bara utlägg som väntar på utbetalning syns direkt. Utbetalda utlägg ligger hopfällda längst ner, senaste först, med sammanställningen kvar. Inget tas bort.'
@@ -1514,6 +1525,11 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.89', rubrik: 'Handlingar inför mötet', text: 'Lägg underlag, bilagor och beslutsförslag på dagordningen och skicka ut. Styrelsen läser i förväg, ställer frågor och visar vad de tycker om förslagen.', vy: 'st-moten', roller: STYR },
+  { version: '1.89', rubrik: 'Samlad granskning av stadgarna', text: 'Granska mot Stockholms stad, Skatteverket och RF på en gång. Börja med det minimala: bara det som måste ändras.', vy: 'st-stadgar', roller: STYR },
+  { version: '1.89', rubrik: 'Revisionsberättelse i Plätt', text: 'Revisorerna skriver revisionsberättelsen och skriver under den elektroniskt i en egen mapp. Plätt jämför också valda revisorer med stadgarna.', vy: 'st-uppdrag', roller: STYR.concat(['revisor']) },
+  { version: '1.89', rubrik: 'Deklarationshjälp', text: 'Underlag för Inkomstdeklaration 3 under Bokslut: vad som är skattefritt, 75-procentsregeln och beloppen till bilagan Särskild uppgift.', vy: 'bokslut', roller: BOK },
+  { version: '1.89', rubrik: 'Moms för momsregistrerade föreningar', text: 'Slå på under Inställningar, År och arkiv om föreningen är momsregistrerad: momskonton, moms på fakturor och kvitton och momsrapport per period.', vy: 'arkiv', roller: BOK },
   { version: '1.88', rubrik: 'Flera föreningar', text: 'Arbetar du för flera föreningar kan du lägga till dem under Min sida och byta mellan dem. Var och en har sin egen huvudmapp och sin egen data.', vy: 'min' },
   { version: '1.88', rubrik: 'Kom igång', text: 'En checklista i översikten med det som behöver göras en gång för att föreningen ska kunna använda Plätt fullt ut.', vy: 'oversikt', roller: ['admin'] },
   { version: '1.88', rubrik: 'Momskoll', text: 'Plätt säger till om intäkter som kan vara momspliktiga, till exempel sponsring och försäljning, och hur nära föreningen är omsättningsgränsen.', vy: 'bokslut', roller: BOK },
