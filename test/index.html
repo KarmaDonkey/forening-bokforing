@@ -587,6 +587,15 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89-test.2', datum: '2026-11-29',
+    nyheter: [
+      'Samlad granskning av stadgarna: kryssa i flera källor (Stockholms stad, Skatteverket, RF, god sed) och granska dem på en gång. Varje paragraf får ett förslag som löser kraven från alla källor, med var kraven kommer ifrån och en markering när två källor krockar.',
+      'Minimal eller utökad: Minimal ändrar bara där stadgarna strider mot ett krav eller kravet måste stå i stadgarna, med så lite text som möjligt. Utökad tar också med rekommenderade förbättringar.',
+      'Varje förslag säger vad som kan hända om ni avstår. Krav som kan uppfyllas utan stadgeändring, till exempel med ett styrelsebeslut eller en policy, samlas för sig.',
+      'Välj förslag och lägg dem i utkastet till nya stadgar med ett klick, och gå vidare därifrån med jämförelse och ärende till årsmötet.'
+    ]
+  },
+  {
     version: '1.89-test.1', datum: '2026-11-29',
     nyheter: [
       'Mötespaket: varje möte har fliken Handlingar inför mötet. Varje punkt på dagordningen kan få underlag, bilagor (fil i mötets mapp, länk, ärende, utkast till nya stadgar eller en ögonblicksbild av ekonomin) och ett beslutsförslag.',
@@ -4981,6 +4990,119 @@ var NYHETER = [
     });
     return { lista: lista.id, sammanfattning: str(svar.sammanfattning), resultat: resultat };
   }
+  // Samlad granskning mot flera kravlistor: bedömning per krav och ett förslag per paragraf som löser alla krav som rör den.
+  // Kravens id blir "lista:krav", t.ex. "stockholm:rostratt12".
+  var SAMLAD_SCHEMA = { type: 'object', additionalProperties: false, required: ['sammanfattning', 'resultat', 'forslag'], properties: {
+    sammanfattning: { type: 'string' },
+    resultat: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['krav', 'status', 'paragraf', 'citat', 'kommentar', 'utanStadgeandring'], properties: {
+      krav: { type: 'string' }, status: { type: 'string', enum: ['uppfylls', 'delvis', 'saknas', 'oklart'] }, paragraf: { type: 'string' }, citat: { type: 'string' }, kommentar: { type: 'string' },
+      utanStadgeandring: { type: 'string' } } } },
+    forslag: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['paragraf', 'rubrik', 'text', 'krav', 'kommentar', 'krock', 'niva', 'omNiAvstar'], properties: {
+      paragraf: { type: 'string' }, rubrik: { type: 'string' }, text: { type: 'string' }, krav: { type: 'array', items: { type: 'string' } }, kommentar: { type: 'string' }, krock: { type: 'string' },
+      niva: { type: 'string', enum: ['minimal', 'utokad'] }, omNiAvstar: { type: 'string' } } } }
+  } };
+  function samladeKrav(listor) {
+    var ut = [];
+    listor.forEach(function (l) { l.krav.forEach(function (k) { ut.push({ id: l.id + ':' + k[0], lista: l.id, listnamn: l.namn, rubrik: k[1], text: k[2] }); }); });
+    return ut;
+  }
+  function samladGranskningsUppdrag(st, listor) {
+    if (!listor || listor.length < 2) throw BokforingsFel('Välj minst två kravlistor för en samlad granskning.');
+    return { schema: SAMLAD_SCHEMA, maxTokens: 24000,
+      text: listor.map(function (l) { return 'Kravlista: ' + l.namn + '\n' + l.krav.map(function (k) { return '- ' + l.id + ':' + k[0] + ': ' + k[1] + '. ' + k[2]; }).join('\n'); }).join('\n\n') +
+        '\n\nStadgarna:\n' + stadgarSomText(st),
+      system: GEMENSAMT + ' Du granskar föreningens stadgar mot flera kravlistor samtidigt. Bedöm varje krav för sig, och bara mot det som står i stadgarna. ' +
+        'resultat: ett per krav. krav: kravets id precis som i listan (t.ex. stockholm:rostratt12). status: uppfylls, delvis, saknas eller oklart (om kravet gäller hur föreningen arbetar och inte kan bedömas av stadgarna). ' +
+        'paragraf: paragrafens nummer, citat: den mening ur stadgarna som bedömningen bygger på, ordagrant. kommentar: en kort förklaring. ' +
+        'Föreningen är liten och vill inte ändra mer än nödvändigt. Skilj på krav som måste stå i stadgarna och krav som kan uppfyllas på annat sätt. ' +
+        'utanStadgeandring: om kravet med delvis eller saknas kan uppfyllas utan att stadgarna ändras (t.ex. med en policy, ett styrelsebeslut, verksamhetsplanen eller hur föreningen arbetar), förklara kort hur; ' +
+        'tomt om kravet bara kan uppfyllas i stadgarna, och tomt för uppfylls. ' +
+        'forslag: förslag i två nivåer. niva minimal: bara där stadgarna strider mot ett krav eller där kravet uttryckligen måste stå i stadgarna; ändra så lite som möjligt och behåll resten av texten ordagrant. ' +
+        'niva utokad: där ni också tar med rekommenderade förbättringar och krav som kan uppfyllas på annat sätt; ger en fylligare lydelse. ' +
+        'Högst ETT förslag per paragraf och nivå. Ett utökat förslag till samma paragraf som ett minimalt ska innehålla det minimala förslagets ändringar också. ' +
+        'paragraf: den befintliga paragrafens nummer, eller tomt för en ny paragraf. text: hela paragrafens nya lydelse, så att den kan ersätta den nuvarande texten. rubrik: paragrafens rubrik. ' +
+        'krav: id för de krav förslaget löser. kommentar: kort vad som ändras och varför. ' +
+        'omNiAvstar: kort och sakligt vad som kan hända om föreningen inte gör ändringen, t.ex. att ett bidrag kan nekas, eller att det är en rekommendation utan påföljd. Överdriv inte. ' +
+        'krock: om två krav kräver olika saker som inte går att förena i samma lydelse, förklara kort vad som krockar och vilket val förslaget gör; annars tomt. ' +
+        'Avsluta med en kort sammanfattning av det viktigaste, med det minimala först.' };
+  }
+  var STATUSORDNING = { saknas: 3, delvis: 2, oklart: 1, uppfylls: 0 };
+  function normaliseraSamlad(svar, listor, st) {
+    svar = svar || {}; st = st || {};
+    var str = function (x) { return typeof x === 'string' ? x.trim() : ''; };
+    var helText = stadgarSomText(st).replace(/\s+/g, ' ').toLowerCase();
+    var alla = samladeKrav(listor), kravMap = {};
+    alla.forEach(function (k) { kravMap[k.id] = k; });
+    var resultat = alla.map(function (k) {
+      var r = (svar.resultat || []).find(function (x) { return x && str(x.krav) === k.id; });
+      if (!r) return { krav: k.id, lista: k.lista, rubrik: k.rubrik, status: 'oklart', paragraf: '', citat: '', kommentar: 'AI gav ingen bedömning av kravet.', utanStadgeandring: '', citatOsakert: false, ejBedomd: true };
+      var status = STATUSORDNING[str(r.status)] != null ? str(r.status) : 'oklart', citat = str(r.citat);
+      return { krav: k.id, lista: k.lista, rubrik: k.rubrik, status: status, paragraf: str(r.paragraf).replace(/^§\s*/, ''), citat: citat, kommentar: str(r.kommentar),
+        utanStadgeandring: status === 'delvis' || status === 'saknas' ? str(r.utanStadgeandring) : '',
+        citatOsakert: !!citat && helText.indexOf(citat.replace(/\s+/g, ' ').toLowerCase()) < 0 };
+    });
+    var resMap = {}; resultat.forEach(function (r) { resMap[r.krav] = r; });
+    var nr = (st.paragrafer || []).map(function (p) { return p.nr; });
+    // Ett förslag per paragraf. Kommer två förslag för samma paragraf slås de ihop och markeras som krock, så att styrelsen väljer.
+    var perPar = {}, forslag = [];
+    (svar.forslag || []).forEach(function (f) {
+      if (!f || !str(f.text)) return;
+      var par = str(f.paragraf).replace(/^§\s*/, '');
+      if (par && nr.indexOf(par) < 0) par = '';
+      var krav = (f.krav || []).map(str).filter(function (id, i, l) { return kravMap[id] && l.indexOf(id) === i; });
+      var niva = str(f.niva) === 'utokad' ? 'utokad' : 'minimal';
+      var nyckel = niva + '|' + (par || 'ny:' + str(f.rubrik).toLowerCase());
+      var x = perPar[nyckel];
+      if (x) {
+        x.krav = x.krav.concat(krav.filter(function (id) { return x.krav.indexOf(id) < 0; }));
+        x.alternativ.push(str(f.text));
+        x.krock = (x.krock ? x.krock + ' ' : '') + 'AI gav två förslag till ' + (par ? '§ ' + par : 'samma nya paragraf') + '. Välj eller slå ihop dem.';
+        return;
+      }
+      var p = par ? st.paragrafer.find(function (y) { return y.nr === par; }) : null;
+      x = perPar[nyckel] = { niva: niva, paragraf: par, rubrik: str(f.rubrik) || (p ? p.rubrik : ''), nuvarande: p ? p.text : '', text: str(f.text), krav: krav, kommentar: str(f.kommentar),
+        omNiAvstar: str(f.omNiAvstar), krock: str(f.krock), alternativ: [] };
+      forslag.push(x);
+    });
+    forslag.forEach(function (f) {
+      // Bedömningen per lista: den sämsta bland kraven från listan som förslaget löser.
+      var perLista = {};
+      f.krav.forEach(function (id) {
+        var r = resMap[id]; if (!r) return;
+        if (!perLista[r.lista] || STATUSORDNING[r.status] > STATUSORDNING[perLista[r.lista]]) perLista[r.lista] = r.status;
+      });
+      f.perLista = perLista;
+    });
+    // Nya paragrafer sist, befintliga i stadgarnas ordning.
+    forslag.sort(function (a, b) { return (a.paragraf ? nr.indexOf(a.paragraf) : 9999) - (b.paragraf ? nr.indexOf(b.paragraf) : 9999) || (a.niva === b.niva ? 0 : a.niva === 'minimal' ? -1 : 1); });
+    var tackta = {}; forslag.forEach(function (f) { f.krav.forEach(function (id) { tackta[id] = true; }); });
+    return { listor: listor.map(function (l) { return l.id; }), sammanfattning: str(svar.sammanfattning), resultat: resultat, forslag: forslag,
+      arbetssatt: resultat.filter(function (r) { return r.status === 'oklart' && !r.ejBedomd; }),
+      ejBedomda: resultat.filter(function (r) { return r.ejBedomd; }),
+      annatSatt: resultat.filter(function (r) { return r.utanStadgeandring; }),
+      utanForslag: resultat.filter(function (r) { return (r.status === 'delvis' || r.status === 'saknas') && !tackta[r.krav] && !r.utanStadgeandring; }) };
+  }
+  // Förslagen för en nivå. Minimal: bara de minimala. Utökad: för varje paragraf det utökade förslaget om det finns, annars det minimala.
+  function samladForslag(g, niva) {
+    var lista = (g && g.forslag) || [];
+    if (niva !== 'utokad') return lista.filter(function (f) { return f.niva !== 'utokad'; });
+    var nyckel = function (f) { return f.paragraf || 'ny:' + String(f.rubrik || '').toLowerCase(); };
+    var utokade = {}; lista.forEach(function (f) { if (f.niva === 'utokad') utokade[nyckel(f)] = true; });
+    return lista.filter(function (f) { return f.niva === 'utokad' || !utokade[nyckel(f)]; });
+  }
+  // Lägger de valda förslagen i utkastet. Ett förslag till en befintlig paragraf ersätter texten; en ny paragraf läggs sist.
+  function samladTillUtkast(st, utkast, forslag) {
+    var u = JSON.parse(JSON.stringify(utkast)), antalAndrade = 0, antalNya = 0;
+    var hogsta = function () { return u.paragrafer.reduce(function (m, p) { var n = parseInt(p.nr, 10); return isNaN(n) ? m : Math.max(m, n); }, 0); };
+    (forslag || []).forEach(function (f) {
+      var p = f.paragraf ? u.paragrafer.find(function (x) { return x.ursprung != null && st.paragrafer[x.ursprung] && st.paragrafer[x.ursprung].nr === f.paragraf; }) : null;
+      if (p) { p.text = f.text; antalAndrade++; return; }
+      if (u.paragrafer.some(function (x) { return x.ursprung == null && x.text === f.text; })) return;
+      u.paragrafer.push({ nr: String(hogsta() + 1), rubrik: f.rubrik || '', text: f.text, ursprung: null });
+      antalNya++;
+    });
+    return { utkast: u, andrade: antalAndrade, nya: antalNya };
+  }
   // Ett förslag blir ett ärende om stadgeändring till årsmötet, med nuvarande och föreslagen lydelse.
   function stadgearendeText(rad, st) {
     var p = (st.paragrafer || []).find(function (x) { return x.nr === rad.paragraf; });
@@ -6761,6 +6883,11 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    samladeKrav: samladeKrav,
+    samladGranskningsUppdrag: samladGranskningsUppdrag,
+    normaliseraSamlad: normaliseraSamlad,
+    samladTillUtkast: samladTillUtkast,
+    samladForslag: samladForslag,
     BILAGETYPER: BILAGETYPER,
     STODVAL: STODVAL,
     medPunktIds: medPunktIds,
@@ -8138,10 +8265,72 @@ var NYHETER = [
     if (aiUtkast.arbetar === 'stadgar') return '<p role="status">✦ Läser in <strong>' + esc(x.fil) + '</strong> … Det kan ta upp till en minut.</p>';
     return '';
   }
+  // Samlad granskning mot flera kravlistor, med minimal eller utökad nivå.
+  var LISTKORT = { stockholm: 'Stockholm', skatteverket: 'Skatteverket', rf: 'RF', grund: 'God sed' };
+  function samladeListor() {
+    if (!stadgeVal.samlade) stadgeVal.samlade = { stockholm: true, skatteverket: true };
+    return K.KRAVLISTOR.filter(function (l) { return stadgeVal.samlade[l.id]; });
+  }
+  function vySamladGranskning(st, skriv) {
+    var g = (st.granskningar || {}).samlad, valda = samladeListor(), niva = stadgeVal.niva || 'minimal';
+    var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Samlad granskning</h3>' +
+      '<p style="margin-top:0">Granska mot flera källor på en gång. Varje paragraf får ett förslag som löser kraven från alla källor, och det syns var kraven kommer ifrån.</p>' +
+      '<fieldset style="border:0;padding:0;margin:0"><legend class="faint">Granska mot</legend>' + K.KRAVLISTOR.map(function (l) {
+        return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center"><input type="checkbox" data-samladlista="' + l.id + '" style="width:auto"' + (stadgeVal.samlade[l.id] ? ' checked' : '') + '> ' + esc(l.namn) + '</label>';
+      }).join('') + '</fieldset>' +
+      '<div class="row" style="margin-top:8px">' + (skriv && aiKanAnvandas() ? '<button class="btn" data-action="stadgar-samlad"' + (aiUtkast.arbetar || valda.length < 2 ? ' disabled' : '') + '>' +
+        (aiUtkast.arbetar === 'samlad' ? '✦ AI granskar … det kan ta en minut' : g ? '✦ Granska samlat igen' : '✦ Granska samlat') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>' +
+      (valda.length < 2 ? '<p class="faint">Välj minst två källor.</p>' : '');
+    if (!g) return html + '</div>';
+    var kravNamn = {}; g.resultat.forEach(function (r) { kravNamn[r.krav] = r; });
+    var alla = K.samladForslag(g, 'utokad').length, min = K.samladForslag(g, 'minimal');
+    var lista = K.samladForslag(g, niva), merUtokad = g.forslag.filter(function (f) { return f.niva === 'utokad'; }).length;
+    if (!stadgeVal.samladVal) stadgeVal.samladVal = {};
+    var nyckel = function (f) { return f.niva + '|' + (f.paragraf || 'ny:' + f.rubrik); };
+    html += '<p style="margin-bottom:6px"><strong>Granskad ' + esc(g.datum || '') + ' mot ' + esc(g.listor.map(function (id) { return LISTKORT[id] || id; }).join(', ')) + ':</strong> ' + esc(g.sammanfattning) + '</p>' +
+      '<div class="row" role="group" aria-label="Nivå" style="margin:10px 0">' +
+      '<button class="btn btn-small' + (niva === 'minimal' ? '' : ' btn-secondary') + '" data-action="stadgar-niva" data-v="minimal" aria-pressed="' + (niva === 'minimal') + '">Minimal (' + min.length + ')</button>' +
+      '<button class="btn btn-small' + (niva === 'utokad' ? '' : ' btn-secondary') + '" data-action="stadgar-niva" data-v="utokad" aria-pressed="' + (niva === 'utokad') + '"' + (merUtokad ? '' : ' disabled') + '>Utökad (' + alla + ')</button></div>' +
+      '<p class="faint" style="margin-top:0">' + (niva === 'minimal' ? 'Bara det som måste ändras: där stadgarna strider mot ett krav eller kravet måste stå i stadgarna. Så lite text som möjligt.' :
+        'Även rekommenderade förbättringar och en fylligare lydelse. Välj bort det ni inte vill ha.') + '</p>';
+    if (!lista.length) html += '<p>Inga ändringar behövs på den här nivån.</p>';
+    html += lista.map(function (f) {
+      var k = nyckel(f), med = stadgeVal.samladVal[k] !== false;
+      return '<div class="samlad-forslag" style="border-top:1px solid var(--hairline);padding:10px 0">' +
+        '<div class="row" style="justify-content:space-between;align-items:center"><strong>' + (f.paragraf ? '§ ' + esc(f.paragraf) : 'Ny paragraf') + (f.rubrik ? ' ' + esc(f.rubrik) : '') + '</strong>' +
+        '<span>' + (f.niva === 'utokad' ? '<span class="tag">Utökad</span> ' : '') + Object.keys(f.perLista || {}).map(function (id) {
+          var s0 = GRANSKNINGSTATUS[f.perLista[id]] || GRANSKNINGSTATUS.oklart;
+          return '<span class="granskning-pill ' + s0[1] + '" title="' + esc(s0[0]) + '">' + esc(LISTKORT[id] || id) + ': ' + s0[0].toLowerCase() + '</span>';
+        }).join(' ') + '</span></div>' +
+        (f.krav.length ? '<p class="faint" style="margin:4px 0">Löser: ' + f.krav.map(function (id) { var r = kravNamn[id]; return esc((r ? r.rubrik : id) + ' (' + (LISTKORT[id.split(':')[0]] || id.split(':')[0]) + ')'); }).join(', ') + '</p>' : '') +
+        (f.kommentar ? '<p style="margin:4px 0">' + esc(f.kommentar) + '</p>' : '') +
+        (f.krock ? '<p class="fel" style="margin:4px 0"><strong>Krock:</strong> ' + esc(f.krock) + '</p>' : '') +
+        (f.nuvarande ? '<details><summary>Nuvarande lydelse</summary><p style="white-space:pre-wrap">' + esc(f.nuvarande) + '</p></details>' : '') +
+        '<div class="forslag-lydelse"><span class="faint">Förslag till lydelse:</span><br>' + esc(f.text) + '</div>' +
+        f.alternativ.map(function (a) { return '<div class="forslag-lydelse"><span class="faint">Alternativ:</span><br>' + esc(a) + '</div>'; }).join('') +
+        (f.omNiAvstar ? '<p style="margin:6px 0 0"><strong>Om ni avstår:</strong> ' + esc(f.omNiAvstar) + '</p>' : '') +
+        (skriv ? '<label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-samladval="' + esc(k) + '" style="width:auto"' + (med ? ' checked' : '') + '> Ta med i utkastet</label>' : '') + '</div>';
+    }).join('');
+    if (skriv && lista.length) html += '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="stadgar-samlad-utkast">Lägg valda förslag i ' + (stadgeUtkast() ? 'utkastet' : 'ett utkast till nya stadgar') + '</button></div>' +
+      '<p class="faint">Ett förslag till en befintlig paragraf ersätter texten i utkastet. I utkastet kan ni justera, ladda ner en jämförelse och skapa ett ärende till årsmötet.</p>';
+    var rad = function (r) { return '<li><strong>' + esc(r.rubrik) + '</strong> <span class="faint">(' + esc(LISTKORT[r.lista] || r.lista) + ')</span>' + (r.utanStadgeandring ? ': ' + esc(r.utanStadgeandring) : r.kommentar ? ': ' + esc(r.kommentar) : '') + '</li>'; };
+    if (g.annatSatt.length) html += '<h4>Kan uppfyllas utan stadgeändring</h4><ul>' + g.annatSatt.map(rad).join('') + '</ul>';
+    if (g.arbetssatt.length) html += '<h4>Gäller hur ni arbetar</h4><p class="faint" style="margin-top:0">Kan inte bedömas av stadgarna.</p><ul>' + g.arbetssatt.map(rad).join('') + '</ul>';
+    if (g.utanForslag.length) html += '<h4>Brister utan förslag</h4><ul>' + g.utanForslag.map(rad).join('') + '</ul>';
+    if ((g.ejBedomda || []).length) html += '<h4>Inte bedömda</h4><p class="faint" style="margin-top:0">AI gav ingen bedömning av ' + antal(g.ejBedomda.length, 'krav', 'krav') + '. Granska igen, eller granska mot en källa i taget.</p><ul>' + g.ejBedomda.map(function (r) { return '<li>' + esc(r.rubrik) + ' <span class="faint">(' + esc(LISTKORT[r.lista] || r.lista) + ')</span></li>'; }).join('') + '</ul>';
+    html += '<details><summary>Alla krav (' + g.resultat.length + ')</summary><div class="scroll"><table class="kortlista granskning"><thead><tr><th>Krav</th><th>Källa</th><th>Bedömning</th><th>I stadgarna</th></tr></thead><tbody>' +
+      g.resultat.map(function (r) {
+        var s0 = GRANSKNINGSTATUS[r.status] || GRANSKNINGSTATUS.oklart;
+        return '<tr><td data-etikett="Krav">' + esc(r.rubrik) + '</td><td data-etikett="Källa">' + esc(LISTKORT[r.lista] || r.lista) + '</td><td data-etikett="Bedömning"><span class="granskning-pill ' + s0[1] + '">' + s0[0] + '</span></td>' +
+          '<td data-etikett="I stadgarna">' + (r.paragraf ? '§ ' + esc(r.paragraf) : '') + (r.citat ? '<div class="faint">"' + esc(r.citat) + '"</div>' : '') + (r.citatOsakert ? '<div class="fel">Citatet hittades inte ordagrant. Kontrollera.</div>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></details>';
+    return html + '<p class="faint">Granskningen är ett stöd, inte juridisk rådgivning. Läs källornas regler innan ni ändrar stadgarna.</p></div>';
+  }
+
   function vyStadgar() {
     var skriv = styrBeh('styr') === 'write';
     var st = aktuellaStadgar();
-    var html = '<p class="faint" style="margin-top:0">Läs in föreningens stadgar och låt AI granska dem mot Stockholms stads villkor, Skatteverkets krav eller en allmän checklista. ' +
+    var html = '<p class="faint" style="margin-top:0">Läs in föreningens stadgar och låt AI granska dem mot Stockholms stads villkor, Skatteverkets krav, RF eller en allmän checklista, en i taget eller samlat. ' +
       'Granskningen är ett stöd, inte juridisk rådgivning.</p>';
     if (!st) {
       return html + '<div class="card ai-kort"><h3 style="margin-top:0">✦ Läs in stadgarna</h3><p style="margin-top:0">Välj stadgarna som Word-fil (.docx), PDF eller text. Word ger renast text, men PDF fungerar också. ' +
@@ -8162,9 +8351,10 @@ var NYHETER = [
     if (skriv && !utkast) html = html.replace('<button class="btn btn-secondary btn-small" data-action="stadgar-bort">', '<button class="btn btn-small" data-action="su-skapa">Ta fram nya stadgar</button><button class="btn btn-secondary btn-small" data-action="stadgar-bort">');
     if (utkast) html += vyStadgeUtkast(st, utkast, skriv);
     html += vyStadgeFraga(st);
+    html += vySamladGranskning(st, skriv);
     var lista = K.kravlista(stadgeVal.lista) || K.KRAVLISTOR[0];
     var g = (st.granskningar || {})[lista.id];
-    html += '<div class="card ai-kort"><h3 style="margin-top:0">✦ Granska stadgarna</h3>' +
+    html += '<div class="card ai-kort"><h3 style="margin-top:0">✦ Granska mot en källa</h3>' +
       '<label for="stadgeLista">Granska mot</label><select id="stadgeLista" data-stadgelista style="width:auto;max-width:100%">' + K.KRAVLISTOR.map(function (l) {
         return '<option value="' + l.id + '"' + (l.id === lista.id ? ' selected' : '') + '>' + esc(l.namn) + '</option>';
       }).join('') + '</select>' +
@@ -15213,6 +15403,8 @@ var NYHETER = [
       if (odNu.visaArsmote || ['motesdatum', 'dagordning', 'rostalder', 'bidragnot'].indexOf(t.dataset.arsmote) >= 0) { odNu.arsmoteVersion = (odNu.arsmoteVersion || 0) + 1; render(); }
     }
     if (t.hasAttribute('data-stadgelista')) { stadgeVal.lista = t.value; render(); return; }
+    if (t.dataset.samladlista) { samladeListor(); stadgeVal.samlade[t.dataset.samladlista] = t.checked; render(); return; }
+    if (t.dataset.samladval) { if (!stadgeVal.samladVal) stadgeVal.samladVal = {}; stadgeVal.samladVal[t.dataset.samladval] = t.checked; return; }
     if (t.hasAttribute('data-usmall')) { utskickVal.mall = t.value; utskickVal.amne = null; render(); return; }
     if (t.hasAttribute('data-usmottagare')) { utskickVal.mottagare[t.dataset.usmottagare] = t.checked; render(); return; }
     if (t.hasAttribute('data-paminnelseaven')) { store.forening.paminnelseAven = !!t.checked; spara(); render(); return; }
@@ -16415,6 +16607,30 @@ var NYHETER = [
       if (!window.confirm('Ta bort de inlästa stadgarna och granskningarna från appen? Originalfilen påverkas inte.')) return;
       andraStyr('styr', Object.assign({}, styrData(), { stadgar: [] }));
       visa('Stadgarna är borttagna från appen.');
+    },
+    'stadgar-samlad': function () {
+      var st = aktuellaStadgar(), listor = samladeListor();
+      if (!st || listor.length < 2) return;
+      aiKorFor('samlad', function () {
+        return aiSvar(K.samladGranskningsUppdrag(st, listor)).then(function (svar) {
+          var g = Object.assign(K.normaliseraSamlad(svar, listor, st), { datum: idag() });
+          var ny = Object.assign({}, st, { granskningar: Object.assign({}, st.granskningar, { samlad: g }) });
+          stadgeVal.samladVal = {}; stadgeVal.niva = 'minimal';
+          andraStyr('styr', Object.assign({}, styrData(), { stadgar: (styrData().stadgar || []).map(function (x) { return x.id === st.id ? ny : x; }) }), false);
+        });
+      });
+    },
+    'stadgar-niva': function (t) { stadgeVal.niva = t.dataset.v; render(); },
+    'stadgar-samlad-utkast': function () {
+      var st = aktuellaStadgar(), g = st && (st.granskningar || {}).samlad;
+      if (!g) return;
+      var val = stadgeVal.samladVal || {};
+      var valda = K.samladForslag(g, stadgeVal.niva || 'minimal').filter(function (f) { return val[f.niva + '|' + (f.paragraf || 'ny:' + f.rubrik)] !== false; });
+      if (!valda.length) { visa('Kryssa i minst ett förslag.', true); return; }
+      if (!stadgeUtkast()) andraStyr('styr', Object.assign({}, styrData(), { stadgar: styrData().stadgar.concat([K.nyttStadgeutkast(st)]) }), false);
+      var r = K.samladTillUtkast(st, stadgeUtkast(), valda);
+      sparaUtkast(function (k) { k.paragrafer = r.utkast.paragrafer; }, true);
+      visa('Inlagt i utkastet: ' + antal(r.andrade, 'ändrad paragraf', 'ändrade paragrafer') + ' och ' + antal(r.nya, 'ny paragraf', 'nya paragrafer') + '. Läs igenom och justera texten i utkastet ovan.');
     },
     'stadgar-granska': function () {
       var st = aktuellaStadgar(), lista = K.kravlista(stadgeVal.lista);
