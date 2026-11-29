@@ -587,6 +587,15 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89-test.1', datum: '2026-11-29',
+    nyheter: [
+      'Mötespaket: varje möte har fliken Handlingar inför mötet. Varje punkt på dagordningen kan få underlag, bilagor (fil i mötets mapp, länk, ärende, utkast till nya stadgar eller en ögonblicksbild av ekonomin) och ett beslutsförslag.',
+      'Skicka ut handlingarna: styrelsen ser dem under Väntar på dig och i påminnelsen, och kan få ett mejl. Ändras något efter utskicket syns det, och den som skickar ut igen ber alla läsa på nytt.',
+      'Läsa i förväg: Jag har läst handlingarna, frågor och kommentarer på varje punkt med @namn, och stöd för beslutsförslagen (stöder, stöder inte, vill diskutera). Ordföranden ser vilka som har läst.',
+      'På mötet: beslutsförslagen kan läggas i protokollet som beslut med ett klick. AI kan föreslå en kort sammanfattning, I korthet, som granskas innan den skickas ut.'
+    ]
+  },
+  {
     version: '1.88', datum: '2026-11-28',
     nyheter: [
       'Nytt sedan du var här sist: ett kort i översikten med de största nyheterna för din roll.',
@@ -4638,6 +4647,7 @@ var NYHETER = [
     if (!arGiltigtDatum(uppgifter.datum)) throw BokforingsFel('Ange mötets datum.');
     var m = { id: styrId('mo'), typ: typ, datum: uppgifter.datum, tid: uppgifter.tid || '', plats: uppgifter.plats || '', narvarande: uppgifter.narvarande || '',
       funktionarer: normFunktionarer(uppgifter.funktionarer), paragrafer: motesmall(typ, uppgifter), beslut: [], status: 'utkast', skapad: uppgifter.skapad || null };
+    m = medPunktIds(m);
     return { styr: Object.assign({}, styr, { moten: styr.moten.concat([m]) }), mote: m };
   }
 
@@ -5372,7 +5382,7 @@ var NYHETER = [
     return rader.join('\n');
   }
   function paketSammanfattningUppdrag(m, styr) {
-    return { maxTokens: 1200, text: 'Handlingarna:\n"""\n' + utanPersonnummer(paketText(m, styr)) + '\n"""',
+    return { schema: TEXTSCHEMA, maxTokens: 1200, text: 'Handlingarna:\n"""\n' + utanPersonnummer(paketText(m, styr)) + '\n"""',
       system: GEMENSAMT + ' Skriv en kort sammanfattning (högst 120 ord) av handlingarna inför styrelsemötet: det viktigaste att läsa på och vilka beslut styrelsen ska ta. ' +
         'Nämn bara det som står i handlingarna. Skriv löpande text eller en kort punktlista, utan rubrik. Svara i fältet text.' };
   }
@@ -7865,6 +7875,10 @@ var NYHETER = [
     if (typ === 'uppgift') { var u = s.uppgifter.find(function (x) { return x.id === id; }); rubrik = u ? 'Uppgift: ' + u.text + (u.ansvarig ? ' (' + u.ansvarig + (u.datum ? ', senast ' + u.datum : '') + ')' : '') : 'Uppgift'; }
     if (typ === 'mote') { var m = s.moten.find(function (x) { return x.id === id; }); rubrik = m ? motesNamn(m) + ' ' + m.datum : 'Möte'; }
     if (typ === 'arende') { var a = s.arenden.find(function (x) { return x.id === id; }); rubrik = a ? 'Ärende: ' + a.text.split('\n')[0].slice(0, 90) : 'Ärende'; }
+    if (typ === 'punkt') {
+      var pm = s.moten.find(function (x) { return x.id === id.split('/')[0]; }), pp = pm ? (pm.paragrafer || []).find(function (x) { return x.pid === id.split('/')[1]; }) : null;
+      rubrik = pm ? motesNamn(pm) + ' ' + pm.datum + (pp ? ', punkt: ' + pp.rubrik : '') : 'Punkt på dagordningen';
+    }
     return rubrik + '\n' + lank;
   }
   function kopiera(text, klar) {
@@ -7874,7 +7888,8 @@ var NYHETER = [
   function oppnaDjuplank(d) {
     if (!d) return;
     if (d.typ === 'uppgift') { vy = 'st-uppgifter'; uppgFilter = 'alla'; kommentarOppen = 'uppgift:' + d.id; }
-    if (d.typ === 'mote') { vy = 'st-moten'; oppetMote = d.id; }
+    if (d.typ === 'mote') { vy = 'st-moten'; oppetMote = d.id; moteFlik = null; paketRedigera = null; }
+    if (d.typ === 'punkt') { vy = 'st-moten'; oppetMote = d.id.split('/')[0]; moteFlik = 'handlingar'; paketRedigera = false; kommentarOppen = 'punkt:' + d.id; }
     if (d.typ === 'arende') { vy = 'st-arenden'; kommentarOppen = 'arende:' + d.id; }
     meddelande = null; render();
     setTimeout(function () { var el = document.getElementById('obj-' + d.typ + '-' + d.id); if (el) el.scrollIntoView({ block: 'center' }); }, 50);
@@ -7953,7 +7968,7 @@ var NYHETER = [
         '<div class="scroll"><table class="kortlista"><thead><tr><th>Person</th><th>Väntar</th><th></th></tr></thead><tbody>' + lista.map(function (r) {
           var x = r.x;
           var delar = x ? [x.kommentarer.length ? antal(x.kommentarer.length, 'kommentar', 'kommentarer') : '', (x.protokoll.length + x.arsrapporter.length) ? antal(x.protokoll.length + x.arsrapporter.length, 'underskrift', 'underskrifter') : '',
-            x.uppgifter.length ? antal(x.uppgifter.length, 'uppgift', 'uppgifter') : ''].filter(Boolean).join(', ') : '';
+            x.uppgifter.length ? antal(x.uppgifter.length, 'uppgift', 'uppgifter') : '', (x.handlingar || []).length ? antal(x.handlingar.length, 'möte med handlingar', 'möten med handlingar') : ''].filter(Boolean).join(', ') : '';
           return '<tr><td data-etikett="Person">' + esc(r.p.namn) + '</td><td data-etikett="Väntar">' + (x ? esc(delar) : '<span class="faint">Inget, får inget mejl</span>') + '</td><td>' +
             (x && !kanSkickaDirekt() ? '<button class="btn btn-secondary btn-small" data-action="paminn-en" data-epost="' + esc(r.p.epost) + '">Öppna mejl</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' +
@@ -12798,6 +12813,11 @@ var NYHETER = [
         nya.slice(-3).map(function (k) { return '<span><button class="lank-text" data-action="djuplank" data-typ="' + k.typ + '" data-mal="' + esc(k.mal) + '">' + esc(k.avNamn || k.av) + ': ' + esc(k.text.slice(0, 90)) + '</button></span>'; }).join('') + '</div>' +
         '<button class="btn btn-secondary" data-action="kommentarer-lasta">Markera som lästa</button></div>';
     }
+    (v.handlingar || []).forEach(function (h) {
+      kort += '<div class="vantar-kort viktig">' + ikon('<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>') + '<div class="vantar-text"><strong>' + (h.andrat ? 'Uppdaterade handlingar att läsa' : 'Läs handlingarna inför mötet') + '</strong><span>' +
+        esc(motesNamn(h) + ' ' + kortDatum(h.datum)) + (h.tid ? ' kl ' + esc(h.tid.replace(':', '.')) : '') + '</span></div>' +
+        '<button class="btn" data-action="styr-oppna" data-id="' + esc(h.id) + '" data-flik="handlingar">Läs handlingarna</button></div>';
+    });
     v.protokoll.forEach(function (p) {
       kort += '<div class="vantar-kort viktig">' + ikon(PENNA) + '<div class="vantar-text"><strong>Skriv under protokollet</strong><span>' +
         esc(motesNamn(p) + ' ' + kortDatum(p.datum)) + ' · ' + p.signerade + ' av ' + p.antal + ' har skrivit under</span></div>' +
@@ -13018,7 +13038,7 @@ var NYHETER = [
   function vyMoten(ar) {
     var s = styrData(), skriv = styrBeh('styr') === 'write';
     var m0 = oppetMoteObj();
-    if (m0) return vyMote(ar, m0) + '<div class="card"><h3 style="margin-top:0">Kommentarer</h3>' + kommentarTrad('mote', m0.id) + '</div>';
+    if (m0) return (aktuellFlik(m0) === 'handlingar' ? vyHandlingar(ar, m0) : vyMote(ar, m0)) + '<div class="card"><h3 style="margin-top:0">Kommentarer om mötet</h3>' + kommentarTrad('mote', m0.id) + '</div>';
     oppetMote = null;
     var html = arsrapporterAttSkrivaUnder();
     if (skriv) {
@@ -13109,12 +13129,155 @@ var NYHETER = [
       (i != null && !dis ? '<button class="btn btn-secondary btn-small" data-action="styr-just-bort" data-si="' + i + '" aria-label="Ta bort justeraren">Ta bort</button>' : '') + '</div>';
   }
 
+  // ---------- Mötespaket: handlingar inför mötet ----------
+  var moteFlik = null, paketRedigera = null, paketArbetar = false;
+  function aktuellFlik(m) { return moteFlik || (m.status === 'utkast' && m.datum >= idag() ? 'handlingar' : 'protokoll'); }
+  function motesFlikar(m) {
+    var fl = aktuellFlik(m);
+    var knapp = function (id, text) { return '<button class="btn btn-small' + (fl === id ? '' : ' btn-secondary') + '" data-action="styr-mote-flik" data-flik="' + id + '" aria-pressed="' + (fl === id) + '">' + text + '</button>'; };
+    return '<div class="row" role="group" aria-label="Mötets delar" style="margin-bottom:10px">' + knapp('handlingar', 'Handlingar inför mötet') + knapp('protokoll', 'Protokoll') + '</div>';
+  }
+  function minNamn() { return odNu.roller && mig() ? K.visaPerson(odNu.roller, mig()) : ''; }
+  function namnFor(epost) { var p = styrPersoner().find(function (x) { return x.epost === epost; }); return p ? p.namn : epost; }
+  // Punkterna behöver ett id innan handlingarna kan ändras. Äldre möten får det första gången.
+  function pidFor(i) {
+    var m = oppetMoteObj();
+    if (!m.paragrafer[i].pid) {
+      andraStyr('styr', K.andraMote(styrData(), m.id, { paragrafer: K.medPunktIds(m).paragrafer }), false);
+      m = oppetMoteObj();
+    }
+    return m.paragrafer[i].pid;
+  }
+  function bilagaHtml(m, p, b, redigera, i) {
+    var bort = redigera ? ' <button class="lank-text" data-action="styr-pk-bilaga-bort" data-si="' + i + '" data-id="' + esc(b.id) + '">Ta bort</button>' : '';
+    var s = styrData();
+    if (b.typ === 'fil' || b.typ === 'lank') {
+      var url = b.typ === 'lank' ? b.url : b.webUrl;
+      return '<li>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(b.namn) + '</a>' : esc(b.namn)) + (b.typ === 'fil' ? ' <span class="faint">fil i ' + esc(K.motesmapp(m.typ, m.datum)) + '</span>' : '') + bort + '</li>';
+    }
+    if (b.typ === 'ekonomi') {
+      var e = b.ekonomi;
+      return '<li><strong>Ekonomin ' + esc(e.ar) + ' t.o.m. ' + esc(e.datum) + '</strong>' + bort + '<table class="mini" style="margin-top:4px"><tbody>' +
+        [['Intäkter', e.intakter], ['Kostnader', e.kostnader], ['Resultat hittills', e.resultat], ['Likvida medel', e.likvida]].map(function (r) { return '<tr><td>' + r[0] + '</td><td class="num">' + esc(kr(r[1])) + ' kr</td></tr>'; }).join('') +
+        '</tbody></table><span class="faint">Ögonblicksbild, ändras inte om bokföringen ändras.</span></li>';
+    }
+    if (b.typ === 'arende') {
+      var a = (s.arenden || []).find(function (x) { return x.id === b.ref; });
+      return '<li>' + (a ? '<details><summary>Ärende: ' + esc(a.text.split('\n')[0].slice(0, 90)) + '</summary><p style="white-space:pre-wrap">' + esc(a.text) + '</p>' +
+        '<button class="lank-text" data-action="djuplank" data-typ="arende" data-mal="' + esc(a.id) + '">Öppna ärendet</button></details>' : 'Ärendet finns inte längre') + bort + '</li>';
+    }
+    if (b.typ === 'stadgeutkast') {
+      var u = (s.stadgar || []).find(function (x) { return x.id === b.ref; }), st = aktuellaStadgar();
+      if (!u || !st) return '<li>Utkastet till nya stadgar finns inte längre' + bort + '</li>';
+      var andr = K.stadgeandringar(st, u);
+      return '<li><details><summary>Utkast till nya stadgar, ' + antal(andr.length, 'ändring', 'ändringar') + '</summary><pre style="white-space:pre-wrap;font-family:inherit">' + esc(K.stadgeandringarText(andr, st)) + '</pre></details>' + bort + '</li>';
+    }
+    return '';
+  }
+  function stodHtml(m, p, skriv) {
+    var st = K.stodFor(styrData(), m.id, p.pid), jag = mig();
+    var mitt = ['ja', 'nej', 'diskutera'].find(function (k) { return st[k].indexOf(jag) >= 0; }) || '';
+    var namn = function (l) { return l.map(namnFor).join(', '); };
+    var sum = K.STODVAL.map(function (v) { return st[v[0]].length ? v[1] + ': ' + esc(namn(st[v[0]])) : ''; }).filter(Boolean).join(' · ');
+    return '<div class="row" style="margin-top:6px;align-items:center">' + (skriv && jag ? K.STODVAL.map(function (v) {
+        return '<button class="btn btn-small' + (mitt === v[0] ? '' : ' btn-secondary') + '" data-action="styr-pk-stod" data-pid="' + esc(p.pid) + '" data-v="' + (mitt === v[0] ? '' : v[0]) + '" aria-pressed="' + (mitt === v[0]) + '">' + v[1] + '</button>';
+      }).join('') : '') + '</div>' + (sum ? '<p class="faint" style="margin:4px 0 0">' + sum + '</p>' : '') +
+      '<p class="faint" style="margin:2px 0 0;font-size:.85em">Det är inget beslut. Beslutet tas på mötet.</p>';
+  }
+  function vyHandlingar(ar, m) {
+    var skriv = styrBeh('styr') === 'write', s = styrData();
+    var pk = m.paket || {}, kanAndra = skriv && m.status === 'utkast';
+    var redigera = kanAndra && (paketRedigera != null ? paketRedigera : !pk.utskickat);
+    var personer = styrPersonerMedEpost();
+    var status = K.paketStatus(s, m.id, personer);
+    var andrade = {}; status.andrade.forEach(function (x) { andrade[x] = true; });
+    var html = '<p><button class="btn btn-secondary btn-small" data-action="styr-stang">Alla möten</button></p>' + motesFlikar(m);
+    html += '<div class="card"><h3 style="margin-top:0">' + esc(motesNamn(m)) + ' ' + esc(m.datum) + (m.tid ? ' kl ' + esc(m.tid) : '') + '</h3>' +
+      (m.plats ? '<p style="margin-top:0">' + esc(m.plats) + '</p>' : '') +
+      (pk.utskickat ? '<p style="margin-top:0"><span class="tag ok">Utskickade ' + esc(String(pk.utskickat).slice(0, 10)) + '</span>' + (pk.version > 1 ? ' <span class="faint">version ' + pk.version + '</span>' : '') +
+        (status.andrade.length ? ' <span class="tag varning">' + antal(status.andrade.length, 'punkt ändrad', 'punkter ändrade') + ' efter utskicket</span>' : '') + '</p>'
+        : '<p class="faint" style="margin-top:0">Handlingarna är inte utskickade ännu.' + (kanAndra ? ' Lägg till underlag, bilagor och beslutsförslag på punkterna och skicka ut dem till styrelsen.' : '') + '</p>') +
+      (kanAndra ? '<div class="row"><button class="btn btn-secondary btn-small" data-action="styr-pk-lage" data-v="' + (redigera ? 'las' : 'redigera') + '">' + (redigera ? 'Visa som läsare' : 'Förbered handlingarna') + '</button></div>' : '') + '</div>';
+    // Sammanfattning
+    if (redigera) {
+      html += '<div class="card"><h3 style="margin-top:0">I korthet</h3><p class="faint" style="margin-top:0">Det viktigaste att läsa på, överst i handlingarna och i mejlet. Frivilligt.</p>' +
+        '<textarea data-pks="sammanfattning" rows="4" aria-label="Sammanfattning av handlingarna">' + esc(pk.sammanfattning || '') + '</textarea>' +
+        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="styr-pk-ai"' + (paketArbetar ? ' disabled' : '') + '>' + (paketArbetar ? 'AI skriver…' : '✦ Föreslå med AI') + '</button></div>' +
+        '<p class="faint" style="margin-bottom:0">AI:s förslag hamnar i rutan. Läs och ändra innan du skickar ut.</p></div>';
+    } else if (String(pk.sammanfattning || '').trim()) html += '<div class="card"><h3 style="margin-top:0">I korthet</h3><p style="white-space:pre-wrap;margin:0">' + esc(pk.sammanfattning) + '</p></div>';
+    // Punkterna
+    var arenden = (s.arenden || []).filter(function (a) { return a.status === 'forslag' || a.status === 'arsmote'; }), utk = stadgeUtkast();
+    html += '<div class="card"><h3 style="margin-top:0">Dagordning och handlingar</h3>' + m.paragrafer.map(function (p, i) {
+      var ny = '<div class="paket-punkt" style="border-top:1px solid var(--hairline);padding:10px 0" id="punkt-' + esc(p.pid || i) + '">';
+      var rubrik = '<strong>' + (i + 1) + '. ' + esc(p.rubrik || 'Punkt') + '</strong>' + (p.pid && andrade[p.pid] ? ' <span class="tag varning">ändrad efter utskick</span>' : '');
+      if (redigera) {
+        return ny + rubrik +
+          '<label for="pkU' + i + '">Underlag</label><textarea id="pkU' + i + '" data-pk="underlag" data-si="' + i + '" rows="2" placeholder="Bakgrund och det som är bra att veta inför punkten">' + esc(p.underlag || '') + '</textarea>' +
+          '<label for="pkF' + i + '">Beslutsförslag</label><textarea id="pkF' + i + '" data-pk="forslag" data-si="' + i + '" rows="2" placeholder="Styrelsen föreslås besluta att …">' + esc(p.forslag || '') + '</textarea>' +
+          ((p.bilagor || []).length ? '<ul style="margin:6px 0">' + p.bilagor.map(function (b) { return bilagaHtml(m, p, b, true, i); }).join('') + '</ul>' : '') +
+          '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="styr-pk-fil" data-si="' + i + '">Bifoga fil</button>' +
+          '<button class="btn btn-secondary btn-small" data-action="styr-pk-lank" data-si="' + i + '">Bifoga länk</button>' +
+          (ar ? '<button class="btn btn-secondary btn-small" data-action="styr-pk-ekonomi" data-si="' + i + '">Bifoga ekonomin i dag</button>' : '') +
+          ((arenden.length || utk) ? '<select data-pkbifoga="' + i + '" style="width:auto;max-width:100%" aria-label="Bifoga ärende eller stadgeutkast"><option value="">Bifoga ärende…</option>' +
+            arenden.map(function (a) { return '<option value="arende:' + esc(a.id) + '">' + esc(a.text.split('\n')[0].slice(0, 60)) + '</option>'; }).join('') +
+            (utk ? '<option value="stadgeutkast:' + esc(utk.id) + '">Utkastet till nya stadgar</option>' : '') + '</select>' : '') + '</div></div>';
+      }
+      if (!K.harPaket(p)) return ny + rubrik + '</div>';
+      var mal = m.id + '/' + p.pid, km = K.kommentarerFor(s, 'punkt', mal), oppen = kommentarOppen === 'punkt:' + mal;
+      return ny + rubrik +
+        (String(p.underlag || '').trim() ? '<p style="white-space:pre-wrap;margin:6px 0">' + esc(p.underlag) + '</p>' : '') +
+        ((p.bilagor || []).length ? '<ul style="margin:6px 0">' + p.bilagor.map(function (b) { return bilagaHtml(m, p, b, false, i); }).join('') + '</ul>' : '') +
+        (String(p.forslag || '').trim() ? '<div style="background:var(--guld-ljus);border-radius:8px;padding:8px 10px;margin-top:6px"><strong>Beslutsförslag:</strong> ' + esc(p.forslag) + stodHtml(m, p, skriv) + '</div>' : '') +
+        (p.pid ? '<div class="row" style="margin-top:6px"><button class="lank-text" data-action="kommentar-visa" data-typ="punkt" data-id="' + esc(mal) + '" aria-expanded="' + oppen + '">Frågor och kommentarer (' + km.length + ')</button></div>' +
+          (oppen ? kommentarTrad('punkt', mal) : '') : '') + '</div>';
+    }).join('') + '<p class="faint" style="margin-bottom:0">Punkterna är desamma som paragraferna i protokollet. Rubrikerna ändras under Protokoll.</p></div>';
+    // Läst
+    if (pk.utskickat) {
+      var jagLast = status.lasta.some(function (x) { return x.epost === mig(); });
+      var namn = function (l) { return l.map(function (x) { return esc(x.namn); }).join(', ') || '–'; };
+      html += '<div class="card"><h3 style="margin-top:0">Vilka har läst?</h3>' +
+        '<p style="margin-top:0"><strong>Läst:</strong> ' + namn(status.lasta) + '</p>' +
+        (status.aldre.length ? '<p><strong>Läst en tidigare version:</strong> ' + namn(status.aldre) + '</p>' : '') +
+        '<p><strong>Inte läst ännu:</strong> ' + namn(status.ejLasta) + '</p>' +
+        (skriv && mig() && !jagLast ? '<div class="row"><button class="btn btn-small" data-action="styr-pk-last">Jag har läst handlingarna</button></div>' : jagLast ? '<p class="ok" style="margin-bottom:0">Du har läst handlingarna.</p>' : '') + '</div>';
+    }
+    // Skicka ut
+    if (kanAndra) {
+      html += '<div class="card"><h3 style="margin-top:0">' + (pk.utskickat ? 'Skicka ut igen' : 'Skicka ut handlingarna') + '</h3>' +
+        '<p style="margin-top:0">' + (pk.utskickat ? 'Har något ändrats får styrelsen veta det, och alla ombeds läsa igen.' : 'Styrelsen får se handlingarna under Väntar på dig, och du kan mejla dem.') + '</p>' +
+        '<div class="row"><button class="btn btn-small" data-action="styr-pk-skicka">' + (pk.utskickat ? 'Skicka ut uppdaterade handlingar' : 'Skicka ut') + '</button>' +
+        (pk.utskickat ? '<button class="btn btn-secondary btn-small" data-action="styr-pk-mejla">Mejla styrelsen</button>' : '') + '</div></div>';
+      if (m.paragrafer.some(function (p) { return String(p.forslag || '').trim(); }))
+        html += '<div class="card"><h3 style="margin-top:0">På mötet</h3><p style="margin-top:0">Beslutsförslagen kan läggas i protokollet som beslut, så justerar ni dem på mötet.</p>' +
+          '<div class="row"><button class="btn btn-secondary btn-small" data-action="styr-pk-beslut">Lägg beslutsförslagen i protokollet</button></div></div>';
+    }
+    return html;
+  }
+
+  // Mejlar handlingarna till styrelsen: ett mejl per person direkt, annars ett gemensamt i mejlprogrammet.
+  function paketMejla() {
+    var m = oppetMoteObj(); if (!m) return;
+    var andrat = ((m.paket || {}).version || 0) > 1;
+    var opt = { forening: store.forening.namn, lank: appLank(), fran: minNamn(), andrat: andrat };
+    var mottagare = styrPersonerMedEpost().filter(function (p) { return p.epost !== mig(); });
+    if (!mottagare.length) { visa('Det finns ingen annan i styrelsen med e-post i rollerna.', true); return; }
+    if (!kanSkickaDirekt()) {
+      var gem = K.paketMejl(m, { epost: '', namn: '' }, opt);
+      loggaUtskick('handlingar', mottagare.length);
+      location.href = K.mailtoMangaLank(mottagare.map(function (p) { return p.epost; }), gem.amne, gem.text.replace(/^Hej!/, 'Hej alla!'));
+      return;
+    }
+    visa('Skickar mejl…');
+    var ok = 0, fel = [];
+    mottagare.reduce(function (p, x) { return p.then(function () { return skickaGrafMejl(K.paketMejl(m, x, opt)).then(function () { ok++; }, function (err) { fel.push(x.epost + ': ' + err.message); }); }); }, Promise.resolve())
+      .then(function () { if (ok) loggaUtskick('handlingar', ok); render(); visa('Handlingarna är mejlade till ' + antal(ok, 'person', 'personer') + '.' + (fel.length ? ' Kunde inte skicka till: ' + fel.join('; ') : ''), !!fel.length); });
+  }
   function vyMote(ar, m) {
     var skriv = styrBeh('styr') === 'write';
     var redigera = skriv && m.status === 'utkast';
     var dis = redigera ? '' : ' disabled';
     var f = K.normFunktionarer(m.funktionarer, true);
-    var html = '<p><button class="btn btn-secondary btn-small" data-action="styr-stang">Alla protokoll</button></p>';
+    var html = '<p><button class="btn btn-secondary btn-small" data-action="styr-stang">Alla möten</button></p>' + motesFlikar(m);
     html += '<div class="card"><h3 style="margin-top:0">' + esc(motesNamn(m)) + ' ' + esc(m.datum) + ' ' + statusTag(m) + '</h3>' +
       (m.status !== 'utkast' ? '<p class="faint">Protokollet är låst för underskrift och kan inte ändras.</p>' : '') +
       '<div class="grid2"><div><label for="mDatum">Datum</label><input id="mDatum" type="date" data-mf="datum" value="' + esc(m.datum) + '"' + dis + '></div>' +
@@ -13155,7 +13318,8 @@ var NYHETER = [
         '<div class="row"><input data-bf="belopp" data-si="' + i + '" value="' + (b.belopp ? esc(kr(b.belopp)) : '') + '" placeholder="Belopp, kr (frivilligt)" style="max-width:180px" inputmode="decimal" aria-label="Belopp"' + dis + '>' +
         '<select data-bf="verifikation" data-si="' + i + '" style="max-width:320px" aria-label="Verifikation"' + dis + '>' + verOpt(b.verifikation || '') + '</select>' +
         (redigera ? '<button class="btn btn-secondary btn-small" data-action="styr-bes-bort" data-si="' + i + '">Ta bort</button>' : '') + '</div></div>';
-    }).join('') + (redigera ? '<button class="btn btn-secondary btn-small" data-action="styr-bes-ny">Lägg till beslut</button>' : '') + '</div>';
+    }).join('') + (redigera ? '<button class="btn btn-secondary btn-small" data-action="styr-bes-ny">Lägg till beslut</button>' +
+      (m.paragrafer.some(function (p) { return p.pid && String(p.forslag || '').trim() && !m.beslut.some(function (b) { return b.punkt === p.pid; }); }) ? ' <button class="btn btn-secondary btn-small" data-action="styr-pk-beslut">Lägg in beslutsförslagen från handlingarna</button>' : '') : '') + '</div>';
     html += vyUnderskrift(m, skriv);
     return html;
   }
@@ -13401,7 +13565,7 @@ var NYHETER = [
     if (!m) return;
     var k = JSON.parse(JSON.stringify(m));
     fn(k);
-    andraStyr('styr', K.andraMote(styrData(), m.id, { datum: k.datum, tid: k.tid, plats: k.plats, narvarande: k.narvarande, paragrafer: k.paragrafer, beslut: k.beslut, funktionarer: k.funktionarer }), ritaOm);
+    andraStyr('styr', K.andraMote(styrData(), m.id, { datum: k.datum, tid: k.tid, plats: k.plats, narvarande: k.narvarande, paragrafer: K.medPunktIds(k).paragrafer, beslut: k.beslut, funktionarer: k.funktionarer }), ritaOm);
   }
 
   // Protokollet som PDF. Elektroniskt underskrivet: en sida med underskrifterna och kontrollsumman. Annars: rader för underskrift.
@@ -14847,6 +15011,8 @@ var NYHETER = [
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.dataset.mf || t.dataset.pf || t.dataset.bf || t.dataset.ff) { try { styrInput(t); } catch (err) { visa(err.message, true); } return; }
+    if (t.dataset.pk) { try { var pkPid = pidFor(Number(t.dataset.si)); andraStyr('styr', K.andraPunkt(styrData(), oppetMote, pkPid, (function () { var o = {}; o[t.dataset.pk] = t.value; return o; })()), false); } catch (err) { visa(err.message, true); } return; }
+    if (t.dataset.pks) { try { andraStyr('styr', K.sparaPaketSammanfattning(styrData(), oppetMote, t.value), false); } catch (err) { visa(err.message, true); } return; }
     if (utlaggUtkast && (t.dataset.ut || t.dataset.utF)) {
       if (t.dataset.utF) utlaggUtkast[t.dataset.utF] = t.value;
       else {
@@ -14907,6 +15073,11 @@ var NYHETER = [
   document.addEventListener('change', function (e) {
     // När man lämnar ett fält i utkastet till nya stadgar ritas listan över ändringar om.
     if (e.target && e.target.dataset && e.target.dataset.su) { render(); return; }
+    if (e.target.dataset.pkbifoga != null && e.target.value) {
+      var bv = e.target.value.split(':'), bpid = pidFor(Number(e.target.dataset.pkbifoga));
+      try { andraStyr('styr', K.laggTillBilaga(styrData(), oppetMote, bpid, { typ: bv[0], ref: bv.slice(1).join(':'), namn: bv[0] === 'arende' ? 'Ärende' : 'Utkast till nya stadgar' })); } catch (err) { visa(err.message, true); }
+      return;
+    }
     if (e.target.dataset.arende) { try { andraStyr('styr', K.andraArende(styrData(), e.target.dataset.arende, { status: e.target.value })); } catch (err) { visa(err.message, true); } return; }
     if (e.target.id === 'inlasKonto') { valtInlasKonto = e.target.value; return; }
     if (e.target.dataset.regel != null) {
@@ -15262,8 +15433,72 @@ var NYHETER = [
     },
     'min-bild-bort': function () { sattMinBild(null); uppdateraNarvaro().catch(function () { /* nästa gång */ }); visa('Bilden är borttagen. Cirkeln visar dina initialer.'); },
     'styr-vy': function (t) { vy = 'st-' + t.dataset.v; oppetMote = null; render(); },
-    'styr-oppna': function (t) { vy = 'st-moten'; oppetMote = t.dataset.id; meddelande = null; render(); window.scrollTo(0, 0); },
-    'styr-stang': function () { oppetMote = null; meddelande = null; render(); },
+    'styr-oppna': function (t) { vy = 'st-moten'; oppetMote = t.dataset.id; moteFlik = t.dataset.flik || null; paketRedigera = null; meddelande = null; render(); window.scrollTo(0, 0); },
+    'styr-stang': function () { oppetMote = null; moteFlik = null; paketRedigera = null; meddelande = null; render(); },
+    'styr-mote-flik': function (t) { moteFlik = t.dataset.flik; render(); },
+    'styr-pk-lage': function (t) { paketRedigera = t.dataset.v === 'redigera'; render(); },
+    'styr-pk-lank': function (t) {
+      var pid = pidFor(Number(t.dataset.si));
+      var url = window.prompt('Länk till handlingen (börjar med https://):', 'https://');
+      if (!url || url === 'https://') return;
+      var namn = window.prompt('Vad ska länken heta?', '') || '';
+      andraStyr('styr', K.laggTillBilaga(styrData(), oppetMote, pid, { typ: 'lank', url: url.trim(), namn: namn }));
+    },
+    'styr-pk-ekonomi': function (t) {
+      var ar = aktivt(); if (!ar) throw new Error('Det finns ingen bokföring att ta ögonblicksbilden från.');
+      var pid = pidFor(Number(t.dataset.si)), d = idag() < ar.slut ? idag() : ar.slut;
+      andraStyr('styr', K.laggTillBilaga(styrData(), oppetMote, pid, { typ: 'ekonomi', ekonomi: K.ekonomiOgonblick(ar, d) }));
+      visa('Ekonomin t.o.m. ' + d + ' är bifogad.');
+    },
+    'styr-pk-fil': function (t) {
+      if (!odAnslutet() || !od.styrRot) throw new Error('Filer sparas i mötets mapp i OneDrive. Koppla appen till föreningens OneDrive, eller bifoga en länk i stället.');
+      var pid = pidFor(Number(t.dataset.si)), m = oppetMoteObj();
+      var input = document.createElement('input'); input.type = 'file';
+      input.onchange = function () {
+        var f = input.files[0]; if (!f) return;
+        var mapp = K.motesmapp(m.typ, m.datum), namn = String(f.name || 'Bilaga').indexOf(m.datum) === 0 ? f.name : m.datum + ' ' + f.name;
+        visa('Sparar ' + f.name + ' i ' + mapp + '…');
+        sparaIMotesmapp(mapp, namn, f, false).then(function (post) {
+          andraStyr('styr', K.laggTillBilaga(styrData(), m.id, pid, { typ: 'fil', namn: post.name || namn, odId: post.id, driveId: (post.parentReference || {}).driveId || '', webUrl: post.webUrl || '' }));
+          visa(post.name + ' är sparad i ' + mapp + ' och bifogad.');
+        }, function (err) { visa('Filen kunde inte sparas: ' + err.message, true); });
+      };
+      klickaFil(input);
+    },
+    'styr-pk-bilaga-bort': function (t) { var pid = pidFor(Number(t.dataset.si)); andraStyr('styr', K.taBortBilaga(styrData(), oppetMote, pid, t.dataset.id)); },
+    'styr-pk-stod': function (t) {
+      var id = oppetMote;
+      styrOperation(function (d) { return K.sattStod(d, id, t.dataset.pid, mig(), t.dataset.v, new Date().toISOString()); }).catch(function (err) { visa(err.message, true); });
+    },
+    'styr-pk-last': function () {
+      var id = oppetMote;
+      styrOperation(function (d) { return K.markeraPaketLast(d, id, mig(), new Date().toISOString()); }).then(function () { visa('Tack! Handlingarna är markerade som lästa.'); }, function (err) { visa(err.message, true); });
+    },
+    'styr-pk-skicka': function () {
+      var m = oppetMoteObj(), forra = (m.paket || {}).version || 0;
+      if (!window.confirm(forra ? 'Skicka ut de uppdaterade handlingarna? Alla ombeds läsa dem igen.' : 'Skicka ut handlingarna till styrelsen?')) return;
+      var id = m.id;
+      styrOperation(function (d) { return K.skickaUtPaket(d, id, mig(), new Date().toISOString()); }).then(function () {
+        paketRedigera = false;
+        if (styrPersonerMedEpost().length && window.confirm('Handlingarna är utskickade och syns under Väntar på dig. Vill du också mejla styrelsen nu?')) paketMejla();
+        else { render(); visa('Handlingarna är utskickade. De syns under Väntar på dig för alla i styrelsen.'); }
+      }, function (err) { visa(err.message, true); });
+    },
+    'styr-pk-mejla': function () { paketMejla(); },
+    'styr-pk-beslut': function () {
+      var r = K.forslagTillBeslut(styrData(), oppetMote);
+      andraStyr('styr', r.styr);
+      visa(r.antal ? antal(r.antal, 'beslutsförslag är inlagt', 'beslutsförslag är inlagda') + ' som beslut i protokollet.' : 'Beslutsförslagen finns redan i protokollet.');
+    },
+    'styr-pk-ai': function () {
+      var m = oppetMoteObj();
+      paketArbetar = true; render();
+      aiSvar(K.paketSammanfattningUppdrag(m, styrData())).then(function (svar) {
+        paketArbetar = false;
+        andraStyr('styr', K.sparaPaketSammanfattning(styrData(), m.id, svar.text || ''));
+        visa('AI:s förslag finns i rutan I korthet. Läs och ändra innan du skickar ut.');
+      }, function (err) { paketArbetar = false; render(); visa(claudeFel(err), true); });
+    },
     'styr-krock-stang': function () { styrKrockar = []; render(); },
     'styr-uppdrag-hamta': function () { synkaStyrelsen().then(function () { visa('Förtroendeuppdragen är hämtade.'); }, function (err) { visa(err.message, true); }); },
     'styr-nytt-mote': function () {

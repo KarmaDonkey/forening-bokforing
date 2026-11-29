@@ -269,6 +269,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Mötespaket (testversion 1.89-test.1)
+
+- Handlingar inför mötet: dagordningen är mötets paragrafer, som får id (`medPunktIds`). Varje punkt kan få underlag, bilagor (`fil`, `lank`, `arende`, `stadgeutkast`, `ekonomi`) och ett beslutsförslag (`andraPunkt`, `laggTillBilaga`). Ekonomin bifogas som ögonblicksbild (`ekonomiOgonblick`). Protokollets text påverkas inte.
+- Utskick med version (`skickaUtPaket`); punkter som ändrats efter utskicket syns (`andradePunkter`). Läsningar och stöd sparas per person i `paketsvar` i styrelsens fil, så att flera kan svara samtidigt utan krock (`markeraPaketLast`, `sattStod`, `paketStatus`).
+- Väntar på dig och påminnelsen visar handlingar att läsa (`handlingarAttLasa`), mejl om handlingarna (`paketMejl`), kommentarer per punkt (typ `punkt`), förslag till beslut i protokollet (`forslagTillBeslut`, `beslutsText`) och AI-sammanfattning (`paketSammanfattningUppdrag`).
+
 ## Version 1.88 (släppt till alla 2026-11-28)
 
 - Samlar testversionerna 1.88-test.1 till test.8: nyhetskortet, Kom igång, flera föreningar och bara huvudmappen, ärenden med @, momskoll, ämnesgräns och tak för AI, föreningens AI-nyckel, styrelsens funktioner i läsläge, stadgar från alla filtyper, Konto på Min sida och mejl direkt bara med riktig brevlåda (`harMicrosoftBrevlada`).
@@ -297,6 +303,9 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Moms och deklaration byggs för föreningar som behöver det: Plätt räknar fram och förklarar, föreningen lämnar uppgifterna till Skatteverket själv.
 
 ## Kommande
+
+- Ordning efter beslut 2026-11-29: mötespaket (1.89-test.1), samlad stadgegranskning mot flera källor, revisorer (flera revisorer i texterna, revisionsberättelse som alla revisorer skriver under, kontroll mot stadgarna, mall för att fråga en revisor), deklarationshjälp och moms i bokföringen.
+- Valberedning (senare, när en förening behöver den): uppdrag som går ut, kandidater med status, valberedningens förslag till ÅM-mappen, i en egen fil som bara valberedningen läser.
 
 - Moms och deklaration för föreningar, i tre steg (reglerna kontrolleras mot Skatteverket innan de byggs):
   1. Momskoll: klar i testversion 1.88-test.5 (`momskoll`, `MOMSGRANS`). Letar efter intäkter på konton 3000–3999 (utom bidrag 3980–3989) med nyckelord för sponsring, reklam, försäljning och uthyrning (försäljningskontona 3000–3099 alltid), jämför med omsättningsgränsen 120 000 kr och visar det i Att göra och under Bokslut.
