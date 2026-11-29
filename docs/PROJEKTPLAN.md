@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Version 1.91 (rättelse, släppt till alla 2026-11-29)
+
+- Fel: medlemsregistret skrevs över med ett tomt register i OneDrive. Om webbläsarens kopia av registret saknades men eTag för filen var kvar hämtades inte filen, och vid nästa sparning räknades det tomma registret som en ändring och skrevs över filen (med If-Match som stämde). Utan eTag skrevs filen dessutom utan villkor.
+- Rättelse: ett tomt register i webbläsaren hämtas alltid från OneDrive; registret skrivs bara när det har lästs i sessionen eller filen saknas, och ett tomt register skrivs aldrig över en befintlig fil (`farSkrivaRegister`). Utan eTag används If-None-Match: * för registret, bokföringsfilen och rollfilen (`skrivVillkor`). Det som läses in vid start räknas inte som en ändring.
+- Återställning: tidigare versioner av Medlemsregister.json finns i OneDrives versionshistorik.
+- Provat i Playwright: 1.90 skriver över registret i scenariot, 1.91 gör det inte; nya medlemmar sparas som förut.
+
 ## Version 1.90 (släppt till alla 2026-11-29)
 
 - Samlar testversionerna 1.90-test.1 och test.2: ny ordning i Styrelsen (sex flikar, årsmötet i steg, en granskning av stadgarna, utskick under kontakter), inställningar i flikar, bokslut med stegen först och en lista Att göra i översikten.
