@@ -26,3 +26,14 @@ test('logotypen i PDF:er krymps till högst 800 pixlar utan att förstoras', () 
   assert.deepEqual(json(K.logoPdfStorlek(300, 600, 800)), { b: 300, h: 600 }, 'små bilder förstoras inte');
   assert.deepEqual(json(K.logoPdfStorlek(0, 0)), { b: 800, h: 800 }, 'okänd storlek, t.ex. SVG');
 });
+
+test('PDF-visarens zoom och skala', () => {
+  assert.equal(K.pdfZoomSteg(1, 1), 1.25);
+  assert.equal(K.pdfZoomSteg(1, -1), 0.75);
+  assert.equal(K.pdfZoomSteg(3, 1), 3, 'högst 300 procent');
+  assert.equal(K.pdfZoomSteg(0.5, -1), 0.5, 'minst 50 procent');
+  assert.equal(K.pdfZoomSteg(1.1, 1), 1.25, 'okänd zoom börjar från 100 procent');
+  assert.equal(K.pdfSkala(400, 595, 1), 400 / 595, 'sidan blir lika bred som ytan');
+  assert.equal(K.pdfSkala(400, 595, 2), 800 / 595);
+  assert.equal(K.pdfSkala(0, 595, 1), 1);
+});

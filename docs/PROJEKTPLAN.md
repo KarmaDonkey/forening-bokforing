@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## PDF-visare i appen (testversion 1.92-test.4)
+
+- Ett lager över hela skärmen (`visaPdf`) som ritar PDF:ens sidor med PDF.js 3.11.174 (laddas från jsDelivr först när den behövs, `laddaPdfJs`). Zoom 50–300 procent (`pdfZoomSteg`, `pdfSkala`), Dela, Ladda ner och Skriv ut, Esc stänger. Bilder visas direkt.
+- Används för PDF:er som Plätt skapar (knappen Visa i `pdfKnappar`, protokoll, utlägg, revisionsberättelse, årsrapport, inskannat protokoll) och för inlästa underlag (`visaFil`).
+
 ## Synkstatus centrerad på telefon (testversion 1.92-test.3)
 
 - `#synkstatus` centreras på telefon, i linje med den centrerade rubriken.

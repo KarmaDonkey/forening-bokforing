@@ -354,6 +354,16 @@
   .kom-knappar { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
   .moms-varning { border-left: 4px solid var(--guld); }
   #moms, #deklaration, #revKort, #utskick, details.am-steg { scroll-margin-top: 140px; }
+  /* PDF-visaren över hela skärmen */
+  .pdf-visare { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: #3B3F46; color: #fff; }
+  .pdf-visare .pv-topp { display: flex; align-items: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; background: #2B2A27; flex-wrap: wrap; }
+  .pdf-visare .pv-titel { flex: 1 1 140px; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pdf-visare button { background: #fff; color: #2B2A27; border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .pdf-visare button.pv-sek { background: rgba(255,255,255,.16); color: #fff; }
+  .pdf-visare .pv-yta { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px 8px calc(16px + env(safe-area-inset-bottom)); }
+  .pdf-visare .pv-sida { display: block; margin: 0 auto 12px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .pdf-visare .pv-info { text-align: center; font-size: 14px; opacity: .85; padding: 20px; }
+  body.pv-oppen { overflow: hidden; }
   .byt-forening { font-size: 12.5px; margin-left: 6px; }
   .om-slogan { font-size: 18px; font-weight: 600; margin-top: 0; }
   .ovning-banner .btn-secondary { background: #fff; color: #2B2F3A; border-color: rgba(43, 47, 58, 0.18); }
@@ -597,6 +607,13 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.92-test.4', datum: '2026-11-29',
+    nyheter: [
+      'PDF-visare i appen: tryck på Visa så öppnas PDF:en direkt i Plätt, med sidorna under varandra, zoom och knapparna Dela, Ladda ner och Skriv ut. Det gäller fakturor, kvitton, årsmöteshandlingar, årsrapporten, protokoll, utlägg och revisionsberättelsen.',
+      'Inlästa underlag, både PDF:er och bilder, öppnas också i visaren i stället för i ett nytt fönster, vilket fungerar bättre i appen på hemskärmen.'
+    ]
+  },
   {
     version: '1.92-test.3', datum: '2026-11-29',
     nyheter: [
@@ -5819,6 +5836,17 @@ var NYHETER = [
     return { b: Math.max(1, Math.round(b * s)), h: Math.max(1, Math.round(h * s)) };
   }
 
+  // PDF-visaren: zoom i steg om 25 procent mellan 50 och 300 procent, och skalan som gör sidan lika bred som ytan.
+  var PDFZOOM = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
+  function pdfZoomSteg(zoom, riktning) {
+    var i = PDFZOOM.indexOf(zoom); if (i < 0) i = 2;
+    return PDFZOOM[Math.max(0, Math.min(PDFZOOM.length - 1, i + (riktning > 0 ? 1 : riktning < 0 ? -1 : 0)))];
+  }
+  function pdfSkala(ytbredd, sidbredd, zoom) {
+    if (!ytbredd || !sidbredd) return 1;
+    return Math.max(0.1, (ytbredd / sidbredd) * (zoom || 1));
+  }
+
   // ---------- Säker skrivning till OneDrive ----------
   // Villkoret för att skriva en fil: med eTag bara om filen inte har ändrats sedan den lästes,
   // utan eTag bara om filen inte finns. Då skrivs en befintlig fil aldrig över utan att den först har lästs.
@@ -7373,6 +7401,8 @@ var NYHETER = [
     kommentarerTill: kommentarerTill,
     skrivVillkor: skrivVillkor,
     logoPdfStorlek: logoPdfStorlek,
+    pdfZoomSteg: pdfZoomSteg,
+    pdfSkala: pdfSkala,
     farSkrivaRegister: farSkrivaRegister,
     dokumentMoms: dokumentMoms,
     dokumentDelning: dokumentDelning,
@@ -7834,16 +7864,21 @@ var NYHETER = [
   }
   function taBortFil(id) { return dbAnrop('readwrite', function (s) { return s.delete(id); }); }
 
+  // Underlag (kvitton, fakturor, kontoutdrag) visas i PDF-visaren i appen.
   function visaFil(id) {
-    var fonster = window.open('', '_blank');
     (revision ? filIPaket(id) : hamtaFil(id)).then(function (rec) {
       if (rec) return rec;
       return hamtaFilFranOneDrive(id);
     }).then(function (rec) {
-      if (!rec) { if (fonster) fonster.close(); visa('Filen finns varken i den här webbläsaren eller i OneDrive.', true); return; }
-      var url = URL.createObjectURL(rec.blob);
-      if (fonster) fonster.location = url; else window.location = url;
-    }).catch(function (err) { if (fonster) fonster.close(); visa('Filen kunde inte hämtas: ' + err.message, true); });
+      if (!rec) { visa('Filen finns varken i den här webbläsaren eller i OneDrive.', true); return; }
+      var namn = rec.namn && rec.namn !== 'lokal' && /\.\w+$/.test(rec.namn) ? rec.namn : (underlagsnamn(id) || 'Underlag');
+      visaPdf(rec.blob, namn);
+    }).catch(function (err) { visa('Filen kunde inte hämtas: ' + err.message, true); });
+  }
+  function underlagsnamn(id) {
+    var u = null;
+    Object.keys(store.ar || {}).some(function (k) { u = (store.ar[k].underlag || []).find(function (x) { return x.id === id; }); return !!u; });
+    return u ? u.filnamn : '';
   }
 
   function blobTillBase64(blob) {
@@ -10797,6 +10832,98 @@ var NYHETER = [
     return jspdfLaddas;
   }
 
+
+  // ---------- PDF-visaren ----------
+  // Visar PDF:er och bilder i appen, med Dela, Ladda ner och Skriv ut. PDF.js laddas först när den behövs.
+  var PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+  var PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  var pdfjsLaddas = null, pv = null;
+  function laddaPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (!pdfjsLaddas) pdfjsLaddas = new Promise(function (ok, fel) {
+      var sk = document.createElement('script'); sk.src = PDFJS_URL;
+      sk.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; ok(window.pdfjsLib); };
+      sk.onerror = function () { pdfjsLaddas = null; fel(new Error('PDF-visaren kunde inte laddas. Kontrollera internetanslutningen.')); };
+      document.head.appendChild(sk);
+    });
+    return pdfjsLaddas;
+  }
+  function visaPdf(blob, namn) {
+    stangPdf();
+    var typ = blob.type || filtyp(namn || '');
+    pv = { blob: blob, namn: namn || 'Dokument.pdf', typ: typ, zoom: 1, doc: null, ritar: 0 };
+    var el = document.createElement('div');
+    el.className = 'pdf-visare'; el.id = 'pdfVisare'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Visar ' + pv.namn);
+    var bild = /^image\//.test(typ);
+    el.innerHTML = '<div class="pv-topp"><button type="button" data-pv="stang" aria-label="Stäng">✕ Stäng</button><span class="pv-titel">' + esc(pv.namn) + '</span>' +
+      (bild ? '' : '<button type="button" class="pv-sek" data-pv="ut" aria-label="Zooma ut">−</button><button type="button" class="pv-sek" data-pv="in" aria-label="Zooma in">+</button>') +
+      (kanDela() ? '<button type="button" class="pv-sek" data-pv="dela">Dela</button>' : '') +
+      '<button type="button" class="pv-sek" data-pv="ladda">Ladda ner</button>' +
+      (arIosHemskarm() ? '' : '<button type="button" class="pv-sek" data-pv="skriv">Skriv ut</button>') + '</div>' +
+      '<div class="pv-yta" id="pvYta"><p class="pv-info">' + (bild ? '' : 'Öppnar…') + '</p></div>';
+    document.body.appendChild(el);
+    document.body.classList.add('pv-oppen');
+    var yta = el.querySelector('#pvYta');
+    if (bild) { pv.url = URL.createObjectURL(blob); yta.innerHTML = '<img class="pv-sida" src="' + pv.url + '" alt="' + esc(pv.namn) + '" style="max-width:100%;height:auto">'; return; }
+    laddaPdfJs().then(function (lib) { return blob.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; }); })
+      .then(function (doc) { if (!pv || pv.blob !== blob) return; pv.doc = doc; ritaPdfSidor(); })
+      .catch(function (err) { if (pv && pv.blob === blob) yta.innerHTML = '<p class="pv-info">PDF:en kunde inte visas: ' + esc(err.message) + '<br>Använd Ladda ner eller Dela i stället.</p>'; });
+  }
+  function ritaPdfSidor() {
+    if (!pv || !pv.doc) return;
+    var yta = document.getElementById('pvYta'); if (!yta) return;
+    var omgang = ++pv.ritar, doc = pv.doc, dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var bredd = Math.min(yta.clientWidth - 16, 900);
+    yta.innerHTML = '<p class="pv-info" style="padding:0 0 8px">' + antal(doc.numPages, 'sida', 'sidor') + (pv.zoom !== 1 ? ' · ' + Math.round(pv.zoom * 100) + ' %' : '') + '</p>';
+    var nasta = function (n) {
+      if (n > doc.numPages || !pv || pv.ritar !== omgang) return;
+      doc.getPage(n).then(function (sida) {
+        var v0 = sida.getViewport({ scale: 1 }), skala = K.pdfSkala(bredd, v0.width, pv.zoom);
+        var v = sida.getViewport({ scale: skala * dpr });
+        var c = document.createElement('canvas'); c.className = 'pv-sida'; c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+        c.style.width = Math.floor(v.width / dpr) + 'px'; c.style.height = Math.floor(v.height / dpr) + 'px';
+        c.setAttribute('aria-label', 'Sida ' + n + ' av ' + doc.numPages);
+        yta.appendChild(c);
+        return sida.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      }).then(function () { nasta(n + 1); });
+    };
+    nasta(1);
+  }
+  function stangPdf() {
+    var el = document.getElementById('pdfVisare');
+    if (el) el.remove();
+    document.body.classList.remove('pv-oppen');
+    if (pv && pv.url) URL.revokeObjectURL(pv.url);
+    if (pv && pv.doc) try { pv.doc.destroy(); } catch (e) { /* tomt */ }
+    pv = null;
+  }
+  function pvDela() {
+    var fil = new File([pv.blob], pv.namn, { type: pv.typ, lastModified: Date.now() });
+    if (!navigator.canShare || !navigator.canShare({ files: [fil] })) { laddaNer(pv.namn, pv.blob, pv.typ); return; }
+    navigator.share({ files: [fil] }).catch(function (err) { if (!err || err.name !== 'AbortError') visa('Filen kunde inte delas (' + ((err && err.message) || 'okänt fel') + ').', true); });
+  }
+  function pvSkrivUt() {
+    var url = URL.createObjectURL(pv.blob);
+    var ram = document.createElement('iframe'); ram.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+    ram.src = url; document.body.appendChild(ram);
+    ram.onload = function () {
+      try { ram.contentWindow.focus(); ram.contentWindow.print(); }
+      catch (e) { window.open(url, '_blank'); }
+      setTimeout(function () { ram.remove(); URL.revokeObjectURL(url); }, 60000);
+    };
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-pv]'); if (!t || !pv) return;
+    var a = t.dataset.pv;
+    if (a === 'stang') stangPdf();
+    else if (a === 'in' || a === 'ut') { var z = K.pdfZoomSteg(pv.zoom, a === 'in' ? 1 : -1); if (z !== pv.zoom) { pv.zoom = z; ritaPdfSidor(); } }
+    else if (a === 'dela') pvDela();
+    else if (a === 'ladda') laddaNer(pv.namn, pv.blob, pv.typ);
+    else if (a === 'skriv') pvSkrivUt();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pv) stangPdf(); });
+  window.addEventListener('resize', function () { if (pv && pv.doc) { clearTimeout(pv.rt); pv.rt = setTimeout(ritaPdfSidor, 200); } });
+
   // PDF:ens standardtypsnitt klarar svenska bokstäver men inte alla specialtecken.
   // Raden i vänsterkanten på alla dokument som appen skapar.
   // Raden består av text före logotypen, logotypen (plätten med bock och ordet plätt) och text efter.
@@ -11616,7 +11743,7 @@ var NYHETER = [
   function arIos() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 
   function pdfKnappar(nyckel, utskriftsAction, id, bildnyckel) {
-    var html = '';
+    var html = '<button class="btn btn-small" data-action="visa-pdf" data-pdf="' + esc(nyckel) + '" disabled>Visa</button>';
     var bild = function (klass) {
       if (!bildnyckel) return '';
       return kanDela() ? '<button class="btn btn-secondary btn-small" data-action="dela-pdf" data-pdf="' + esc(bildnyckel) + '" disabled>Dela som bild</button>'
@@ -11625,11 +11752,11 @@ var NYHETER = [
     if (arIos()) {
       // På iPhone och iPad går allt via delningsmenyn: skicka, Spara i Filer eller Skriv ut.
       html += kanDela()
-        ? '<button class="btn btn-small" data-action="dela-pdf" data-pdf="' + esc(nyckel) + '" disabled>Dela, spara eller skriv ut</button>' + bild()
+        ? '<button class="btn btn-secondary btn-small" data-action="dela-pdf" data-pdf="' + esc(nyckel) + '" disabled>Dela, spara eller skriv ut</button>' + bild()
         : '<span class="fel">Den här webbläsaren kan inte dela filer. Öppna appen i Safari och försök igen.</span>';
     } else {
-      if (kanDela()) html += '<button class="btn btn-small" data-action="dela-pdf" data-pdf="' + esc(nyckel) + '" disabled>Dela / skicka</button>';
-      html += '<button class="btn ' + (kanDela() ? 'btn-secondary ' : '') + 'btn-small" data-action="ladda-ner-pdf" data-pdf="' + esc(nyckel) + '" disabled>Ladda ner PDF</button>' + bild();
+      if (kanDela()) html += '<button class="btn btn-secondary btn-small" data-action="dela-pdf" data-pdf="' + esc(nyckel) + '" disabled>Dela / skicka</button>';
+      html += '<button class="btn btn-secondary btn-small" data-action="ladda-ner-pdf" data-pdf="' + esc(nyckel) + '" disabled>Ladda ner PDF</button>' + bild();
     }
     if (!arIosHemskarm()) html += '<button class="btn btn-secondary btn-small" data-action="' + utskriftsAction + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>Skriv ut</button>';
     return html + '<span data-pdf-status="' + esc(nyckel + (bildnyckel ? ',' + bildnyckel : '')) + '" class="faint">Skapar filer…</span>';
@@ -13930,9 +14057,8 @@ var NYHETER = [
 
   async function arsrapportOppna(id) {
     var r = (styrData().rapporter || []).find(function (x) { return x.id === id; });
-    if (r.fil && r.fil.webUrl) { window.open(r.fil.webUrl, '_blank'); return; }
     var blob = await arsrapportFil(r);
-    if (!window.open(URL.createObjectURL(blob), '_blank')) laddaNer(r.fil.namn, blob, 'application/pdf');
+    visaPdf(blob, r.fil.namn || 'Årsrapport.pdf');
   }
 
   // Den som skriver under hämtar filen och räknar kontrollsumman själv, så att underskriften gäller just den fil som skickades.
@@ -14300,7 +14426,7 @@ var NYHETER = [
 
   function vyUnderskrift(m, skriv) {
     var html = '<div class="card"><h3 style="margin-top:0">Underskrift' + hjalp('underskrift') + '</h3>';
-    var pdf = '<button class="btn btn-secondary btn-small" data-action="styr-pdf">Ladda ner PDF</button><button class="btn btn-secondary btn-small" data-action="styr-pdf-skriv-ut">Skriv ut</button>' +
+    var pdf = '<button class="btn btn-secondary btn-small" data-action="styr-pdf">Visa PDF</button><button class="btn btn-secondary btn-small" data-action="styr-pdf-skriv-ut">Skriv ut</button>' +
       (odAnslutet() && skriv && od.styrRot ? '<button class="btn btn-secondary btn-small" data-action="styr-pdf-spara">Spara i ' + esc(K.motesmapp(m.typ, m.datum)) + '</button>' : '');
     if (m.status === 'utkast') {
       if (!skriv) return html + '<p class="faint">Protokollet är ett utkast.</p><div class="row">' + pdf + '</div></div>';
@@ -14549,7 +14675,7 @@ var NYHETER = [
       html += (OVNING ? '' : '<label style="font-weight:normal;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="revGodkann" style="width:auto"><span>Jag har läst revisionsberättelsen och står bakom den.</span></label>') +
         '<div class="row">' + mina.map(function (u) { return '<button class="btn btn-small" data-action="rev-signera" data-epost="' + esc(u.epost) + '">Skriv under' + (OVNING ? ' som ' + esc(u.namn) : '') + '</button>'; }).join('') + '</div>';
     }
-    html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="rev-pdf">Ladda ner PDF</button>' +
+    html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="rev-pdf">Visa PDF</button>' +
       (revisor && !b.signaturer.length ? '<button class="btn btn-secondary btn-small" data-action="rev-las-upp">Lås upp och ändra</button>' : '') +
       (st.klar && odAnslutet() && styrBeh('styr') === 'write' && od.styrRot ? '<button class="btn btn-secondary btn-small" data-action="rev-am">Spara i ÅM-mappen</button>' : '') + '</div>';
     return html;
@@ -14879,7 +15005,7 @@ var NYHETER = [
             (u.filnamn ? ' ' + underlagChip(u) : '') +
             (!lasbar && u.verifikation == null ? ' <button class="btn btn-secondary btn-small" data-action="utlagg-ta-ur" data-id="' + esc(x.id) + '" data-u="' + esc(u.id) + '">Ta ur</button>' : '') + '</li>';
         }).join('') + '</ul></details>' +
-        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="utlagg-pdf" data-id="' + esc(x.id) + '">Sammanställning (PDF)</button>' +
+        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="utlagg-pdf" data-id="' + esc(x.id) + '">Visa sammanställning (PDF)</button>' +
         (!lasbar && !st.klar && !utlaggUtkast ? '<button class="btn btn-secondary btn-small" data-action="utlagg-andra" data-id="' + esc(x.id) + '">Ändra</button>' : '') +
         (!lasbar && !st.betalt ? '<button class="btn btn-secondary btn-small" data-action="utlagg-bort" data-id="' + esc(x.id) + '">Ta bort</button>' : '') + '</div></div>';
     }).join('');
@@ -16114,7 +16240,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -16781,12 +16907,12 @@ var NYHETER = [
         : hamtaFil(fil.lokalId).then(function (x) { return x && x.blob; });
       hamta.then(function (blob) {
         if (!blob) throw new Error('Filen finns inte i den här webbläsaren.');
-        laddaNer(fil.namn, blob, filtyp(fil.namn));
+        visaPdf(blob, fil.namn);
       }).catch(function (err) { visa(err.message, true); });
     },
     'styr-pdf': function () {
       var m = oppetMoteObj();
-      skapaProtokollPdf(m).then(function (blob) { laddaNer(protokollFilnamn(m), blob, 'application/pdf'); }, function (err) { visa(err.message, true); });
+      skapaProtokollPdf(m).then(function (blob) { visaPdf(blob, protokollFilnamn(m)); }, function (err) { visa(err.message, true); });
     },
     'styr-pdf-skriv-ut': function () {
       var m = oppetMoteObj();
@@ -17645,7 +17771,7 @@ var NYHETER = [
     },
     'rev-pdf': function () {
       var b = K.hittaBerattelse(revData(), store.aktivt); if (!b) return;
-      revisionsPdf(b).then(function (blob) { laddaNer(K.sakertNamn('Revisionsberättelse ' + (b.arNamn || '') + (b.status === 'signerad' ? ' undertecknad' : '') + '.pdf'), blob, 'application/pdf'); }, function (err) { visa(err.message, true); });
+      revisionsPdf(b).then(function (blob) { visaPdf(blob, K.sakertNamn('Revisionsberättelse ' + (b.arNamn || '') + (b.status === 'signerad' ? ' undertecknad' : '') + '.pdf')); }, function (err) { visa(err.message, true); });
     },
     'rev-am': function () {
       var b = K.hittaBerattelse(revData(), store.aktivt), ar = aktivt(); if (!b) return;
@@ -17799,7 +17925,7 @@ var NYHETER = [
     },
     'utlagg-pdf': function (t) {
       var ar = aktivt(), x = (ar.utlagg || []).find(function (a) { return a.id === t.dataset.id; });
-      skapaUtlaggPdf(ar, t.dataset.id).then(function (blob) { laddaNer(K.sakertNamn('Utläggsredovisning ' + x.person + ' ' + (x.datum || idag()) + '.pdf'), blob, 'application/pdf'); }, function (err) { visa(err.message, true); });
+      skapaUtlaggPdf(ar, t.dataset.id).then(function (blob) { visaPdf(blob, K.sakertNamn('Utläggsredovisning ' + x.person + ' ' + (x.datum || idag()) + '.pdf')); }, function (err) { visa(err.message, true); });
     },
     'regel-rensa-allmanna': function () {
       var bort = K.allmannaRegler(store.regler);
@@ -17896,6 +18022,7 @@ var NYHETER = [
     },
     'skriv-ut-arsmote': function () { odNu.visaArsmote = true; odNu.arsmoteVersion = (odNu.arsmoteVersion || 0) + 1; render(); },
     'dela-pdf': function (t) { delaEllerLaddaNer(t.dataset.pdf, true); },
+    'visa-pdf': function (t) { var c = pdfCache[t.dataset.pdf]; if (c && c.status === 'klar') visaPdf(c.blob, t.dataset.pdf.split('|')[1]); },
     'ladda-ner-pdf': function (t) { delaEllerLaddaNer(t.dataset.pdf, false); },
     'stang-arsmote': function () { odNu.visaArsmote = false; render(); },
     'skriv-ut-arsmote-nu': function () {
