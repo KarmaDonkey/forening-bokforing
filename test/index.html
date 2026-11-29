@@ -119,8 +119,10 @@
   h1 { font: 700 26px/1.2 "Roboto Flex", system-ui, sans-serif; letter-spacing: -0.01em; margin: 0; color: var(--ink); }
   h2 { font: 500 21px/1.3 "Roboto Flex", system-ui, sans-serif; margin: 24px 0 10px; color: var(--ink); }
   h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); margin: 18px 0 6px; }
-  #arvaljare { font-size: 12px; color: var(--ink-soft); gap: 6px; flex-wrap: nowrap; }
+  #arvaljare { font-size: 12px; color: var(--ink-soft); gap: 6px; flex-wrap: wrap; }
   #arvaljare select { padding: 2px 6px; font-size: 12.5px; border-radius: 999px; }
+  #arvaljare select { max-width: 8.5em; }
+  #arvaljare select.arkiv { background-color: var(--guld-ljus); border-color: var(--guld); }
   #synkstatus { font-size: 12px; color: var(--ink-faint); min-height: 1em; }
   /* Cirklar för dem som har appen öppen, som i Word. */
   /* Övre högra hörnet, som i Word och Teams, så att sidhuvudet inte blir högre. */
@@ -418,15 +420,22 @@
     /* Kompakt toppfält: Plätts plätt, föreningen och året på en rad. */
     .app { display: block; }
     .sidomeny { position: sticky; top: calc(-1 * var(--topphojd, 0px)); z-index: 40; height: auto; width: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--hairline); padding: calc(10px + env(safe-area-inset-top)) 14px 8px; }
-    header { flex-direction: row; align-items: center; gap: 10px; }
-    header .platt-marke { padding: 0; }
-    .platt-marke > span { display: none; }
-    .platt-marke svg { width: 24px; height: 24px; }
-    .forening { flex: 1 1 auto; border: 0; padding: 0; background: none; gap: 8px; }
-    #logo { height: 30px; }
-    #rubrik { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Plätts märke till vänster, föreningen centrerad, bilden till höger (i .narvaro, som ligger ovanpå den tredje kolumnen). */
+    header { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 4px; }
+    header::after { content: ''; }
+    .sidomeny:has(.narvaro .avatar:nth-child(2)) header { grid-template-columns: 84px minmax(0, 1fr) 84px; }
+    header .platt-marke { padding: 2px 0; flex-direction: column; gap: 2px; align-self: center; justify-self: start; }
+    .platt-marke > span { display: block; font-size: 13px; letter-spacing: -0.02em; }
+    .platt-marke svg { width: 26px; height: 26px; }
+    .forening { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 7px; row-gap: 3px; border: 0; padding: 0; background: none; min-width: 0; }
+    .forening-text { display: contents; }
+    #logo { height: 26px; }
+    #rubrik { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 40px); font-size: 16.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .logo-bricka[hidden] + .forening-text #rubrik { max-width: 100%; }
+    #arvaljare { flex: 1 0 100%; justify-content: center; flex-wrap: wrap; }
+    #arvaljare .ar-etikett { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #arvaljare select { font-size: 14.5px; padding: 1px 10px; }
     .narvaro { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 14px; margin: 0; }
-    .sidomeny:has(.narvaro:not(:empty)) header { padding-right: 96px; }
     .mig-rad { padding: 0; gap: 0; width: auto; }
     .mig-rad:hover { background: none; }
     .mig-namn { display: none; }
@@ -587,6 +596,13 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.92-test.1', datum: '2026-11-29',
+    nyheter: [
+      'Ny rubrik på telefon: Plätts märke med bock och namn till vänster (öppnar Om Plätt), föreningens logotyp och namn centrerat med året under, och din bild till höger.',
+      'Listan med år har rubrikerna Räkenskapsår och Arkivkopior från Excel, så ordet Räkenskapsår behövs inte bredvid på telefon. Arkivår heter till exempel "2025 arkiv" och visas med gul bakgrund när de är valda.'
+    ]
+  },
   {
     version: '1.91', datum: '2026-11-29',
     nyheter: [
@@ -11860,11 +11876,18 @@ var NYHETER = [
     // Senaste året överst, eftersom en förening kan ha många års historik.
     var ids = Object.keys(store.ar).sort().reverse();
     if (!ids.length) { el.innerHTML = ''; return; }
-    el.innerHTML = '<label for="valjAr" style="margin:0">Räkenskapsår</label>' +
-      '<select id="valjAr" style="width:auto">' + ids.map(function (id) {
-        return '<option value="' + esc(id) + '"' + (id === store.aktivt ? ' selected' : '') + '>' + esc(id) +
-          (store.ar[id].grovkopia ? ' (arkivkopia)' : store.ar[id].lastTom === store.ar[id].slut ? ' (låst)' : '') + '</option>';
-      }).join('') + '</select>' + (flerForeningar() ? ' <button class="lank-text byt-forening" data-vy="min">Byt förening</button>' : '');
+    // Åren grupperas: vanliga räkenskapsår och arkivkopior från Excel. Rubrikerna syns i listan, så ordet Räkenskapsår behövs inte bredvid på telefon.
+    var alt = function (id) {
+      return '<option value="' + esc(id) + '"' + (id === store.aktivt ? ' selected' : '') + '>' + esc(id) +
+        (store.ar[id].grovkopia ? ' arkiv' : store.ar[id].lastTom === store.ar[id].slut ? ' (låst)' : '') + '</option>';
+    };
+    var vanliga = ids.filter(function (id) { return !store.ar[id].grovkopia; }), arkiv = ids.filter(function (id) { return store.ar[id].grovkopia; });
+    var aktivArkiv = store.ar[store.aktivt] && store.ar[store.aktivt].grovkopia;
+    el.innerHTML = '<label for="valjAr" class="ar-etikett" style="margin:0">Räkenskapsår</label>' +
+      '<select id="valjAr" style="width:auto" aria-label="Räkenskapsår"' + (aktivArkiv ? ' class="arkiv"' : '') + '>' +
+      (vanliga.length ? '<optgroup label="Räkenskapsår">' + vanliga.map(alt).join('') + '</optgroup>' : '') +
+      (arkiv.length ? '<optgroup label="Arkivkopior från Excel">' + arkiv.map(alt).join('') + '</optgroup>' : '') +
+      '</select>' + (flerForeningar() ? ' <button class="lank-text byt-forening" data-vy="min">Byt förening</button>' : '');
   }
 
   // På startsidan för en ny förening: vilken förening det gäller, och vägen tillbaka till de andra.
