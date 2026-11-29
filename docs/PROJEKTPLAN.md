@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Ny ordning i Styrelsen (testversion 1.90-test.1)
+
+- Från en granskning av gränssnittet: Styrelsen hade tio flikar, varav bara tre och en halv syntes på telefon, och det som hör ihop låg på olika ställen.
+- Sex flikar (`GRUPPER`): Möten (med Alla beslut som vy, `motesLage`, och Nytt möte bakom en knapp), Uppgifter, Årsmötet (steg i `details.am-steg`, ett öppet i taget, `amSteg`), Stadgar (en granskning mot en eller flera källor; äldre enskilda granskningar hopfällda), Förtroendeuppdrag och Kontakter och utskick.
+- Gamla vyer leder rätt (`VYALIAS`): Beslut, Ärenden, Utskick och Stockholms stad. Steget Stockholms stad kan döljas (`forening.staden = false`).
+- Nästa steg (1.90-test.2): Inställningarna samlade, Bokslut med stegen först och Översiktens listor ihopslagna.
+
 ## Version 1.89 (släppt till alla 2026-11-29)
 
 - Samlar testversionerna 1.89-test.1 till test.8: mötespaket, samlad stadgegranskning med minimal och utökad nivå, revisorer jämfört med stadgarna och revisionsberättelse med elektronisk underskrift i revisorernas egen mapp, deklarationshjälp för INK3, moms för momsregistrerade föreningar (komplett) och hopfällda utbetalda utlägg.
