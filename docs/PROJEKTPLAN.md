@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Version 1.89 (släppt till alla 2026-11-29)
+
+- Samlar testversionerna 1.89-test.1 till test.8: mötespaket, samlad stadgegranskning med minimal och utökad nivå, revisorer jämfört med stadgarna och revisionsberättelse med elektronisk underskrift i revisorernas egen mapp, deklarationshjälp för INK3, moms för momsregistrerade föreningar (komplett) och hopfällda utbetalda utlägg.
+- Revisorernas mapp skapas av systemadministratören under Förtroendeuppdrag eller Årsmötet innan revisorerna kan skriva under.
+
 ## Utbetalda utlägg hopfällda (testversion 1.89-test.8)
 
 - Under Utlägg visas pågående utlägg (inte helt utbetalda) direkt. Utbetalda utlägg ligger i en hopfälld rad, Utbetalda utlägg (antal), sorterade efter senaste kvittodatum. Inget ändras i datan.
