@@ -4560,12 +4560,12 @@ var NYHETER = [
   var STYRFORMAT = 'foreningsbokforing-styrelse';
   var UPPDRAGFORMAT = 'foreningsbokforing-uppdrag';
 
-  function tomStyrelse() { return { format: STYRFORMAT, moten: [], uppgifter: [], dokument: [], arenden: [], rapporter: [], stadgar: [], kontakter: [], kommentarer: [], utskick: [], installningar: [] }; }
+  function tomStyrelse() { return { format: STYRFORMAT, moten: [], uppgifter: [], dokument: [], arenden: [], rapporter: [], stadgar: [], kontakter: [], kommentarer: [], utskick: [], installningar: [], paketsvar: [] }; }
   function tomaUppdrag() { return { format: UPPDRAGFORMAT, uppdrag: [] }; }
   function normaliseraStyrelse(d) {
     var t = tomStyrelse();
     d = d && typeof d === 'object' ? d : {};
-    ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar'].forEach(function (k) { if (Array.isArray(d[k])) t[k] = d[k]; });
+    ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar', 'paketsvar'].forEach(function (k) { if (Array.isArray(d[k])) t[k] = d[k]; });
     return t;
   }
   function normaliseraUppdrag(d) { return { format: UPPDRAGFORMAT, uppdrag: d && Array.isArray(d.uppdrag) ? d.uppdrag : [] }; }
@@ -5192,8 +5192,211 @@ var NYHETER = [
     return { start: fore.length - m[2].length - 1, slut: markor, fraga: m[2], forslag: forslag };
   }
 
+  // ---------- Mötespaket: handlingar inför mötet ----------
+  // Dagordningen är mötets paragrafer. Varje punkt kan få underlag (text), bilagor och ett beslutsförslag.
+  // Läsningar och stöd sparas i styr.paketsvar, en post per person, så att flera kan svara samtidigt utan krockar.
+  var BILAGETYPER = ['fil', 'lank', 'arende', 'ekonomi', 'stadgeutkast'];
+  var STODVAL = [['ja', 'Stöder förslaget'], ['nej', 'Stöder inte förslaget'], ['diskutera', 'Vill diskutera']];
+  function medPunktIds(m) {
+    var anv = {};
+    return Object.assign({}, m, { paragrafer: (m.paragrafer || []).map(function (p, i) {
+      var id = p.pid && !anv[p.pid] ? p.pid : 'p' + (i + 1) + Math.random().toString(36).slice(2, 6);
+      anv[id] = true;
+      return p.pid === id ? p : Object.assign({}, p, { pid: id });
+    }) });
+  }
+  function ersattMote(styr, n) { return Object.assign({}, styr, { moten: styr.moten.map(function (x) { return x.id === n.id ? n : x; }) }); }
+  function hittaPunkt(m, pid) {
+    var p = (m.paragrafer || []).find(function (x) { return x.pid === pid; });
+    if (!p) throw BokforingsFel('Punkten finns inte på dagordningen.');
+    return p;
+  }
+  // Ändrar underlag och beslutsförslag för en punkt. Bara så länge protokollet är ett utkast.
+  function andraPunkt(styr, moteId, pid, andring) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är låst och handlingarna kan inte ändras.');
+    hittaPunkt(m, pid);
+    var ok = {};
+    ['underlag', 'forslag'].forEach(function (k) { if (k in andring) ok[k] = utanPersonnummer(String(andring[k] || '')); });
+    return ersattMote(styr, Object.assign({}, m, { paragrafer: m.paragrafer.map(function (p) { return p.pid === pid ? Object.assign({}, p, ok) : p; }) }));
+  }
+  function normBilaga(b) {
+    b = b || {};
+    if (BILAGETYPER.indexOf(b.typ) < 0) throw BokforingsFel('Okänd typ av bilaga.');
+    var s = function (x) { return String(x == null ? '' : x).trim(); };
+    var x = { id: b.id || styrId('bi'), typ: b.typ, namn: s(b.namn) };
+    if (b.typ === 'fil') {
+      if (!x.namn) throw BokforingsFel('Filen saknar namn.');
+      x.odId = s(b.odId); x.driveId = s(b.driveId); x.webUrl = s(b.webUrl);
+    }
+    if (b.typ === 'lank') {
+      x.url = s(b.url);
+      if (!/^https:\/\/\S+$/i.test(x.url)) throw BokforingsFel('Länken ska börja med https://.');
+      if (!x.namn) x.namn = x.url.replace(/^https:\/\//i, '').slice(0, 60);
+    }
+    if (b.typ === 'arende' || b.typ === 'stadgeutkast') { x.ref = s(b.ref); if (!x.ref) throw BokforingsFel('Välj vad som ska bifogas.'); }
+    if (b.typ === 'ekonomi') {
+      var e = b.ekonomi || {};
+      if (!arGiltigtDatum(e.datum)) throw BokforingsFel('Ögonblicksbilden saknar datum.');
+      x.ekonomi = { datum: e.datum, ar: s(e.ar), intakter: e.intakter | 0, kostnader: e.kostnader | 0, resultat: e.resultat | 0, likvida: e.likvida | 0 };
+      if (!x.namn) x.namn = 'Ekonomin ' + e.datum;
+    }
+    return x;
+  }
+  function laggTillBilaga(styr, moteId, pid, b) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är låst och handlingarna kan inte ändras.');
+    hittaPunkt(m, pid);
+    var x = normBilaga(b);
+    return ersattMote(styr, Object.assign({}, m, { paragrafer: m.paragrafer.map(function (p) { return p.pid === pid ? Object.assign({}, p, { bilagor: (p.bilagor || []).concat([x]) }) : p; }) }));
+  }
+  function taBortBilaga(styr, moteId, pid, bid) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är låst och handlingarna kan inte ändras.');
+    return ersattMote(styr, Object.assign({}, m, { paragrafer: m.paragrafer.map(function (p) {
+      return p.pid === pid ? Object.assign({}, p, { bilagor: (p.bilagor || []).filter(function (b) { return b.id !== bid; }) }) : p; }) }));
+  }
+  // Ögonblicksbild av ekonomin till handlingarna: årets intäkter, kostnader och resultat t.o.m. datum, och likvida medel.
+  function ekonomiOgonblick(ar, datum) {
+    var o = oversiktstal(ar, { tom: datum });
+    return { datum: datum, ar: arNamn(ar), intakter: o.intakter, kostnader: o.kostnader, resultat: o.resultat, likvida: o.likvidaSumma };
+  }
+  function harPaket(p) { return !!(String(p.underlag || '').trim() || String(p.forslag || '').trim() || (p.bilagor || []).length); }
+  // Det som jämförs för att se om en punkt har ändrats efter utskicket.
+  function punkttext(p) {
+    return [p.rubrik || '', p.underlag || '', p.forslag || ''].concat((p.bilagor || []).map(function (b) { return b.typ + ':' + (b.namn || '') + ':' + (b.url || b.odId || b.ref || ''); })).join('\n');
+  }
+  // Skickar ut handlingarna: en ny version, med punkterna som de ser ut nu.
+  function skickaUtPaket(styr, moteId, av, tid) {
+    var m = medPunktIds(hittaMote(styr, moteId));
+    if (m.status !== 'utkast') throw BokforingsFel('Mötet är redan låst.');
+    if (!m.paragrafer.some(harPaket)) throw BokforingsFel('Lägg till underlag, bilagor eller beslutsförslag på någon punkt innan handlingarna skickas ut.');
+    var punkter = {};
+    m.paragrafer.forEach(function (p) { punkter[p.pid] = punkttext(p); });
+    var forra = m.paket || {};
+    var n = Object.assign({}, m, { paket: Object.assign({}, forra, { version: (forra.version || 0) + 1, utskickat: tid || '', av: String(av || '').toLowerCase(), punkter: punkter }) });
+    return ersattMote(styr, n);
+  }
+  // Punkter som har ändrats eller tillkommit sedan handlingarna skickades ut.
+  function andradePunkter(m) {
+    var pk = m.paket;
+    if (!pk || !pk.utskickat) return [];
+    return (m.paragrafer || []).filter(function (p) { return !p.pid || pk.punkter[p.pid] !== punkttext(p); }).map(function (p) { return p.pid || ''; });
+  }
+  function svarFor(styr, moteId) { return (styr.paketsvar || []).filter(function (s) { return s.mote === moteId; }); }
+  function sattPaketsvar(styr, x) {
+    var id = x.mote + ':' + (x.pid || '') + ':' + x.epost;
+    var ovr = (styr.paketsvar || []).filter(function (s) { return s.id !== id; });
+    return Object.assign({}, styr, { paketsvar: x.varde === '' ? ovr : ovr.concat([Object.assign({ id: id }, x)]) });
+  }
+  // Markerar handlingarna som lästa i den version som är utskickad nu.
+  function markeraPaketLast(styr, moteId, epost, tid) {
+    var m = hittaMote(styr, moteId);
+    if (!m.paket || !m.paket.utskickat) throw BokforingsFel('Handlingarna är inte utskickade ännu.');
+    epost = String(epost || '').toLowerCase();
+    if (!epost) throw BokforingsFel('Logga in för att markera handlingarna som lästa.');
+    return sattPaketsvar(styr, { mote: moteId, pid: '', epost: epost, typ: 'last', varde: 'last', version: m.paket.version, tid: tid || '' });
+  }
+  // Stöd för ett beslutsförslag: ja, nej eller diskutera. Tom sträng tar bort svaret. Det är inget beslut.
+  function sattStod(styr, moteId, pid, epost, varde, tid) {
+    var m = hittaMote(styr, moteId);
+    var p = hittaPunkt(m, pid);
+    if (!String(p.forslag || '').trim()) throw BokforingsFel('Punkten har inget beslutsförslag.');
+    if (varde !== '' && !STODVAL.some(function (v) { return v[0] === varde; })) throw BokforingsFel('Okänt val.');
+    epost = String(epost || '').toLowerCase();
+    if (!epost) throw BokforingsFel('Logga in för att svara.');
+    return sattPaketsvar(styr, { mote: moteId, pid: pid, epost: epost, typ: 'stod', varde: varde, tid: tid || '' });
+  }
+  function stodFor(styr, moteId, pid) {
+    var ut = { ja: [], nej: [], diskutera: [] };
+    svarFor(styr, moteId).forEach(function (s) { if (s.typ === 'stod' && s.pid === pid && ut[s.varde]) ut[s.varde].push(s.epost); });
+    return ut;
+  }
+  // Vilka i styrelsen som har läst handlingarna. personer: [{ epost, namn }].
+  // Den som läste en tidigare version och där något har ändrats sedan räknas som "läst en äldre version".
+  function paketStatus(styr, moteId, personer) {
+    var m = hittaMote(styr, moteId), pk = m.paket || {};
+    var lasningar = {};
+    svarFor(styr, moteId).forEach(function (s) { if (s.typ === 'last') lasningar[s.epost] = s; });
+    var lasta = [], aldre = [], ej = [];
+    (personer || []).forEach(function (p) {
+      var l = lasningar[String(p.epost || '').toLowerCase()];
+      var rad = { epost: p.epost, namn: p.namn || p.epost, tid: l ? l.tid : '' };
+      if (!l) ej.push(rad); else if (l.version === pk.version) lasta.push(rad); else aldre.push(rad);
+    });
+    return { utskickat: pk.utskickat || '', version: pk.version || 0, lasta: lasta, aldre: aldre, ejLasta: ej, andrade: andradePunkter(m) };
+  }
+  // Kommande möten med utskickade handlingar som personen inte har läst i senaste versionen.
+  function handlingarAttLasa(styr, epost, idag) {
+    epost = String(epost || '').toLowerCase();
+    if (!epost) return [];
+    return (styr.moten || []).filter(function (m) {
+      if (m.status !== 'utkast' || !m.paket || !m.paket.utskickat || (idag && m.datum < idag)) return false;
+      var l = svarFor(styr, m.id).find(function (s) { return s.typ === 'last' && s.epost === epost; });
+      return !l || l.version !== m.paket.version;
+    }).map(function (m) {
+      var l = svarFor(styr, m.id).find(function (s) { return s.typ === 'last' && s.epost === epost; });
+      return { id: m.id, typ: m.typ, datum: m.datum, tid: m.tid || '', plats: m.plats || '', andrat: !!l };
+    }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+  }
+  // "Styrelsen föreslås besluta att köpa mattor" blir beslutet "att köpa mattor".
+  function beslutsText(forslag) {
+    var t = String(forslag || '').trim();
+    var m = t.match(/^(?:styrelsen|årsmötet|mötet)\s+(?:föreslås|föreslår)\s+(?:att\s+)?besluta\s+(att\b[\s\S]*)$/i);
+    return m ? m[1].trim() : t;
+  }
+  // Lägger beslutsförslagen i protokollet som beslut. Ett förslag som redan finns läggs inte till igen.
+  function forslagTillBeslut(styr, moteId) {
+    var m = hittaMote(styr, moteId);
+    if (m.status !== 'utkast') throw BokforingsFel('Protokollet är låst för underskrift och kan inte ändras.');
+    var finns = {};
+    m.beslut.forEach(function (b) { if (b.punkt) finns[b.punkt] = true; });
+    var nya = m.paragrafer.filter(function (p) { return p.pid && String(p.forslag || '').trim() && !finns[p.pid]; })
+      .map(function (p) { return { text: beslutsText(p.forslag), belopp: 0, verifikation: null, punkt: p.pid }; });
+    return { styr: ersattMote(styr, Object.assign({}, m, { beslut: m.beslut.concat(nya) })), antal: nya.length };
+  }
+  // Handlingarna som text, till AI-sammanfattningen och mejlet. arenden: styrelsens ärenden för att visa bilagda ärenden.
+  function paketText(m, styr) {
+    var typ = (MOTESTYPER.find(function (t) { return t[0] === m.typ; }) || ['', 'Möte'])[1];
+    var rader = [typ + ' ' + m.datum + (m.tid ? ' kl ' + m.tid : '') + (m.plats ? ', ' + m.plats : '')];
+    (m.paragrafer || []).forEach(function (p, i) {
+      rader.push('\n' + (i + 1) + '. ' + (p.rubrik || 'Punkt'));
+      if (String(p.underlag || '').trim()) rader.push(p.underlag.trim());
+      (p.bilagor || []).forEach(function (b) {
+        if (b.typ === 'ekonomi') { var e = b.ekonomi; rader.push('Bilaga: ekonomin t.o.m. ' + e.datum + ': intäkter ' + formatBelopp(e.intakter) + ' kr, kostnader ' + formatBelopp(e.kostnader) + ' kr, resultat ' + formatBelopp(e.resultat) + ' kr, likvida medel ' + formatBelopp(e.likvida) + ' kr.'); }
+        else if (b.typ === 'arende') { var a = ((styr && styr.arenden) || []).find(function (x) { return x.id === b.ref; }); rader.push('Bilaga: ärende: ' + (a ? a.text.split('\n')[0] : b.namn)); }
+        else rader.push('Bilaga: ' + b.namn);
+      });
+      if (String(p.forslag || '').trim()) rader.push('Beslutsförslag: ' + p.forslag.trim());
+    });
+    return rader.join('\n');
+  }
+  function paketSammanfattningUppdrag(m, styr) {
+    return { maxTokens: 1200, text: 'Handlingarna:\n"""\n' + utanPersonnummer(paketText(m, styr)) + '\n"""',
+      system: GEMENSAMT + ' Skriv en kort sammanfattning (högst 120 ord) av handlingarna inför styrelsemötet: det viktigaste att läsa på och vilka beslut styrelsen ska ta. ' +
+        'Nämn bara det som står i handlingarna. Skriv löpande text eller en kort punktlista, utan rubrik. Svara i fältet text.' };
+  }
+  // Mejl till en person om att handlingarna är utskickade.
+  function paketMejl(m, person, opt) {
+    opt = opt || {};
+    var typ = (MOTESTYPER.find(function (t) { return t[0] === m.typ; }) || ['', 'Möte'])[1];
+    var fornamn = String(person.namn || '').split(/\s+/)[0];
+    var punkter = (m.paragrafer || []).map(function (p, i) { return (i + 1) + '. ' + (p.rubrik || 'Punkt') + (String(p.forslag || '').trim() ? ' (beslut)' : ''); });
+    var andrat = opt.andrat ? 'Handlingarna har uppdaterats sedan de skickades ut. ' : '';
+    return { till: person.epost, amne: (opt.andrat ? 'Uppdaterade handlingar' : 'Handlingar') + ' till ' + typ.toLowerCase() + ' ' + m.datum + (opt.forening ? ' i ' + opt.forening : ''),
+      text: 'Hej' + (fornamn ? ' ' + fornamn : '') + '!\n\n' + andrat + 'Handlingarna till ' + typ.toLowerCase() + ' ' + m.datum + (m.tid ? ' kl ' + m.tid : '') + (m.plats ? ', ' + m.plats : '') + ' finns i Plätt. ' +
+        'Läs gärna på innan mötet, ställ frågor på punkterna och visa vad du tycker om beslutsförslagen.' +
+        (String((m.paket || {}).sammanfattning || '').trim() ? '\n\nI korthet:\n' + m.paket.sammanfattning.trim() : '') +
+        '\n\nDagordning:\n' + punkter.join('\n') +
+        (opt.lank ? '\n\nÖppna handlingarna i Plätt: ' + djuplank(opt.lank, 'mote', m.id) : '') + (opt.fran ? '\n\nHälsningar\n' + opt.fran : '') };
+  }
+  function sparaPaketSammanfattning(styr, moteId, text) {
+    var m = hittaMote(styr, moteId);
+    return ersattMote(styr, Object.assign({}, m, { paket: Object.assign({}, m.paket || {}, { sammanfattning: utanPersonnummer(String(text || '').trim()) }) }));
+  }
+
   // ---------- Kommentarer, påminnelser och utskick ----------
-  var KOMMENTARTYPER = ['uppgift', 'mote', 'arende'];
+  var KOMMENTARTYPER = ['uppgift', 'mote', 'arende', 'punkt'];
   // En kommentar på en uppgift, ett möte eller ett ärende. @namn i texten gör att personen får veta det.
   function laggTillKommentar(styr, k, personer) {
     if (KOMMENTARTYPER.indexOf(k.typ) < 0) throw BokforingsFel('Okänd typ för kommentar.');
@@ -5216,15 +5419,15 @@ var NYHETER = [
   }
   function djuplank(bas, typ, id) { return String(bas || '').replace(/#.*$/, '') + '#' + typ + '=' + encodeURIComponent(id); }
   function tolkaDjuplank(hash) {
-    var m = String(hash || '').match(/^#?(uppgift|mote|arende)=([^&]+)$/);
+    var m = String(hash || '').match(/^#?(uppgift|mote|arende|punkt)=([^&]+)$/);
     return m ? { typ: m[1], id: decodeURIComponent(m[2]) } : null;
   }
   // Det som en påminnelse till en person ska innehålla. null om inget väntar.
   function paminnelseFor(styr, person, sedan, idag) {
     var v = vantarPaMig(styr, person.epost, { namn: person.namn, idag: idag });
     var k = kommentarerTill(styr, person.epost, sedan), ar = arendenTill(styr, person.epost);
-    if (!v.protokoll.length && !v.arsrapporter.length && !v.uppgifter.length && !k.length && !ar.length) return null;
-    return { person: person, kommentarer: k, arenden: ar, protokoll: v.protokoll, arsrapporter: v.arsrapporter, uppgifter: v.uppgifter, nastaMote: v.nastaMote };
+    if (!v.protokoll.length && !v.arsrapporter.length && !v.uppgifter.length && !k.length && !ar.length && !v.handlingar.length) return null;
+    return { person: person, kommentarer: k, arenden: ar, protokoll: v.protokoll, arsrapporter: v.arsrapporter, uppgifter: v.uppgifter, handlingar: v.handlingar, nastaMote: v.nastaMote };
   }
   function paminnelseMejl(p, opt) {
     opt = opt || {};
@@ -5232,6 +5435,7 @@ var NYHETER = [
     var del = [];
     if (p.kommentarer.length) del.push('Du har blivit nämnd eller fått kommentarer:\n' + p.kommentarer.map(function (k) { return '- ' + (k.avNamn || k.av) + ': ' + k.text + lank(k.typ, k.mal); }).join('\n'));
     if ((p.arenden || []).length) del.push('Ärenden där du är nämnd:\n' + p.arenden.map(function (a) { return '- ' + a.text.split('\n')[0].slice(0, 120) + lank('arende', a.id); }).join('\n'));
+    if ((p.handlingar || []).length) del.push('Handlingar att läsa inför mötet:\n' + p.handlingar.map(function (h) { return '- ' + (MOTESTYPER.find(function (t) { return t[0] === h.typ; }) || ['', 'Möte'])[1] + ' ' + h.datum + (h.andrat ? ' (uppdaterade)' : '') + lank('mote', h.id); }).join('\n'));
     if (p.protokoll.length || p.arsrapporter.length) del.push('Väntar på din underskrift:\n' + p.protokoll.map(function (x) { return '- Protokoll ' + x.datum + lank('mote', x.id); })
       .concat(p.arsrapporter.map(function (x) { return '- ' + x.titel; })).join('\n'));
     if (p.uppgifter.length) del.push('Dina uppgifter:\n' + p.uppgifter.map(function (u) { return '- ' + u.text + (u.datum ? (u.sen ? ' (skulle vara klar ' : ' (senast ') + u.datum + ')' : '') + lank('uppgift', u.id); }).join('\n'));
@@ -5655,7 +5859,7 @@ var NYHETER = [
     var kommande = (styr.moten || []).filter(function (m) { return m.status === 'utkast' && idag && m.datum >= idag; })
       .sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.tid || '') < (b.tid || '') ? -1 : 1; });
     var m0 = kommande[0];
-    return { protokoll: protokoll, arsrapporter: arsrapporter, uppgifter: uppgifter,
+    return { protokoll: protokoll, arsrapporter: arsrapporter, uppgifter: uppgifter, handlingar: handlingarAttLasa(styr, jag, idag),
       nastaMote: m0 ? { id: m0.id, typ: m0.typ, datum: m0.datum, tid: m0.tid || '', plats: m0.plats || '' } : null };
   }
 
@@ -6547,6 +6751,28 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    BILAGETYPER: BILAGETYPER,
+    STODVAL: STODVAL,
+    medPunktIds: medPunktIds,
+    andraPunkt: andraPunkt,
+    laggTillBilaga: laggTillBilaga,
+    taBortBilaga: taBortBilaga,
+    ekonomiOgonblick: ekonomiOgonblick,
+    harPaket: harPaket,
+    punkttext: punkttext,
+    skickaUtPaket: skickaUtPaket,
+    andradePunkter: andradePunkter,
+    markeraPaketLast: markeraPaketLast,
+    sattStod: sattStod,
+    stodFor: stodFor,
+    paketStatus: paketStatus,
+    handlingarAttLasa: handlingarAttLasa,
+    beslutsText: beslutsText,
+    forslagTillBeslut: forslagTillBeslut,
+    paketText: paketText,
+    paketSammanfattningUppdrag: paketSammanfattningUppdrag,
+    paketMejl: paketMejl,
+    sparaPaketSammanfattning: sparaPaketSammanfattning,
     djuplank: djuplank,
     tolkaDjuplank: tolkaDjuplank,
     paminnelseFor: paminnelseFor,
@@ -8610,7 +8836,7 @@ var NYHETER = [
   // Förtroendeuppdragen ligger i en egen fil i mappen, så att den kan delas med valberedningen utan resten.
 
   var STYRFILER = {
-    styr: { fil: STYRFIL, tom: K.tomStyrelse, norm: K.normaliseraStyrelse, nycklar: ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar'] },
+    styr: { fil: STYRFIL, tom: K.tomStyrelse, norm: K.normaliseraStyrelse, nycklar: ['moten', 'uppgifter', 'dokument', 'arenden', 'rapporter', 'stadgar', 'kontakter', 'kommentarer', 'utskick', 'installningar', 'paketsvar'] },
     upp: { fil: UPPDRAGFIL, tom: K.tomaUppdrag, norm: K.normaliseraUppdrag, nycklar: ['uppdrag'] }
   };
 

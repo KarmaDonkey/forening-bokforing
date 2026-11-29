@@ -54,6 +54,6 @@ test('nästa möte är det första planerade från och med idag', () => {
 
 test('tom styrelse och okänd person', () => {
   const tom = K.vantarPaMig({ moten: [], uppgifter: [] }, jag, {});
-  assert.deepEqual(json(tom), { protokoll: [], arsrapporter: [], uppgifter: [], nastaMote: null });
+  assert.deepEqual(json(tom), { protokoll: [], arsrapporter: [], uppgifter: [], handlingar: [], nastaMote: null });
   assert.deepEqual(json(K.vantarPaMig(styr(), '', { idag: '2031-11-28' }).uppgifter), []);
 });
