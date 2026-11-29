@@ -588,6 +588,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.91', datum: '2026-11-29',
+    nyheter: [
+      'Rättelse: medlemsregistret kunde skrivas över med ett tomt register i OneDrive när webbläsarens kopia saknades, till exempel efter rensad lagring eller i appen på hemskärmen. Nu hämtas registret alltid från OneDrive när det saknas här, det skrivs aldrig innan det har lästs, och ett tomt register skrivs aldrig över ett befintligt.',
+      'Bokföringsfilen och rollerna skrivs bara över om de inte har ändrats sedan de lästes. Annars visas krocken, så att du väljer.'
+    ]
+  },
+  {
     version: '1.90', datum: '2026-11-29',
     nyheter: [
       'Ny ordning i Styrelsen: sex flikar i stället för tio. Möten visar listan först och har Alla beslut som vy. Årsmötet är indelat i steg som öppnas ett i taget, med ärenden, revision och Stockholms stad på sina platser.',
@@ -5775,6 +5782,18 @@ var NYHETER = [
     return ersattMote(styr, Object.assign({}, m, { paket: Object.assign({}, m.paket || {}, { sammanfattning: utanPersonnummer(String(text || '').trim()) }) }));
   }
 
+  // ---------- Säker skrivning till OneDrive ----------
+  // Villkoret för att skriva en fil: med eTag bara om filen inte har ändrats sedan den lästes,
+  // utan eTag bara om filen inte finns. Då skrivs en befintlig fil aldrig över utan att den först har lästs.
+  function skrivVillkor(eTag) { return eTag ? { 'If-Match': eTag } : { 'If-None-Match': '*' }; }
+  // Medlemsregistret får skrivas till OneDrive bara när det har lästs in i den här sessionen (eller filen saknas),
+  // och ett tomt register skrivs aldrig över en fil som finns.
+  function farSkrivaRegister(x) {
+    x = x || {};
+    if (x.filFinns === false) return !!x.lokaltHarData;
+    return !!x.lastIn && !!x.lokaltHarData;
+  }
+
   // ---------- Kommentarer, påminnelser och utskick ----------
   var KOMMENTARTYPER = ['uppgift', 'mote', 'arende', 'punkt'];
   // En kommentar på en uppgift, ett möte eller ett ärende. @namn i texten gör att personen får veta det.
@@ -7315,6 +7334,8 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    skrivVillkor: skrivVillkor,
+    farSkrivaRegister: farSkrivaRegister,
     dokumentMoms: dokumentMoms,
     dokumentDelning: dokumentDelning,
     underlagDelning: underlagDelning,
@@ -7615,8 +7636,9 @@ var NYHETER = [
     try { var regRad = localStorage.getItem(REG_LAGRING); if (regRad) lokalt = K.normaliseraRegister(JSON.parse(regRad)); } catch (e) { /* tomt */ }
     if (lokalt && (K.registerHarData(lokalt) || !inbaddat)) {
       store.medlemsregister = lokalt;
-      senastRegJson = JSON.stringify(lokalt);
     } else store.medlemsregister = K.normaliseraRegister(inbaddat);
+    // Det som lästes in räknas inte som en ändring (1.91).
+    senastRegJson = inbaddat ? null : JSON.stringify(store.medlemsregister);
     // Version 1.12 sparade registret i bokföringen: flytta ut det.
     if (inbaddat) { sparaRegister(); sparaLokalt(); }
   }
@@ -9554,13 +9576,15 @@ var NYHETER = [
   async function synkaRegister() {
     if (!regAnslutet() || odNu.regKonflikt || !od.regSmutsig) return;
     await sakerstallRegMapp();
-    var rubriker = { 'Content-Type': 'application/json' };
-    if (od.regETag) rubriker['If-Match'] = od.regETag;
+    // Aldrig innan registret har lästs från OneDrive i den här sessionen, och aldrig ett tomt register över en befintlig fil.
+    if (!K.farSkrivaRegister({ lastIn: odNu.regLastIn, filFinns: odNu.regFilFinns, lokaltHarData: K.registerHarData(store.medlemsregister) })) return;
+    var rubriker = Object.assign({ 'Content-Type': 'application/json' }, K.skrivVillkor(od.regETag));
     var res = await graf(iRegMappen() + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(store.medlemsregister), tillat: [412], ra: true });
     if (res.status === 412) { odNu.regKonflikt = true; return; }
     var post = await res.json();
     od.regETag = post.eTag;
     od.regSmutsig = false;
+    odNu.regLastIn = true; odNu.regFilFinns = true;
     sparaOd();
   }
 
@@ -9572,6 +9596,7 @@ var NYHETER = [
   }
 
   function tillampaRegister(reg, eTag) {
+    odNu.regLastIn = true; odNu.regFilFinns = true;
     store.medlemsregister = reg;
     senastRegJson = JSON.stringify(reg);
     try { localStorage.setItem(REG_LAGRING, senastRegJson); } catch (e) { /* tomt */ }
@@ -9594,10 +9619,13 @@ var NYHETER = [
     if (meta === 403 || (meta === 404 && od.lage !== 'agare')) { odNu.regLas = false; return; }
     odNu.regLas = true;
     if (meta === 404) {
+      odNu.regFilFinns = false;
       if (K.registerHarData(store.medlemsregister) && kanSkriva()) { od.regSmutsig = true; od.regETag = null; sparaOd(); await synkaRegister(); }
       return;
     }
-    if (meta.eTag === od.regETag) { if (od.regSmutsig && kanSkriva()) await synkaRegister(); return; }
+    odNu.regFilFinns = true;
+    // Samma version som senast, och registret finns här: inget att hämta. Är registret här tomt hämtas det alltid (1.91).
+    if (meta.eTag === od.regETag && K.registerHarData(store.medlemsregister)) { odNu.regLastIn = true; if (od.regSmutsig && kanSkriva()) await synkaRegister(); return; }
     var fjarr = await lasRegisterFil();
     if (od.regSmutsig && kanSkriva() && K.registerHarData(store.medlemsregister) && JSON.stringify(fjarr) !== JSON.stringify(store.medlemsregister)) {
       odNu.regKonflikt = true;
@@ -9820,8 +9848,7 @@ var NYHETER = [
     try {
       await synkaFiler();
       if (od.smutsig) {
-        var rubriker = { 'Content-Type': 'application/json' };
-        if (od.eTag) rubriker['If-Match'] = od.eTag;
+        var rubriker = Object.assign({ 'Content-Type': 'application/json' }, K.skrivVillkor(od.eTag));
         var res = await graf(iMappen(DATAFIL) + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(bokforingsdata()), tillat: [412], ra: true });
         if (res.status === 412) { odNu.konflikt = true; sattStatus('Krock med OneDrive', true); return; }
         var post = await res.json();
@@ -13165,7 +13192,7 @@ var NYHETER = [
 
   async function sparaRoller(fil) {
     var rubriker = { 'Content-Type': 'application/json' };
-    if (odNu.rollerETag) rubriker['If-Match'] = odNu.rollerETag;
+    Object.assign(rubriker, K.skrivVillkor(odNu.rollerETag));
     var res = await graf(iMappen(ROLLFIL) + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(fil, null, 1), tillat: [412], ra: true });
     if (res.status === 412) { odNu.rollerETag = null; await hamtaRoller(); throw new Error('Rollerna ändrades samtidigt från en annan enhet. Försök igen.'); }
     var post = await res.json();
@@ -18113,6 +18140,7 @@ var NYHETER = [
         od.regETag = meta === 404 ? null : meta.eTag;
         od.regSmutsig = true;
         odNu.regKonflikt = false;
+        odNu.regLastIn = true; odNu.regFilFinns = meta !== 404;
         sparaOd();
         return synkaRegister();
       }).then(function () { visa('Den här webbläsarens medlemsregister är sparat i OneDrive.'); }).catch(function (err) { visa(err.message, true); });
