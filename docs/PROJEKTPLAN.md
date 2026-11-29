@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Logotypen i PDF:er (testversion 1.92-test.2)
+
+- En genomskinlig PNG blev en bild med SMask i PDF:en, och iPhone och Mac visade då en tunn grå kant i bildens ytterkant. Logotypen ritas nu mot vit bakgrund i en canvas och sätts in som JPEG (`forberedLogoPdf`, `logoPdfUrl`), högst 800 pixlar (`logoPdfStorlek`). En testfaktura gick från 370 kB till 19 kB.
+
 ## Rubriken på telefon (testversion 1.92-test.1)
 
 - Telefon: rutnät med Plätts märke (bock och ordet plätt) till vänster, föreningens logotyp och namn centrerat och året under, bilden till höger. Långa namn kortas med tre punkter.
