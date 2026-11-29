@@ -587,6 +587,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89-test.7', datum: '2026-11-29',
+    nyheter: [
+      'Moms på fakturor: för en momsregistrerad förening anges priset utan moms och momssatsen per rad (25, 12, 6 eller 0 procent). Fakturan visar summa utan moms, moms per sats, att betala och momsregistreringsnumret.',
+      'När fakturan betalas delar förslaget till verifikation upp beloppet på intäktskonton och momskonton.',
+      'AI läser momsen från kvitton och fakturor. Hör inköpet till den momspliktiga verksamheten kryssar kassören i Dra av momsen, så bokförs den ingående momsen på 2641. Annars blir hela beloppet kostnad.'
+    ]
+  },
+  {
     version: '1.89-test.6', datum: '2026-11-29',
     nyheter: [
       'Revisionsberättelsen skrivs i Plätt och skrivs under elektroniskt av revisorerna. Revisorerna får skrivrätt till en egen mapp, Styrelsearbete/Revision, men till inget annat. Systemadministratören skapar mappen med ett klick, och den delas med alla som har rollen revisor.',
@@ -3187,7 +3195,11 @@ var NYHETER = [
       text = [us[0].motpart, us[0].beskrivning].filter(Boolean).join(': ') + (us[0].valuta ? ' (' + valutaText(us[0], bankrad.belopp) + ')' : '');
       kalla = 'underlag';
     } else if (us.length && (summaUnderlag === bankrad.belopp || avrundning)) {
-      us.forEach(function (u) { rader.push({ konto: giltigt(u.foreslagetKonto) || giltigt(regelKonto), belopp: -bankbelopp(u) }); });
+      us.forEach(function (u) {
+        var del = underlagDelning(u), tecken = bankbelopp(u) < 0 ? -1 : 1;
+        if (del) del.forEach(function (d) { rader.push({ konto: giltigt(d.konto) || d.konto, belopp: -tecken * d.belopp }); });
+        else rader.push({ konto: giltigt(u.foreslagetKonto) || giltigt(regelKonto), belopp: -bankbelopp(u) });
+      });
       if (avrundning) rader.push({ konto: AVRUNDNINGSKONTO.nr, belopp: avrundning });
       var person = us[0].utlaggPerson && us.every(function (u) { return u.utlagg === us[0].utlagg; }) ? us[0].utlaggPerson : null;
       text = person ? 'Utlägg ' + person + ': ' + us.map(function (u) { return u.beskrivning || u.motpart; }).filter(function (t, i, l) { return t && l.indexOf(t) === i; }).join(', ')
@@ -3532,8 +3544,38 @@ var NYHETER = [
   // Antal får ha decimaler (t.ex. 1,5 timme); totalen avrundas till hela ören.
   function dokumentRadTotal(rad) { return Math.round(Number(rad.antal) * rad.pris); }
 
-  function dokumentSumma(dok) {
-    return (dok.rader || []).reduce(function (s, r) { return s + dokumentRadTotal(r); }, 0);
+  // Moms på en faktura eller ett kvitto: priset på raderna är utan moms, och momsen räknas per momssats på summan för satsen.
+  // Rader utan moms (moms saknas eller 0) påverkas inte, så dokument från en förening utan moms ser ut som förut.
+  function dokumentMoms(dok) {
+    var netto = 0, perSats = {};
+    (dok.rader || []).forEach(function (r) {
+      var t = dokumentRadTotal(r), sats = Number(r.moms) || 0;
+      netto += t;
+      if (sats) perSats[sats] = (perSats[sats] || 0) + t;
+    });
+    var moms = Object.keys(perSats).sort(function (a, b) { return b - a; }).map(function (sats) { return { sats: Number(sats), underlag: perSats[sats], moms: Math.round(perSats[sats] * Number(sats) / 100) }; });
+    return { netto: netto, moms: moms, momsSumma: moms.reduce(function (s, x) { return s + x.moms; }, 0), total: netto + moms.reduce(function (s, x) { return s + x.moms; }, 0) };
+  }
+  function dokumentSumma(dok) { return dokumentMoms(dok).total; }
+  // Hur fakturans belopp fördelas på konton: netto per intäktskonto och moms per momskonto. Null utan moms.
+  function dokumentDelning(dok) {
+    var m = dokumentMoms(dok);
+    if (!m.momsSumma) return null;
+    var per = {};
+    (dok.rader || []).forEach(function (r) {
+      var sats = Number(r.moms) || 0, konto = r.konto || (sats && MOMSKONTON[sats] ? MOMSKONTON[sats].intakt : '');
+      per[konto] = (per[konto] || 0) + dokumentRadTotal(r);
+    });
+    var ut = Object.keys(per).map(function (k) { return { konto: k, belopp: per[k] }; });
+    m.moms.forEach(function (x) { ut.push({ konto: MOMSKONTON[x.sats].utg, belopp: x.moms }); });
+    return ut;
+  }
+  // Fördelningen av ett underlags belopp på konton: fakturans delning, eller avdragen ingående moms på ett inköp.
+  // Beloppen är positiva och summerar till underlagets belopp. Null betyder ett konto för hela beloppet.
+  function underlagDelning(u) {
+    if (u.delning && u.delning.length) return u.delning;
+    if (u.riktning === 'utgift' && u.momsAvdrag && u.moms > 0 && u.moms < u.belopp && u.foreslagetKonto) return [{ konto: u.foreslagetKonto, belopp: u.belopp - u.moms }, { konto: MOMSKONTON.ing, belopp: u.moms }];
+    return null;
   }
 
   function valideraDokument(dok) {
@@ -3562,13 +3604,13 @@ var NYHETER = [
   // Kontot som förekommer med störst belopp på fakturans rader.
   function huvudkonto(dok) {
     var per = {};
-    (dok.rader || []).forEach(function (r) { if (r.konto) per[r.konto] = (per[r.konto] || 0) + dokumentRadTotal(r); });
+    (dok.rader || []).forEach(function (r) { var k = r.konto || (Number(r.moms) && MOMSKONTON[Number(r.moms)] ? MOMSKONTON[Number(r.moms)].intakt : ''); if (k) per[k] = (per[k] || 0) + dokumentRadTotal(r); });
     return Object.keys(per).sort(function (a, b) { return per[b] - per[a] || (a < b ? -1 : 1); })[0] || '';
   }
 
   // En skickad faktura blir ett underlag som väntar på inbetalning.
   function fakturaTillUnderlag(dok, filnamn) {
-    return {
+    var u = {
       id: 'dok-' + dok.id,
       filnamn: filnamn,
       dokumenttyp: 'utgaende_faktura',
@@ -3584,6 +3626,9 @@ var NYHETER = [
       foreslagetKonto: huvudkonto(dok),
       kontoKalla: 'faktura'
     };
+    var del = dokumentDelning(dok);
+    if (del) u.delning = del;
+    return u;
   }
 
   // Läser in föreningsuppgifter från en fil. Ifyllda uppgifter behålls; poster som redan finns läggs inte till igen.
@@ -6969,6 +7014,8 @@ var NYHETER = [
         .filter(function (x) { return x.belopp; });
     }
     // Godta även "5010 Lokalhyra" och liknande.
+    var momsT = tolkaBankbelopp(t.moms);
+    if (momsT && valuta === 'SEK') underlag.moms = Math.abs(momsT);
     var km = str(t.foreslaget_konto).match(/(?:^|\D)([1-8]\d{3})(?!\d)/);
     if (km) { underlag.foreslagetKonto = km[1]; underlag.kontoKalla = 'claude'; }
     if (valuta !== 'SEK') {
@@ -7217,6 +7264,9 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    dokumentMoms: dokumentMoms,
+    dokumentDelning: dokumentDelning,
+    underlagDelning: underlagDelning,
     revisionsberattelseMall: revisionsberattelseMall,
     revisionsberattelseText: revisionsberattelseText,
     revisionsBehorighet: revisionsBehorighet,
@@ -10446,7 +10496,7 @@ var NYHETER = [
       typ: typ, mottagareId: '', mottagare: { namn: '', foretag: '', adress: '', epost: '', telefon: '' },
       adressId: store.adresser[0] ? store.adresser[0].id : '', kontaktId: store.kontakter[0] ? store.kontakter[0].id : '',
       datum: d, forfallodatum: K.laggTillDagar(d, 30), betaldDatum: typ === 'kvitto' ? d : '', betalsatt: typ === 'kvitto' ? 'Swish' : '',
-      rader: [{ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '' }], verifikation: null
+      rader: [{ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '', moms: momsPa() ? '25' : '' }], verifikation: null
     };
   }
 
@@ -10455,7 +10505,9 @@ var NYHETER = [
     var radlista = dokUtkast.rader.filter(function (r) { return r.beskrivning || r.pris; }).map(function (r, i) {
       var pris = 0;
       try { pris = K.parseBelopp(r.pris || '0'); } catch (e) { fel.push('Rad ' + (i + 1) + ': ' + e.message); }
-      return { antal: Number(String(r.antal).replace(',', '.')), beskrivning: r.beskrivning.trim(), pris: pris, konto: (r.konto || '').trim() };
+      var x = { antal: Number(String(r.antal).replace(',', '.')), beskrivning: r.beskrivning.trim(), pris: pris, konto: (r.konto || '').trim() };
+      if (momsPa() && Number(r.moms)) x.moms = Number(r.moms);
+      return x;
     });
     var dok = {
       typ: dokUtkast.typ, datum: dokUtkast.datum,
@@ -10476,6 +10528,11 @@ var NYHETER = [
     return { text: 'Väntar på betalning', klass: '' };
   }
 
+  function momsRadText(d) {
+    var f = d.forening || {}, dm = K.dokumentMoms(d);
+    if (f.momsnummer) return 'Momsregistreringsnummer ' + f.momsnummer + '.' + (dm.momsSumma ? '' : ' Fakturan innehåller ingen momspliktig försäljning.');
+    return dm.momsSumma ? 'Moms enligt ovan.' : 'Föreningen är inte momsregistrerad.';
+  }
   // Fakturans eller kvittots innehåll, i samma upplägg som föreningens Excelmall.
   function dokumentInnehall(d) {
     var f = d.forening || {};
@@ -10497,9 +10554,11 @@ var NYHETER = [
       d.rader.map(function (r) {
         return '<tr><td class="num">' + esc(String(r.antal).replace('.', ',')) + '</td><td>' + esc(r.beskrivning) + '</td><td class="num">' + kr(r.pris) + ' kr</td><td class="num">' + kr(K.dokumentRadTotal(r)) + ' kr</td></tr>';
       }).join('') + '</tbody></table>';
-    var summa = K.dokumentSumma(d);
-    html += '<table class="dok-summa"><tr class="total"><td>' + (arF ? 'Att betala' : 'Totalt betalt') + '</td><td class="num">' + kr(summa) + ' kr</td></tr></table>' +
-      '<div class="dok-moms">Föreningen är inte momsregistrerad.</div>';
+    var summa = K.dokumentSumma(d), dm = K.dokumentMoms(d);
+    html += '<table class="dok-summa">' + (dm.momsSumma ? '<tr><td>Summa exkl. moms</td><td class="num">' + kr(dm.netto) + ' kr</td></tr>' +
+        dm.moms.map(function (x) { return '<tr><td>Moms ' + x.sats + ' % (på ' + kr(x.underlag) + ' kr)</td><td class="num">' + kr(x.moms) + ' kr</td></tr>'; }).join('') : '') +
+      '<tr class="total"><td>' + (arF ? 'Att betala' : 'Totalt betalt') + '</td><td class="num">' + kr(summa) + ' kr</td></tr></table>' +
+      '<div class="dok-moms">' + esc(momsRadText(d)) + '</div>';
     if (arF) {
       var falt = [['Att betala', kr(summa) + ' kr'], ['Förfallodatum', d.forfallodatum]];
       if (f.bankgiro) falt.push(['Bankgiro', f.bankgiro]);
@@ -10728,14 +10787,21 @@ var NYHETER = [
       doc.setDrawColor.apply(doc, LINJE); doc.setLineWidth(0.2); doc.line(V, y - 3, H, y - 3);
     });
     // Summa
-    var summa = K.dokumentSumma(d);
+    var summa = K.dokumentSumma(d), dmp = K.dokumentMoms(d);
     y += 3;
+    if (dmp.momsSumma) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+      [['Summa exkl. moms', dmp.netto]].concat(dmp.moms.map(function (x) { return ['Moms ' + x.sats + ' % (på ' + krPdf(x.underlag) + ')', x.moms]; })).forEach(function (x) {
+        doc.text(pt(x[0]), 110, y); doc.text(krPdf(x[1]), H, y, { align: 'right' }); y += 5;
+      });
+      y += 2;
+    }
     doc.setDrawColor(26, 26, 26); doc.setLineWidth(0.4); doc.line(110, y - 4, H, y - 4);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
     doc.text(arF ? 'Att betala' : 'Totalt betalt', 110, y + 1);
     doc.text(krPdf(summa), H, y + 1, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GRA);
-    doc.text('Föreningen är inte momsregistrerad.', H, y + 6, { align: 'right' });
+    doc.text(pt(momsRadText(d)), H, y + 6, { align: 'right' });
     doc.setTextColor(26, 26, 26);
     y += 14;
     if (arF) {
@@ -11484,6 +11550,7 @@ var NYHETER = [
     d.id = nyttId();
     d.nummer = K.nastaDokumentnummer(store.dokument, d.typ, d.datum);
     d.forening = { namn: store.forening.namn, orgnr: store.forening.orgnr, bankgiro: store.forening.bankgiro, swish: store.forening.swish, webb: store.forening.webb, epost: store.forening.epost };
+    if (momsPa()) d.forening.momsnummer = momsInst().nummer || '';
     d.avsandare = adress ? adress.text : '';
     d.referens = kontakt ? { namn: kontakt.namn, epost: kontakt.epost, mobil: kontakt.mobil } : null;
     d.logo = logoUrl;
@@ -11842,7 +11909,9 @@ var NYHETER = [
           '<td class="num" data-etikett="Belopp"><div><input class="num" style="width:110px"' + (K.valutaUtanSek(u) ? ' placeholder="Ange SEK"' : '') + ' data-underlag="belopp" data-id="' + esc(u.id) + '" value="' + (u.belopp ? kr(u.belopp) : '') + '" aria-label="Belopp i kronor">' +
           '<div class="faint">' + (u.riktning === 'intakt' ? 'intäkt' : 'utgift') + '</div></div></td>' +
           '<td data-etikett="Konto"><div><input list="kontolista" style="width:120px" data-underlag="foreslagetKonto" data-id="' + esc(u.id) + '" value="' + esc(u.foreslagetKonto || '') + '" aria-label="Konto">' +
-          '<div class="faint">' + esc(u.foreslagetKonto ? K.kontonamn(ar, u.foreslagetKonto) : 'inget förslag') + (kontoKallaText(u) ? '<br>' + esc(kontoKallaText(u)) : '') + '</div></div></td>' +
+          '<div class="faint">' + esc(u.foreslagetKonto ? K.kontonamn(ar, u.foreslagetKonto) : 'inget förslag') + (kontoKallaText(u) ? '<br>' + esc(kontoKallaText(u)) : '') + '</div>' +
+          (momsPa() && u.riktning === 'utgift' && u.moms > 0 ? '<label style="font-weight:normal;display:flex;gap:6px;align-items:center;margin:4px 0 0" title="Bara för kostnader i den momspliktiga verksamheten"><input type="checkbox" data-underlagmoms="' + esc(u.id) + '" style="width:auto"' + (u.momsAvdrag ? ' checked' : '') + '> Dra av momsen ' + esc(kr(u.moms)) + '</label>' : '') +
+          (u.delning ? '<div class="faint">Delas på ' + esc(u.delning.map(function (d) { return d.konto; }).join(', ')) + '</div>' : '') + '</div></td>' +
           '<td style="white-space:nowrap"><button class="btn btn-secondary btn-small" data-action="bokfor-underlag" data-id="' + esc(u.id) + '">Bokför utan bank…</button> ' +
           '<button class="btn btn-secondary btn-small" data-action="ta-bort-underlag" data-id="' + esc(u.id) + '" aria-label="Ta bort underlag">×</button></td></tr>';
       });
@@ -12457,15 +12526,18 @@ var NYHETER = [
         return '<div><label>' + f[1] + '</label><input data-dokm="' + f[0] + '" value="' + esc(u.mottagare[f[0]]) + '"></div>';
       }).join('') +
       '<div><label>Adress (en rad per rad)</label><textarea data-dokm="adress">' + esc(u.mottagare.adress) + '</textarea></div></div>';
-    html += '<h3>Rader</h3><div class="scroll"><table class="rader-tabell dokrader"><thead><tr><th>Artikel</th><th class="num">Antal</th><th>Beskrivning</th><th class="num">á pris</th>' +
-      (arF ? '<th>Konto</th>' : '') + '<th class="num">Total</th><th></th></tr></thead><tbody>';
+    var medMoms = momsPa();
+    html += '<h3>Rader</h3>' + (medMoms ? '<p class="faint" style="margin-top:0">Föreningen är momsregistrerad: priset anges utan moms, och momsen läggs till per rad. Välj 0 % för det som inte är momspliktigt, till exempel medlemsavgifter.</p>' : '') +
+      '<div class="scroll"><table class="rader-tabell dokrader"><thead><tr><th>Artikel</th><th class="num">Antal</th><th>Beskrivning</th><th class="num">á pris' + (medMoms ? ' exkl. moms' : '') + '</th>' +
+      (medMoms ? '<th>Moms</th>' : '') + (arF ? '<th>Konto</th>' : '') + '<th class="num">Total</th><th></th></tr></thead><tbody>';
     u.rader.forEach(function (r, i) {
       html += '<tr><td class="hel" data-etikett="Artikel"><select data-dokrad="' + i + '" data-f="artikelId" style="min-width:120px"><option value="">Välj…</option>' +
         opt(store.artiklar, r.artikelId, function (x) { return x.beskrivning + (x.pris ? ' (' + kr(x.pris) + ')' : ''); }) + '</select></td>' +
         '<td data-etikett="Antal"><input class="num" style="width:70px" inputmode="decimal" data-dokrad="' + i + '" data-f="antal" value="' + esc(r.antal) + '"></td>' +
         '<td class="hel" data-etikett="Beskrivning"><input style="min-width:220px" data-dokrad="' + i + '" data-f="beskrivning" value="' + esc(r.beskrivning) + '"></td>' +
         '<td data-etikett="á pris"><input class="num" style="width:110px" inputmode="decimal" data-dokrad="' + i + '" data-f="pris" value="' + esc(r.pris) + '"></td>' +
-        (arF ? '<td data-etikett="Konto"><input list="kontolista" style="width:120px" data-dokrad="' + i + '" data-f="konto" value="' + esc(r.konto) + '"></td>' : '') +
+        (medMoms ? '<td data-etikett="Moms"><select data-dokrad="' + i + '" data-f="moms" style="width:auto">' + [25, 12, 6, 0].map(function (x) { return '<option value="' + x + '"' + (String(r.moms == null ? 25 : r.moms) === String(x) ? ' selected' : '') + '>' + x + ' %</option>'; }).join('') + '</select></td>' : '') +
+        (arF ? '<td data-etikett="Konto"><input list="kontolista" style="width:120px" data-dokrad="' + i + '" data-f="konto" value="' + esc(r.konto) + '" placeholder="' + (medMoms ? 'efter moms' : '') + '"></td>' : '') +
         '<td class="num" data-etikett="Total" id="dokTotal-' + i + '"></td><td>' + (u.rader.length > 1 ? '<button class="btn btn-secondary btn-small" data-action="dok-ta-bort-rad" data-rad="' + i + '" aria-label="Ta bort rad">×</button>' : '') + '</td></tr>';
     });
     html += '</tbody></table></div>';
@@ -12487,8 +12559,8 @@ var NYHETER = [
       try { el.textContent = r.pris ? kr(K.dokumentRadTotal({ antal: Number(String(r.antal).replace(',', '.')) || 0, pris: K.parseBelopp(r.pris) })) : ''; }
       catch (e) { el.textContent = ''; }
     });
-    var summa = res.dok.rader.reduce(function (s, r) { return s + (isFinite(r.antal) ? K.dokumentRadTotal(r) : 0); }, 0);
-    document.getElementById('dokSumma').innerHTML = '<strong>' + (dokUtkast.typ === 'faktura' ? 'Att betala: ' : 'Totalt: ') + kr(summa) + ' kr</strong> <span class="faint">(moms 0,00 kr)</span>';
+    var mm = K.dokumentMoms({ rader: res.dok.rader.filter(function (r) { return isFinite(r.antal); }) });
+    document.getElementById('dokSumma').innerHTML = '<strong>' + (dokUtkast.typ === 'faktura' ? 'Att betala: ' : 'Totalt: ') + kr(mm.total) + ' kr</strong> <span class="faint">(moms ' + kr(mm.momsSumma) + ' kr)</span>';
     var rort = dokUtkast.mottagare.namn || dokUtkast.rader.some(function (r) { return r.beskrivning || r.pris; });
     document.getElementById('dokFel').innerHTML = rort ? res.fel.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') : '';
     document.getElementById('dokSpara').disabled = res.fel.length > 0;
@@ -16133,6 +16205,10 @@ var NYHETER = [
       inkorgVal[t.dataset.id] = Object.assign({}, inkorgVal[t.dataset.id], { underlagIds: valdaUnderlag.concat([t.value]), ungefar: true });
       render();
     }
+    if (t.dataset.underlagmoms) {
+      if (lasLage()) return;
+      setAktivt(K.andraUnderlag(aktivt(), t.dataset.underlagmoms, { momsAvdrag: !!t.checked })); spara(); render(); return;
+    }
     if (t.dataset.underlag) {
       try {
         var andring = {};
@@ -17621,7 +17697,8 @@ var NYHETER = [
       var datum = u.datum && u.datum >= ar.start && u.datum <= ar.slut ? u.datum : standardDatum(ar);
       utkast = {
         datum: datum, text: [u.motpart, u.beskrivning].filter(Boolean).join(': '), underlag: '', underlagKommentar: '',
-        rader: [radTillUtkast({ konto: u.foreslagetKonto || '', belopp: b }), radTillUtkast({ konto: huvudbankkonto(), belopp: -b })],
+        rader: (K.underlagDelning(u) ? K.underlagDelning(u).map(function (d) { return radTillUtkast({ konto: d.konto, belopp: b < 0 ? -d.belopp : d.belopp }); }) : [radTillUtkast({ konto: u.foreslagetKonto || '', belopp: b })])
+          .concat([radTillUtkast({ konto: huvudbankkonto(), belopp: -b })]),
         koppling: { underlagIds: [u.id] }
       };
       vy = 'ny';
@@ -17725,7 +17802,7 @@ var NYHETER = [
     'ny-faktura': function () { dokUtkast = nyttDokUtkast('faktura'); dokVisas = null; meddelande = null; render(); },
     'nytt-kvitto': function () { dokUtkast = nyttDokUtkast('kvitto'); dokVisas = null; meddelande = null; render(); },
     'avbryt-dok': function () { dokUtkast = null; render(); },
-    'dok-ny-rad': function () { dokUtkast.rader.push({ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '' }); render(); },
+    'dok-ny-rad': function () { dokUtkast.rader.push({ artikelId: '', antal: '1', beskrivning: '', pris: '', konto: '', moms: momsPa() ? '25' : '' }); render(); },
     'dok-ta-bort-rad': function (t) { dokUtkast.rader.splice(Number(t.dataset.rad), 1); render(); },
     'spara-dok': function () {
       sparaDokument().then(function (d) {

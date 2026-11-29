@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Moms på fakturor och från kvitton (testversion 1.89-test.7)
+
+- Fakturans rader får momssats (`moms`); priset är utan moms. `dokumentMoms` räknar moms per sats på summan för satsen, och `dokumentSumma` är summan med moms. Rader utan moms ger samma dokument som förut. Fakturan visar moms per sats och momsregistreringsnumret (`forening.momsnummer` i dokumentet).
+- En faktura med moms blir ett underlag med `delning` (`dokumentDelning`): netto per intäktskonto (3001–3003 efter sats om raden saknar konto) och moms per momskonto. Förslaget för bankraden och Bokför utan bank använder delningen (`underlagDelning`).
+- Momsbeloppet från AI-tolkningen sparas på underlaget (`moms`, bara i SEK). Ingående moms dras av bara när kassören kryssar i Dra av momsen (`momsAvdrag`).
+- Därmed är momsen komplett: inställning, konton, momshjälp, fakturor, kvitton, momsrapport, avräkning och frister.
+
 ## Revisionsberättelse med elektronisk underskrift (testversion 1.89-test.6)
 
 - Revisorerna får skrivrätt till mappen Styrelsearbete/Revision (`revisionsBehorighet`), som skapas av systemadministratören och sparas i rollfilen som `revMapp`. Mappen delas när någon får rollen revisor.
@@ -280,7 +287,7 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Tillval i `forening.moms` (`registrerad`, `fran`, `period`, `nummer`). Momskonton enligt BAS (`MOMSKONTOPLAN`: 2611, 2621, 2631, 2641, 2650, 3001–3003) läggs till med `sakraMomskonton`.
 - Momshjälp i Ny verifikation (`momsDelning`, `momsRader`): ingående moms dras bara av när kostnaden hör till den momspliktiga verksamheten.
 - Momsrapport per period (`momsperioder`, `momsrapport`): fält 05 (konto 3000–3099), 10–12 (2610–2639), 48 (2640–2649) och 49, i hela kronor (`helaKronor`). Momsavräkningar mot 2650 räknas inte (`momsavrakning`, `momsavraknadFor`). Sista dag (`momsfrist`, kontrollerat mot Skatteverket 2026-11-29): kvartal och månad den 12:e i andra månaden efter (17:e i augusti, och i januari för månad); helår efter räkenskapsårets slut enligt Skatteverkets tabell för juridiska personer utan EU-handel. Helg flyttas till måndag. Deklarerad per period i `ar.moms.lamnade`, och rad under Att göra.
-- Inte byggt än: moms på fakturor från Plätt, och AI-förslag som delar upp momsen från kvitton.
+- Moms på fakturor och AI-förslag med moms: klart i 1.89-test.7 (se nedan).
 
 ## Deklarationshjälp (testversion 1.89-test.4)
 
@@ -340,7 +347,7 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 
 - Moms och deklaration för föreningar, i tre steg (reglerna kontrolleras mot Skatteverket innan de byggs):
   1. Momskoll: klar i testversion 1.88-test.5 (`momskoll`, `MOMSGRANS`). Letar efter intäkter på konton 3000–3999 (utom bidrag 3980–3989) med nyckelord för sponsring, reklam, försäljning och uthyrning (försäljningskontona 3000–3099 alltid), jämför med omsättningsgränsen 120 000 kr och visar det i Att göra och under Bokslut.
-  2. Moms i bokföringen: klar i testversion 1.89-test.5 (momskonton, momshjälp, momsrapport, avräkning, frister). Kvar: moms på fakturor och AI-förslag med moms.
+  2. Moms i bokföringen: klar i testversionerna 1.89-test.5 och test.7 (momskonton, momshjälp, fakturor, kvitton, momsrapport, avräkning, frister).
   3. Deklarationshjälp: klar i testversion 1.89-test.4. Senare: arvoden med arbetsgivardeklaration och kontrolluppgifter.
 
 ## Integritet
