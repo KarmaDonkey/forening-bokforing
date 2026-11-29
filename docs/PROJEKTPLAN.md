@@ -269,6 +269,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Deklarationshjälp (testversion 1.89-test.4)
+
+- Reglerna kontrollerade mot Skatteverket 2026-11-29: ideell medlemsverksamhet är alltid skattefri; för allmännyttiga föreningar är kapitalinkomster skattefria och rörelseinkomster skattefria om minst 75 procent har naturligt samband eller är hävdvunna; en allmännyttig förening med bara skattefri verksamhet lämnar första sidan och bilagan Särskild uppgift (INK3SUF, fält 4.1–4.12); sista dag efter räkenskapsårets sista månad.
+- Intäkterna sorteras per rad efter konto och text (`DEKLKATEGORIER`, `deklarationsunderlag`) och kassören kan ändra typ per kategori (`ar.deklaration.typer`). Det som ska bedömas räknas försiktigt bort ur 75 procent. Svar om allmännytta i `ar.deklaration.allmannyttig`, med förslag från stadgegranskningen (`allmannyttaForslag`). Frist (`deklarationsfrist`, helg flyttas till måndag) och rad under Att göra tills `lamnad`.
+- Plätt räknar inte fram skatten när något är skattepliktigt; kortet hänvisar till revisorn eller Skatteverket.
+
 ## Revisorer (testversion 1.89-test.3)
 
 - Antalet revisorer och suppleanter läses ur stadgarna (`revisorKravIStadgar`) och jämförs med förtroendeuppdragen som gäller i dag (`revisorKontroll`), med varning för jäv när samma namn är revisor och vald till styrelsen. Kortet Revisorer under Förtroendeuppdrag och Årsmötet, och en rad under Att göra.
@@ -323,7 +329,7 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Moms och deklaration för föreningar, i tre steg (reglerna kontrolleras mot Skatteverket innan de byggs):
   1. Momskoll: klar i testversion 1.88-test.5 (`momskoll`, `MOMSGRANS`). Letar efter intäkter på konton 3000–3999 (utom bidrag 3980–3989) med nyckelord för sponsring, reklam, försäljning och uthyrning (försäljningskontona 3000–3099 alltid), jämför med omsättningsgränsen 120 000 kr och visar det i Att göra och under Bokslut.
   2. Moms i bokföringen som tillval för momsregistrerade föreningar: momskonton, moms per verifikation med AI-förslag, momsrapport per period med beloppen till momsdeklarationen.
-  3. Deklarationshjälp: underlag för INK3 (om föreningen behöver deklarera, skattepliktiga inkomster, belopp); senare arvoden med arbetsgivardeklaration och kontrolluppgifter.
+  3. Deklarationshjälp: klar i testversion 1.89-test.4. Senare: arvoden med arbetsgivardeklaration och kontrolluppgifter.
 
 ## Integritet
 
