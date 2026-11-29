@@ -269,6 +269,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Revisionsberättelse med elektronisk underskrift (testversion 1.89-test.6)
+
+- Revisorerna får skrivrätt till mappen Styrelsearbete/Revision (`revisionsBehorighet`), som skapas av systemadministratören och sparas i rollfilen som `revMapp`. Mappen delas när någon får rollen revisor.
+- Filen Revisionsberättelser.json (`tomRevision`, `normaliseraRevision`) har en berättelse per räkenskapsår: utkast (`sparaBerattelseUtkast`), låst med kontrollsumma och valda revisorer (`lasBerattelse`, `lasUppBerattelse` innan någon skrivit under), underskrifter (`signeraBerattelse`, `berattelseStatus`, `berattelserAttSkrivaUnder`). Ändringar görs med If-Match och görs om vid krock.
+- Mallen finns både som text att skriva under i appen (`revisionsberattelseText`) och som Word för papper (`revisionsberattelseXml`), från samma innehåll (`revisionsberattelseMall`). Den undertecknade PDF:en kan sparas i ÅM-mappen av styrelsen.
+
 ## Moms i bokföringen (testversion 1.89-test.5)
 
 - Tillval i `forening.moms` (`registrerad`, `fran`, `period`, `nummer`). Momskonton enligt BAS (`MOMSKONTOPLAN`: 2611, 2621, 2631, 2641, 2650, 3001–3003) läggs till med `sakraMomskonton`.
@@ -287,7 +293,6 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Antalet revisorer och suppleanter läses ur stadgarna (`revisorKravIStadgar`) och jämförs med förtroendeuppdragen som gäller i dag (`revisorKontroll`), med varning för jäv när samma namn är revisor och vald till styrelsen. Kortet Revisorer under Förtroendeuppdrag och Årsmötet, och en rad under Att göra.
 - Mall för revisionsberättelsen som Word (`revisionsberattelseXml`), med underskriftsrader för de valda revisorerna. Kan laddas ner även i läsläge.
 - Kontrollerat mot källorna 2026-11-29: Stockholms stad kräver revisionsberättelse undertecknad av "den eller de revisorer som valts på årsmötet". RF:s stadgar (3 kap. 1 §) kräver inte medlemskap för revisor; arbetstagare hos föreningen får inte vara revisor.
-- Elektronisk underskrift av revisionsberättelsen väntar: revisorerna har bara läsbehörighet i OneDrive och kan inte spara en underskrift.
 
 ## Samlad stadgegranskning (testversion 1.89-test.2)
 

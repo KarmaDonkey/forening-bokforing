@@ -40,4 +40,42 @@ test('mall för revisionsberättelsen', () => {
   assert.match(x, /Rut Granskare, revisor/);
   assert.match(x, /Sten Sten, revisor/);
   assert.match(K.revisionsberattelseXml({ revisorer: ['Rut Granskare'] }), /Jag har granskat/);
+  assert.match(K.revisionsberattelseText({ forening: 'Testföreningen', revisorer: ['A', 'B'] }), /^Till årsmötet i Testföreningen\n\nVi har granskat/);
+});
+
+const S1 = 'a'.repeat(64), S2 = 'b'.repeat(64);
+test('revisionsberättelsen skrivs under elektroniskt av alla revisorer', () => {
+  assert.equal(K.revisionsBehorighet(['revisor']), 'write');
+  assert.equal(K.revisionsBehorighet(['kassor']), null);
+  let rev = K.tomRevision();
+  assert.throws(() => K.sparaBerattelseUtkast(rev, { arId: '2026', text: ' ' }), /Skriv/);
+  rev = K.sparaBerattelseUtkast(rev, { arId: '2026', arNamn: '2026', text: 'Vi tillstyrker. 19800101-1234', av: 'Rut@exempel.se', tid: 't1' });
+  assert.equal(K.hittaBerattelse(rev, '2026').text, 'Vi tillstyrker. …', 'personnummer tas bort');
+  rev = K.sparaBerattelseUtkast(rev, { arId: '2026', text: 'Vi tillstyrker ansvarsfrihet.', tid: 't2' });
+  assert.equal(rev.berattelser.length, 1);
+  rev = K.lasBerattelse(rev, '2026', [{ epost: 'Rut@exempel.se', namn: 'Rut' }, { epost: 'sten@exempel.se', namn: 'Sten' }], S1, 't3');
+  assert.throws(() => K.sparaBerattelseUtkast(rev, { arId: '2026', text: 'Ändrad' }), /låst/);
+  assert.equal(K.berattelserAttSkrivaUnder(rev, 'rut@exempel.se').length, 1);
+  assert.throws(() => K.signeraBerattelse(rev, '2026', 'rut@exempel.se', 'Rut', S2), /ändrats/);
+  assert.throws(() => K.signeraBerattelse(rev, '2026', 'kassor@exempel.se', 'K', S1), /står inte/);
+  rev = K.signeraBerattelse(rev, '2026', 'rut@exempel.se', 'Rut', S1, 't4');
+  assert.throws(() => K.lasUppBerattelse(rev, '2026'), /redan skrivit under/);
+  assert.throws(() => K.signeraBerattelse(rev, '2026', 'rut@exempel.se', 'Rut', S1), /redan skrivit/);
+  let st = K.berattelseStatus(K.hittaBerattelse(rev, '2026'));
+  assert.deepEqual(json({ klar: st.klar, signerade: st.signerade, antal: st.antal, vantar: st.vantar.map((u) => u.epost) }), { klar: false, signerade: 1, antal: 2, vantar: ['sten@exempel.se'] });
+  rev = K.signeraBerattelse(rev, '2026', 'sten@exempel.se', 'Sten', S1, 't5');
+  st = K.berattelseStatus(K.hittaBerattelse(rev, '2026'));
+  assert.equal(st.klar, true);
+  assert.equal(K.hittaBerattelse(rev, '2026').status, 'signerad');
+  assert.equal(K.berattelserAttSkrivaUnder(rev, 'sten@exempel.se').length, 0);
+  assert.deepEqual(json(K.normaliseraRevision(null)), { format: 'foreningsbokforing-revision', berattelser: [] });
+});
+
+test('lås upp innan någon har skrivit under', () => {
+  let rev = K.sparaBerattelseUtkast(K.tomRevision(), { arId: '2026', text: 'Text', tid: 't' });
+  rev = K.lasBerattelse(rev, '2026', [{ epost: 'rut@exempel.se' }], S1, 't');
+  rev = K.lasUppBerattelse(rev, '2026');
+  assert.equal(K.hittaBerattelse(rev, '2026').status, 'utkast');
+  assert.equal(K.hittaBerattelse(rev, '2026').kontrollsumma, undefined);
+  assert.throws(() => K.lasBerattelse(rev, '2026', [], S1), /Välj/);
 });
