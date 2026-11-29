@@ -588,6 +588,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.90', datum: '2026-11-29',
+    nyheter: [
+      'Ny ordning i Styrelsen: sex flikar i stället för tio. Möten visar listan först och har Alla beslut som vy. Årsmötet är indelat i steg som öppnas ett i taget, med ärenden, revision och Stockholms stad på sina platser.',
+      'Stadgar har en enda granskning mot en eller flera källor, och utkastet kommer efter granskningen. Utskick ligger under Kontakter.',
+      'Inställningar har flikarna Föreningen, År och arkiv, AI-hjälp, Min sida och Om Plätt. Bokslut börjar med stegen, och översikten har en lista Att göra.'
+    ]
+  },
+  {
     version: '1.90-test.2', datum: '2026-11-29',
     nyheter: [
       'Inställningar har flikarna Föreningen, År och arkiv, AI-hjälp, Min sida och Om Plätt. Under Föreningen finns föreningens uppgifter, moms, om föreningen får stöd från Stockholms stad och avsändaren för mejl.',
@@ -1544,6 +1552,8 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.90', rubrik: 'Ny ordning i Styrelsen', text: 'Sex flikar i stället för tio. Årsmötet är indelat i steg, ärenden och revision ligger under Årsmötet, och Utskick under Kontakter.', vy: 'arsmote', roller: STYR },
+  { version: '1.90', rubrik: 'Inställningar i flikar', text: 'Föreningen, År och arkiv, AI-hjälp, Min sida och Om Plätt. Moms och avsändare för mejl finns under Föreningen.', vy: 'in-forening', roller: ['admin', 'kassor'] },
   { version: '1.89', rubrik: 'Handlingar inför mötet', text: 'Lägg underlag, bilagor och beslutsförslag på dagordningen och skicka ut. Styrelsen läser i förväg, ställer frågor och visar vad de tycker om förslagen.', vy: 'st-moten', roller: STYR },
   { version: '1.89', rubrik: 'Samlad granskning av stadgarna', text: 'Granska mot Stockholms stad, Skatteverket och RF på en gång. Börja med det minimala: bara det som måste ändras.', vy: 'st-stadgar', roller: STYR },
   { version: '1.89', rubrik: 'Revisionsberättelse i Plätt', text: 'Revisorerna skriver revisionsberättelsen och skriver under den elektroniskt i en egen mapp. Plätt jämför också valda revisorer med stadgarna.', vy: 'st-uppdrag', roller: STYR.concat(['revisor']) },

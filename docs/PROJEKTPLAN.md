@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Version 1.90 (släppt till alla 2026-11-29)
+
+- Samlar testversionerna 1.90-test.1 och test.2: ny ordning i Styrelsen (sex flikar, årsmötet i steg, en granskning av stadgarna, utskick under kontakter), inställningar i flikar, bokslut med stegen först och en lista Att göra i översikten.
+
 ## Inställningar, Bokslut och Översikt (testversion 1.90-test.2)
 
 - Inställningar: Föreningen (`in-forening`: uppgifter, logotyp, moms, Stockholms stad, avsändare), År och arkiv (OneDrive, roller, övning, revisionspaket, kontroller, låsning, säkerhetskopia), AI-hjälp (`in-ai`), Min sida och Om Plätt.
