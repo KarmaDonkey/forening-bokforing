@@ -587,6 +587,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89-test.5', datum: '2026-11-29',
+    nyheter: [
+      'Moms för momsregistrerade föreningar (tillval under Inställningar, År och arkiv): registreringsdatum, redovisningsperiod (helår, kvartal eller månad) och momsregistreringsnummer. Momskontona enligt BAS läggs till i kontoplanen.',
+      'Ny verifikation får en momshjälp: ange beloppet inklusive moms och momssatsen, så fyller Plätt i netto och moms. Ingående moms dras bara av när kostnaden hör till den momspliktiga verksamheten; annars blir hela beloppet kostnad.',
+      'Under Bokslut visas en momsrapport per period med fälten i momsdeklarationen (05, 10, 11, 12, 48 och 49) i hela kronor, sista dag att deklarera och betala, och knappen Bokför momsavräkningen mot 2650. Perioder som ska deklareras syns under Att göra.'
+    ]
+  },
+  {
     version: '1.89-test.4', datum: '2026-11-29',
     nyheter: [
       'Deklarationshjälp under Bokslut: Plätt sorterar årets intäkter i Skatteverkets kategorier (skattefria ideella intäkter, kapital, naturligt samband, hävdvunna och annan rörelse). Kassören kan ändra varje kategori.',
@@ -5760,6 +5768,106 @@ var NYHETER = [
     return { niva: niva, summa: summa, grans: grans, kategorier: lista, deklaration: summa > 0 };
   }
 
+  // ---------- Moms för momsregistrerade föreningar (tillval) ----------
+  // Konton enligt BAS. Momsdeklarationens fält enligt Skatteverket (kontrollerat 2026-11-29):
+  // 05 momspliktig försäljning exklusive moms, 10–12 utgående moms 25, 12 och 6 procent, 48 ingående moms att dra av, 49 moms att betala eller få tillbaka.
+  var MOMSSATSER = [25, 12, 6];
+  var MOMSKONTON = {
+    25: { utg: '2611', intakt: '3001' }, 12: { utg: '2621', intakt: '3002' }, 6: { utg: '2631', intakt: '3003' },
+    ing: '2641', avrakning: '2650'
+  };
+  var MOMSKONTOPLAN = [
+    { nr: '2611', namn: 'Utgående moms på försäljning inom Sverige, 25 %' }, { nr: '2621', namn: 'Utgående moms på försäljning inom Sverige, 12 %' },
+    { nr: '2631', namn: 'Utgående moms på försäljning inom Sverige, 6 %' }, { nr: '2641', namn: 'Debiterad ingående moms' },
+    { nr: '2650', namn: 'Redovisningskonto för moms' }, { nr: '3001', namn: 'Försäljning inom Sverige, 25 % moms' },
+    { nr: '3002', namn: 'Försäljning inom Sverige, 12 % moms' }, { nr: '3003', namn: 'Försäljning inom Sverige, 6 % moms' }
+  ];
+  var MOMSPERIODER = [['ar', 'Helår'], ['kvartal', 'Kvartal'], ['manad', 'Månad']];
+  function sakraMomskonton(ar) {
+    var finns = {}; ar.kontoplan.forEach(function (k) { finns[k.nr] = true; });
+    var nya = MOMSKONTOPLAN.filter(function (k) { return !finns[k.nr]; });
+    return nya.length ? Object.assign({}, ar, { kontoplan: sorteraKonton(ar.kontoplan.concat(nya.map(function (k) { return { nr: k.nr, namn: k.namn }; }))) }) : ar;
+  }
+  // Ett belopp inklusive moms delas i netto och moms. Allt i öre.
+  function momsDelning(brutto, sats) {
+    if (MOMSSATSER.indexOf(sats) < 0) throw BokforingsFel('Momssatsen ska vara 25, 12 eller 6 procent.');
+    var moms = Math.round(brutto * sats / (100 + sats));
+    return { netto: brutto - moms, moms: moms };
+  }
+  // Raderna för en intäkt eller kostnad med moms. typ: 'intakt' eller 'kostnad'. motkonto: bank eller kassa.
+  // En kostnad får dra av ingående moms bara om den hör till den momspliktiga verksamheten (avdrag: true).
+  function momsRader(x) {
+    var brutto = Math.abs(x.brutto | 0), d = momsDelning(brutto, x.sats);
+    if (!brutto) throw BokforingsFel('Ange beloppet inklusive moms.');
+    if (x.typ === 'intakt') return [{ konto: x.motkonto, belopp: brutto }, { konto: x.konto || MOMSKONTON[x.sats].intakt, belopp: -d.netto }, { konto: MOMSKONTON[x.sats].utg, belopp: -d.moms }];
+    if (x.typ !== 'kostnad') throw BokforingsFel('Välj intäkt eller kostnad.');
+    if (!x.avdrag) return [{ konto: x.konto, belopp: brutto }, { konto: x.motkonto, belopp: -brutto }];
+    return [{ konto: x.konto, belopp: d.netto }, { konto: MOMSKONTON.ing, belopp: d.moms }, { konto: x.motkonto, belopp: -brutto }];
+  }
+  function iSpann(nr, a, b) { nr = Number(nr); return nr >= a && nr <= b; }
+  // Momsrapporten för en period. Momsavräkningar (verifikationer mot 2650) räknas inte.
+  function momsrapport(ar, fran, tom) {
+    var konton = {}, r05 = 0;
+    (ar.verifikationer || []).forEach(function (v) {
+      if (v.datum < fran || v.datum > tom || v.rader.some(function (r) { return r.konto === MOMSKONTON.avrakning; })) return;
+      v.rader.forEach(function (r) {
+        if (iSpann(r.konto, 3000, 3099)) r05 -= r.belopp;
+        if (iSpann(r.konto, 2610, 2649)) konton[r.konto] = (konton[r.konto] || 0) + r.belopp;
+      });
+    });
+    var summa = function (a, b) { return Object.keys(konton).reduce(function (s, k) { return iSpann(k, a, b) ? s + konton[k] : s; }, 0); };
+    var f = { '05': r05, '10': -summa(2610, 2619), '11': -summa(2620, 2629), '12': -summa(2630, 2639), '48': summa(2640, 2649) };
+    f['49'] = f['10'] + f['11'] + f['12'] - f['48'];
+    return { fran: fran, tom: tom, falt: f, konton: konton };
+  }
+  // I deklarationen anges hela kronor; ören stryks.
+  function helaKronor(ore) { return (ore < 0 ? -1 : 1) * Math.floor(Math.abs(ore) / 100); }
+  // Momsavräkningen: momskontona nollas mot redovisningskontot 2650.
+  function momsavrakning(rapport) {
+    var rader = Object.keys(rapport.konton).sort().filter(function (k) { return rapport.konton[k]; }).map(function (k) { return { konto: k, belopp: -rapport.konton[k] }; });
+    if (!rader.length) throw BokforingsFel('Det finns ingen moms att föra över för perioden.');
+    var saldo = rader.reduce(function (s, r) { return s + r.belopp; }, 0);
+    if (saldo) rader.push({ konto: MOMSKONTON.avrakning, belopp: -saldo });
+    return { datum: rapport.tom, text: 'Momsavräkning ' + rapport.fran + '–' + rapport.tom, rader: rader };
+  }
+  function helgTillVardag(d) { var dag = new Date(d + 'T12:00:00Z').getUTCDay(); return dag === 6 ? laggTillDagar(d, 2) : dag === 0 ? laggTillDagar(d, 1) : d; }
+  // Sista dag att deklarera och betala, digitalt. Helår: ideella föreningar som lämnar inkomstdeklaration följer samma datum som
+  // aktiebolag utan EU-handel (räkenskapsårets slut). Kvartal och månad: den 12:e i andra månaden efter, 17:e i augusti (och januari för månad).
+  function momsfrist(tom, period) {
+    var y = Number(tom.slice(0, 4)), m = Number(tom.slice(5, 7));
+    var d;
+    if (period === 'ar') d = m <= 4 ? y + '-12-12' : m <= 6 ? (y + 1) + '-01-17' : m <= 8 ? (y + 1) + '-04-12' : (y + 1) + '-08-17';
+    else {
+      var mm = m + 2, yy = y; if (mm > 12) { mm -= 12; yy++; }
+      var dag = mm === 8 || (period === 'manad' && mm === 1) ? 17 : 12;
+      d = yy + '-' + String(mm).padStart(2, '0') + '-' + dag;
+    }
+    return helgTillVardag(d);
+  }
+  // Perioderna i räkenskapsåret från datumet då föreningen blev momsregistrerad.
+  function momsperioder(ar, inst) {
+    inst = inst || {};
+    var period = inst.period || 'ar', start = inst.fran && inst.fran > ar.start ? inst.fran : ar.start, ut = [];
+    if (start > ar.slut) return ut;
+    if (period === 'ar') return [{ id: ar.start.slice(0, 4) + '-ar', namn: 'Helår ' + arNamn(ar), fran: start, tom: ar.slut, frist: momsfrist(ar.slut, 'ar') }];
+    var steg = period === 'kvartal' ? 3 : 1, d = ar.start.slice(0, 8) + '01';
+    if (period === 'kvartal') { var m0 = Number(d.slice(5, 7)); d = d.slice(0, 5) + String(m0 - (m0 - 1) % 3).padStart(2, '0') + '-01'; }
+    while (d <= ar.slut) {
+      var tom = laggTillDagar(laggTillManader(d, steg), -1);
+      if (tom >= start) {
+        var q = Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1;
+        ut.push({ id: d.slice(0, 7) + '-' + period, namn: period === 'kvartal' ? 'Kvartal ' + q + ' ' + d.slice(0, 4) : d.slice(0, 7),
+          fran: d < start ? start : d, tom: tom > ar.slut ? ar.slut : tom, frist: momsfrist(tom, period) });
+      }
+      d = laggTillManader(d, steg);
+    }
+    return ut;
+  }
+  // Är momsen för perioden redan förd till 2650?
+  function momsavraknadFor(ar, p) {
+    return (ar.verifikationer || []).some(function (v) { return v.datum >= p.fran && v.datum <= p.tom && v.rader.some(function (r) { return r.konto === MOMSKONTON.avrakning; }) && /^Momsavräkning/.test(v.text); });
+  }
+
   // ---------- Deklarationshjälp (Inkomstdeklaration 3) ----------
   // Enligt Skatteverket (kontrollerat 2026-11-29): ideell medlemsverksamhet (medlemsavgifter, bidrag, gåvor) är alltid skattefri.
   // För en allmännyttig ideell förening är kapitalinkomster skattefria, och rörelseinkomster skattefria om minst 75 procent av dem
@@ -7035,6 +7143,19 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    MOMSSATSER: MOMSSATSER,
+    MOMSKONTON: MOMSKONTON,
+    MOMSKONTOPLAN: MOMSKONTOPLAN,
+    MOMSPERIODER: MOMSPERIODER,
+    sakraMomskonton: sakraMomskonton,
+    momsDelning: momsDelning,
+    momsRader: momsRader,
+    momsrapport: momsrapport,
+    helaKronor: helaKronor,
+    momsavrakning: momsavrakning,
+    momsfrist: momsfrist,
+    momsperioder: momsperioder,
+    momsavraknadFor: momsavraknadFor,
     DEKLKATEGORIER: DEKLKATEGORIER,
     DEKLTYPER: DEKLTYPER,
     deklarationsfrist: deklarationsfrist,
@@ -7971,6 +8092,50 @@ var NYHETER = [
       '<p class="faint" style="margin-bottom:0">Sammanlagt ' + kr(m.summa) + ' av omsättningsgränsen ' + kr(m.grans) + ' i år. Plätt bedömer utifrån texten och kontot; det är ett stöd, inte ett besked från Skatteverket.</p></div>';
   }
 
+  // ---------- Moms för momsregistrerade föreningar ----------
+  function momsInst() { return (store.forening && store.forening.moms) || {}; }
+  function momsPa() { return !!momsInst().registrerad; }
+  var momsHjalp = { brutto: '', sats: '25', typ: 'intakt', konto: '', motkonto: '1930', avdrag: false };
+  function oreTillFalt(o) { return (Math.abs(o) / 100).toFixed(2).replace('.', ','); }
+  function momsHjalpKort(ar) {
+    if (!momsPa()) return '';
+    var h = momsHjalp;
+    return '<details class="card" style="margin-top:0"' + (h.oppen ? ' open' : '') + '><summary><strong>Moms</strong> – dela upp ett belopp inklusive moms</summary>' +
+      '<div class="grid2" style="margin-top:8px"><div><label for="mhTyp">Typ</label><select id="mhTyp" data-mh="typ"><option value="intakt"' + (h.typ === 'intakt' ? ' selected' : '') + '>Försäljning (utgående moms)</option><option value="kostnad"' + (h.typ === 'kostnad' ? ' selected' : '') + '>Inköp (ingående moms)</option></select></div>' +
+      '<div><label for="mhBrutto">Belopp inklusive moms, kr</label><input id="mhBrutto" data-mh="brutto" inputmode="decimal" value="' + esc(h.brutto) + '"></div>' +
+      '<div><label for="mhSats">Momssats</label><select id="mhSats" data-mh="sats">' + K.MOMSSATSER.map(function (x) { return '<option value="' + x + '"' + (String(x) === h.sats ? ' selected' : '') + '>' + x + ' %</option>'; }).join('') + '</select></div>' +
+      '<div><label for="mhKonto">' + (h.typ === 'intakt' ? 'Intäktskonto (tomt: 3001–3003 efter sats)' : 'Kostnadskonto') + '</label><input id="mhKonto" list="kontolista" data-mh="konto" value="' + esc(h.konto) + '"></div>' +
+      '<div><label for="mhMot">Betalt via</label><input id="mhMot" list="kontolista" data-mh="motkonto" value="' + esc(h.motkonto) + '"></div></div>' +
+      (h.typ === 'kostnad' ? '<label style="font-weight:normal;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" data-mh="avdrag" style="width:auto"' + (h.avdrag ? ' checked' : '') + '> <span>Kostnaden hör till den momspliktiga verksamheten, så momsen får dras av. ' +
+        '<span class="faint">Kostnader för den ideella verksamheten (träning, lokal för medlemmarna) ger inte avdrag; då bokförs hela beloppet som kostnad.</span></span></label>' : '') +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="moms-fyll">Fyll i raderna</button></div></details>';
+  }
+  function momsKortRegistrerad(ar) {
+    var inst = momsInst(), perioder = K.momsperioder(ar, inst), lamnade = (ar.moms && ar.moms.lamnade) || {}, las = lasLage();
+    var html = '<div class="card" id="moms"><h3 style="margin-top:0">Moms' + hjalp('moms') + '</h3><p style="margin-top:0">Föreningen är momsregistrerad' + (inst.fran ? ' från ' + esc(inst.fran) : '') + ' och redovisar ' +
+      esc((K.MOMSPERIODER.find(function (x) { return x[0] === (inst.period || 'ar'); }) || ['', 'helår'])[1].toLowerCase()) + 'svis' + (inst.nummer ? ', momsregistreringsnummer ' + esc(inst.nummer) : '') + '. Beloppen anges i hela kronor i momsdeklarationen.</p>';
+    if (!perioder.length) return html + '<p class="faint">Ingen period i det här räkenskapsåret.</p></div>';
+    var FALT = [['05', 'Momspliktig försäljning'], ['10', 'Utgående moms 25 %'], ['11', 'Utgående moms 12 %'], ['12', 'Utgående moms 6 %'], ['48', 'Ingående moms att dra av'], ['49', 'Moms att betala (eller få tillbaka om minus)']];
+    html += perioder.map(function (p) {
+      var r = K.momsrapport(ar, p.fran, p.tom), avr = K.momsavraknadFor(ar, p), lam = lamnade[p.id];
+      var status = lam ? '<span class="tag ok">Lämnad ' + esc(lam) + '</span>' : p.tom >= idag() ? '<span class="tag">Pågår</span>' : idag() > p.frist ? '<span class="tag varning">Sista dag var ' + esc(p.frist) + '</span>' : '<span class="tag varning">Lämnas senast ' + esc(p.frist) + '</span>';
+      return '<details style="border-top:1px solid var(--hairline);padding:8px 0"' + (!lam && p.tom < idag() ? ' open' : '') + '><summary><strong>' + esc(p.namn) + '</strong> ' + status + '</summary>' +
+        '<table class="mini" style="margin-top:6px"><tbody>' + FALT.map(function (f) { return '<tr><td>' + f[0] + ' ' + esc(f[1]) + '</td><td class="num">' + esc(String(K.helaKronor(r.falt[f[0]]))) + ' kr</td></tr>'; }).join('') + '</tbody></table>' +
+        '<p class="faint" style="margin:4px 0">Period ' + esc(p.fran) + '–' + esc(p.tom) + '. Sista dag att deklarera och betala: ' + esc(p.frist) + (inst.period === 'ar' || !inst.period ? ' (kontrollera ert datum i e-tjänsten Lämna momsdeklaration)' : '') + '.</p>' +
+        (las ? '' : '<div class="row">' + (avr ? '<span class="ok">Momsen är förd till 2650.</span>' : !Object.keys(r.konton).some(function (k) { return r.konton[k]; }) ? '<span class="faint">Ingen moms att föra över.</span>' : p.tom < idag() || p.tom === ar.slut ? '<button class="btn btn-secondary btn-small" data-action="moms-avrakna" data-fran="' + esc(p.fran) + '" data-tom="' + esc(p.tom) + '">Bokför momsavräkningen</button>' : '') +
+          '<label style="font-weight:normal;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-momslamnad="' + esc(p.id) + '" style="width:auto"' + (lam ? ' checked' : '') + '> Deklarerad och betald</label></div>') + '</details>';
+    }).join('');
+    return html + '<p class="faint" style="margin-bottom:0">Momsavräkningen flyttar periodens moms till 2650 Redovisningskonto för moms. När ni betalar till skattekontot bokförs betalningen mot 2650. Källa: Skatteverket, Fylla i momsdeklarationen och När ska jag deklarera moms (kontrollerat 2026-11-29).</p></div>';
+  }
+  function vyMomsInstallning() {
+    var m = momsInst(), las = lasLage(), dis = las ? ' disabled' : '';
+    return '<div class="card" id="moms-installning"><h3 style="margin-top:0">Moms</h3><p style="margin-top:0">De flesta ideella föreningar är inte momsregistrerade. Är föreningen det, slå på här, så får bokföringen momskonton, hjälp att dela upp moms och en momsrapport per period.</p>' +
+      '<label class="vaxel"><input type="checkbox" data-momsinst="registrerad"' + (m.registrerad ? ' checked' : '') + dis + '> <span><strong>Föreningen är momsregistrerad</strong></span></label>' +
+      (m.registrerad ? '<div class="grid2" style="margin-top:8px"><div><label for="momsFran">Registrerad från</label><input id="momsFran" type="date" data-momsinst="fran" value="' + esc(m.fran || '') + '"' + dis + '></div>' +
+        '<div><label for="momsPeriod">Redovisningsperiod</label><select id="momsPeriod" data-momsinst="period"' + dis + '>' + K.MOMSPERIODER.map(function (x) { return '<option value="' + x[0] + '"' + ((m.period || 'ar') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div><label for="momsNr">Momsregistreringsnummer</label><input id="momsNr" data-momsinst="nummer" value="' + esc(m.nummer || '') + '" placeholder="SE…01"' + dis + '></div></div>' +
+        '<p class="faint">Perioden står i beslutet från Skatteverket. Med högst 1 miljon kronor i beskattningsunderlag per år är helår det vanliga.</p>' : '') + '</div>';
+  }
   // Deklarationshjälp: underlag för Inkomstdeklaration 3. Föreningen lämnar deklarationen själv.
   var DEKLSLUTSATS = {
     fraga: 'Svara först på om föreningen är allmännyttig, så visar Plätt vad som gäller.',
@@ -11716,6 +11881,7 @@ var NYHETER = [
       '<div><label for="uText">Text</label><input id="uText" data-u="text" value="' + esc(utkast.text) + '" placeholder="t.ex. Lokalhyra oktober"></div>' +
       '<div><label for="uUnderlag">Underlag (filnamn, separera med komma)</label><input id="uUnderlag" data-u="underlag" value="' + esc(utkast.underlag) + '"></div>' +
       '<div><label for="uKommentar">Eller: varför inget underlag behövs</label><input id="uKommentar" data-u="underlagKommentar" value="' + esc(utkast.underlagKommentar) + '" placeholder="t.ex. Swish, syns i bankutdraget"></div></div>' +
+      momsHjalpKort(ar) +
       '<h3>Rader' + hjalp('debetkredit') + '</h3><div class="scroll"><table class="rader-tabell"><thead><tr><th>Konto</th><th class="num">Debet</th><th class="num">Kredit</th><th></th></tr></thead><tbody>';
     utkast.rader.forEach(function (r, i) {
       html += '<tr><td><input list="kontolista" data-rad="' + i + '" data-f="konto" value="' + esc(r.konto) + '" placeholder="Konto" aria-label="Konto rad ' + (i + 1) + '"><div class="faint" id="kontonamn-' + i + '"></div></td>' +
@@ -11951,7 +12117,7 @@ var NYHETER = [
       resultat: '<button class="btn btn-small" data-action="bokfor-resultat">Bokför årets resultat</button>',
       last: '<button class="btn btn-small" data-action="las-aret">Lås året</button>'
     };
-    var html = momsKort(ar, false).replace('<div class="card', '<div id="moms" class="card') + deklarationsKort(ar) + '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
+    var html = (momsPa() ? momsKortRegistrerad(ar) : momsKort(ar, false).replace('<div class="card', '<div id="moms" class="card')) + deklarationsKort(ar) + '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
     lista.forEach(function (x) {
       html += '<li class="' + (x.klar ? 'klar' : x.varning ? 'varning' : 'kvar') + '"><span class="bock" aria-hidden="true">' + (x.klar ? '✓' : x.varning ? '!' : '○') + '</span>' +
         '<div><div>' + esc(x.text) + '</div>' + (!x.klar && !lasLage() && steg[x.id] ? '<div class="row" style="margin-top:6px">' + steg[x.id] + '</div>' : '') + '</div></li>';
@@ -12280,7 +12446,7 @@ var NYHETER = [
       (logoUrl ? '<button class="btn btn-secondary btn-small" data-action="ta-bort-logo">Ta bort</button>' : '') + '</div>';
     ['adresser', 'kontakter', 'artiklar'].forEach(function (k) { html += listRedigerare(k); });
     html += '<details style="margin-top:12px"><summary>Sparade mottagare (' + store.mottagare.length + ')</summary>' + listRedigerare('mottagare') + '</details></div>';
-    return html;
+    return html + vyMomsInstallning();
   }
 
   function konfliktBanner() {
@@ -13292,7 +13458,15 @@ var NYHETER = [
           var a0 = store.ar[id], fr = K.deklarationsfrist(a0.slut), d0 = a0.deklaration || {};
           if (a0.slut < idag() && idag() <= K.laggTillDagar(fr, 180) && !d0.lamnad) gor += rad(idag() <= fr ? 'Deklarationen för ' + esc(K.arNamn(a0)) + ' ska lämnas senast ' + esc(fr) + '.' : 'Sista dag för deklarationen för ' + esc(K.arNamn(a0)) + ' var ' + esc(fr) + '. Är den lämnad? Bocka av under Bokslut.', '<button class="btn btn-secondary btn-small" data-action="till-deklaration" data-ar="' + esc(id) + '">Underlaget</button>');
         });
-        var mk = K.momskoll(ar);
+        if (momsPa()) Object.keys(store.ar || {}).forEach(function (id) {
+          var a1 = store.ar[id], lam = (a1.moms && a1.moms.lamnade) || {};
+          K.momsperioder(a1, momsInst()).forEach(function (p) {
+            if (lam[p.id] || p.tom >= idag() || idag() > K.laggTillDagar(p.frist, 90)) return;
+            gor += rad('Moms för ' + esc(p.namn.toLowerCase()) + (idag() > p.frist ? ': sista dag var ' + esc(p.frist) + '. Är den deklarerad och betald?' : ' ska deklareras och betalas senast ' + esc(p.frist) + '.'),
+              '<button class="btn btn-secondary btn-small" data-action="till-moms" data-ar="' + esc(id) + '">Momsrapport</button>');
+          });
+        });
+        var mk = momsPa() ? { niva: 'ingen' } : K.momskoll(ar);
         if (mk.niva === 'nara' || mk.niva === 'over') gor += rad(MOMSNIVA[mk.niva][0] + ' (' + kr(mk.summa) + ' av ' + kr(mk.grans) + ').', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
         else if (mk.niva === 'info') gor += rad('Föreningen har intäkter som kan vara momspliktiga (' + kr(mk.summa) + '). Under gränsen, men bra att känna till.', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
       }
@@ -15419,7 +15593,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -15658,6 +15832,21 @@ var NYHETER = [
       if (odNu.visaArsmote || ['motesdatum', 'dagordning', 'rostalder', 'bidragnot'].indexOf(t.dataset.arsmote) >= 0) { odNu.arsmoteVersion = (odNu.arsmoteVersion || 0) + 1; render(); }
     }
     if (t.hasAttribute('data-stadgelista')) { stadgeVal.lista = t.value; render(); return; }
+    if (t.dataset.momsinst) {
+      if (lasLage()) return;
+      var mi = Object.assign({}, momsInst());
+      mi[t.dataset.momsinst] = t.type === 'checkbox' ? t.checked : t.value.trim();
+      store.forening = Object.assign({}, store.forening, { moms: mi });
+      if (mi.registrerad) Object.keys(store.ar || {}).forEach(function (id) { store.ar[id] = K.sakraMomskonton(store.ar[id]); });
+      spara(); render(); return;
+    }
+    if (t.dataset.momslamnad) {
+      if (lasLage()) return;
+      var ma = aktivt(), mm = JSON.parse(JSON.stringify(ma.moms || {})); mm.lamnade = mm.lamnade || {};
+      if (t.checked) mm.lamnade[t.dataset.momslamnad] = idag(); else delete mm.lamnade[t.dataset.momslamnad];
+      setAktivt(Object.assign({}, ma, { moms: mm })); render(); return;
+    }
+    if (t.dataset.mh) { momsHjalp[t.dataset.mh] = t.type === 'checkbox' ? t.checked : t.value; momsHjalp.oppen = true; if (t.dataset.mh === 'typ') render(); return; }
     if (t.hasAttribute('data-deklallm')) { if (lasLage()) return; sattDeklaration(function (d) { d.allmannyttig = t.value; }); return; }
     if (t.hasAttribute('data-dekllamnad')) { if (lasLage()) return; sattDeklaration(function (d) { d.lamnad = t.checked ? idag() : ''; }); return; }
     if (t.dataset.dekltyp) { if (lasLage()) return; sattDeklaration(function (d) { d.typer = d.typer || {}; d.typer[t.dataset.dekltyp] = t.value; }); return; }
@@ -16873,7 +17062,24 @@ var NYHETER = [
       laddaNerWord('Revisionsberättelse ' + K.arNamn(ar) + '.docx', K.revisionsberattelseXml({ forening: f.namn, orgnr: f.orgnr, start: ar.start, slut: ar.slut, revisorer: rev }))
         .then(function () { visa('Mallen är nedladdad. Revisorerna fyller i, skriver under och lämnar den till styrelsen, som lägger den i ÅM-mappen.'); }, function (err) { visa(err.message, true); });
     },
+    'till-moms': function (t) { store.aktivt = t.dataset.ar; spara(); vy = 'bokslut'; render(); setTimeout(function () { var el = document.getElementById('moms'); if (el) el.scrollIntoView(); }, 50); },
     'till-deklaration': function (t) { store.aktivt = t.dataset.ar; spara(); vy = 'bokslut'; render(); setTimeout(function () { var el = document.getElementById('deklaration'); if (el) el.scrollIntoView(); }, 50); },
+    'moms-fyll': function () {
+      var h = momsHjalp, brutto;
+      try { brutto = Math.abs(K.parseBelopp(h.brutto)); } catch (e) { throw new Error('Ange beloppet inklusive moms.'); }
+      if (h.typ === 'kostnad' && !h.konto) throw new Error('Ange kostnadskontot.');
+      var rader = K.momsRader({ typ: h.typ, brutto: brutto, sats: Number(h.sats), konto: h.konto.trim(), motkonto: (h.motkonto || '1930').trim(), avdrag: !!h.avdrag });
+      utkast.rader = rader.map(function (r) { return { konto: r.konto, debet: r.belopp > 0 ? oreTillFalt(r.belopp) : '', kredit: r.belopp < 0 ? oreTillFalt(r.belopp) : '' }; });
+      momsHjalp.oppen = false; render();
+      visa('Raderna är ifyllda: netto ' + kr(Math.abs(rader[1].belopp)) + (rader.length > 2 ? ' och moms ' + kr(Math.abs(rader.find(function (r) { return /^26/.test(r.konto); }).belopp)) : '') + '. Kontrollera och bokför.');
+    },
+    'moms-avrakna': function (t) {
+      var ar = aktivt(), r = K.momsrapport(ar, t.dataset.fran, t.dataset.tom), v = K.momsavrakning(r);
+      if (!window.confirm('Bokför momsavräkningen för ' + t.dataset.fran + '–' + t.dataset.tom + '? Moms att betala: ' + K.helaKronor(r.falt['49']) + ' kr.')) return;
+      var res = K.bokfor(K.sakraMomskonton(ar), v);
+      setAktivt(res.ar); render();
+      visa('Momsavräkningen är bokförd som verifikation ' + res.verifikation.nr + '.');
+    },
     'stadgar-samlad': function () {
       var st = aktuellaStadgar(), listor = samladeListor();
       if (!st || listor.length < 2) return;
