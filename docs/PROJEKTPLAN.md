@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Utbetalda utlägg hopfällda (testversion 1.89-test.8)
+
+- Under Utlägg visas pågående utlägg (inte helt utbetalda) direkt. Utbetalda utlägg ligger i en hopfälld rad, Utbetalda utlägg (antal), sorterade efter senaste kvittodatum. Inget ändras i datan.
+
 ## Moms på fakturor och från kvitton (testversion 1.89-test.7)
 
 - Fakturans rader får momssats (`moms`); priset är utan moms. `dokumentMoms` räknar moms per sats på summan för satsen, och `dokumentSumma` är summan med moms. Rader utan moms ger samma dokument som förut. Fakturan visar moms per sats och momsregistreringsnumret (`forening.momsnummer` i dokumentet).
