@@ -587,6 +587,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89-test.3', datum: '2026-11-29',
+    nyheter: [
+      'Revisorer: under Förtroendeuppdrag och Årsmötet visar Plätt hur många revisorer och suppleanter stadgarna kräver och hur många som är valda, och varnar om någon är både revisor och vald till styrelsen. Det syns också under Att göra.',
+      'Vem kan vara revisor: kort vägledning om val, jäv och var man kan hitta en revisor. Stockholms stad kräver revisionsberättelse från den eller de revisorer som valts, så en revisor räcker om stadgarna säger det.',
+      'Mall för revisionsberättelsen som Word-fil, med rader för underskrift för varje vald revisor. Finns under Förtroendeuppdrag, Årsmötet och För revisorerna.'
+    ]
+  },
+  {
     version: '1.89-test.2', datum: '2026-11-29',
     nyheter: [
       'Samlad granskning av stadgarna: kryssa i flera källor (Stockholms stad, Skatteverket, RF, god sed) och granska dem på en gång. Varje paragraf får ett förslag som löser kraven från alla källor, med var kraven kommer ifrån och en markering när två källor krockar.',
@@ -5174,6 +5182,59 @@ var NYHETER = [
         return wordRad('§ ' + p.nr + (p.rubrik ? ' ' + p.rubrik : ''), { fet: true, storlek: 24, fore: 240, efter: 80 }) + wordRad(p.text);
       }).join(''));
   }
+  // ---------- Revisorer ----------
+  var TALORD = { en: 1, ett: 1, 'én': 1, 'två': 2, tva: 2, tre: 3, fyra: 4 };
+  function talFranOrd(o) { o = String(o || '').toLowerCase(); return /^\d+$/.test(o) ? Number(o) : TALORD[o] || null; }
+  // Hur många revisorer och suppleanter stadgarna kräver, t.ex. "två revisorer och en revisorssuppleant".
+  function revisorKravIStadgar(st) {
+    var ut = { revisorer: null, suppleanter: null, paragraf: '' };
+    (st && st.paragrafer || []).some(function (p) {
+      var t = (p.rubrik + ' ' + p.text).toLowerCase().replace(/\s+/g, ' ');
+      var r = t.match(/\b(en|ett|två|tva|tre|fyra|\d)\s+(?:st\s+)?(?:lekmanna)?revisor(?:er|n)?\b/);
+      if (!r) return false;
+      ut.revisorer = talFranOrd(r[1]);
+      var s = t.match(/\b(en|ett|två|tva|tre|fyra|\d)\s+(?:st\s+)?(?:revisors?)?(?:suppleant|ersättare)(?:er)?\b/);
+      if (s) ut.suppleanter = talFranOrd(s[1]);
+      ut.paragraf = p.nr;
+      return true;
+    });
+    return ut;
+  }
+  var STYRELSEUPPDRAG = /^(ordförande|vice ordförande|kassör|sekreterare|ledamot|styrelseledamot|suppleant|styrelsesuppleant)$/i;
+  // Valda revisorer och suppleanter med mandat som gäller i dag, jämfört med stadgarna, och den som både är revisor och sitter i styrelsen.
+  function revisorKontroll(upp, krav, idag, arsmoten) {
+    var giltig = function (u) { var s = mandatSlut(u, arsmoten); return !s || !idag || s >= idag; };
+    var aktiva = ((upp && upp.uppdrag) || []).filter(giltig);
+    var namn = function (u) { return String(u.namn || '').trim(); };
+    var rev = aktiva.filter(function (u) { return /^(lekmanna)?revisor$/i.test(String(u.roll).trim()); }).map(namn);
+    var supp = aktiva.filter(function (u) { return /^revisors?(suppleant|ersättare)$/i.test(String(u.roll).trim()); }).map(namn);
+    var styrelse = aktiva.filter(function (u) { return STYRELSEUPPDRAG.test(String(u.roll).trim()); }).map(function (u) { return namn(u).toLowerCase(); });
+    var jav = rev.concat(supp).filter(function (n, i, l) { return styrelse.indexOf(n.toLowerCase()) >= 0 && l.indexOf(n) === i; });
+    krav = krav || {};
+    return { kravRevisorer: krav.revisorer, kravSuppleanter: krav.suppleanter, paragraf: krav.paragraf || '', revisorer: rev, suppleanter: supp, jav: jav,
+      saknasRevisorer: krav.revisorer ? Math.max(0, krav.revisorer - rev.length) : (rev.length ? 0 : 1),
+      saknasSuppleanter: krav.suppleanter ? Math.max(0, krav.suppleanter - supp.length) : 0 };
+  }
+  // Mall för revisionsberättelsen som Word, för revisorerna att fylla i och skriva under.
+  function revisionsberattelseXml(f) {
+    f = f || {};
+    var period = f.start && f.slut ? f.start + '–' + f.slut : '[räkenskapsåret]';
+    var flera = (f.revisorer || []).length !== 1;
+    var vi = flera ? 'Vi' : 'Jag', oss = flera ? 'oss' : 'mig';
+    var underskrifter = (f.revisorer && f.revisorer.length ? f.revisorer : ['[namn]']).map(function (n) {
+      return wordRad('\n\n_______________________________', { fore: 240, efter: 0 }) + wordRad(n + ', revisor', { efter: 120 });
+    }).join('');
+    return wordDokument(
+      wordRad('Revisionsberättelse', { fet: true, storlek: 36, efter: 120 }) +
+      wordRad('Till årsmötet i ' + (f.forening || '[föreningens namn]') + (f.orgnr ? ', org.nr ' + f.orgnr : ''), { storlek: 24, efter: 240 }) +
+      wordRad(vi + ' har granskat föreningens räkenskaper, bokföring och styrelsens förvaltning för räkenskapsåret ' + period + '.') +
+      wordRad('Granskningen har utförts enligt god revisionssed för lekmannarevisorer. ' + vi + ' har gått igenom verifikationer och underlag i urval, kontrollerat att saldona stämmer med kontoutdragen och läst styrelsens protokoll.') +
+      wordRad('[Skriv här om något särskilt har uppmärksammats, eller ta bort stycket.]', { farg: '888888' }) +
+      wordRad('Räkenskaperna är förda på ett ordentligt sätt, och resultat- och balansräkningen ger en rättvisande bild av föreningens ekonomi.') +
+      wordRad(vi + ' tillstyrker att årsmötet fastställer resultat- och balansräkningen och beviljar styrelsens ledamöter ansvarsfrihet för räkenskapsåret.') +
+      wordRad((f.ort || '[ort]') + ', [datum]', { fore: 240 }) + underskrifter +
+      wordRad('Mallen är ett förslag från Plätt. Revisor' + (flera ? 'erna' : 'n') + ' avgör själv' + (flera ? 'a' : '') + ' vad som ska stå. Kan ansvarsfrihet inte tillstyrkas, skriv varför. Ändra "' + oss + '" och "' + vi.toLowerCase() + '" efter antalet revisorer.', { storlek: 18, farg: '888888', fore: 360 }));
+  }
   // Jämförelse till årsmötet: nuvarande och föreslagen lydelse sida vid sida.
   function jamforelseWordXml(andringar, st, rubrik) {
     var namn = function (nr, r) { return '§ ' + nr + (r ? ' ' + r : ''); };
@@ -6883,6 +6944,9 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    revisorKravIStadgar: revisorKravIStadgar,
+    revisorKontroll: revisorKontroll,
+    revisionsberattelseXml: revisionsberattelseXml,
     samladeKrav: samladeKrav,
     samladGranskningsUppdrag: samladGranskningsUppdrag,
     normaliseraSamlad: normaliseraSamlad,
@@ -12144,7 +12208,7 @@ var NYHETER = [
       html += '<div class="card" style="margin-top:12px;background:var(--surface-2)"><div class="row" style="align-items:flex-start;gap:18px">' +
         '<div id="qrKod" data-text="' + esc(text) + '" style="width:180px;height:180px;background:#fff;border-radius:8px;padding:4px" aria-label="QR-kod"></div><div style="flex:1;min-width:220px">';
       if (revisor) {
-        html += '<strong>Bjud in revisorn</strong><ol style="padding-left:18px">' +
+        html += '<strong>Bjud in revisorerna</strong> <span class="faint">(gör samma sak för varje revisor)</span><ol style="padding-left:18px">' +
           '<li>Dela mappen <strong>' + esc(od.mapp.namn) + '</strong> med revisorns Microsoft-konto i OneDrive, med behörigheten <em>Kan visa</em>.</li>' +
           '<li>Skicka länken nedan till revisorn (eller låt revisorn skanna koden).</li>' +
           '<li>Revisorn öppnar länken och loggar in. Bokföringen öppnas då direkt för läsning.</li></ol>';
@@ -12170,7 +12234,7 @@ var NYHETER = [
       '<p class="faint">' + (odAnslutet() ? 'Bokföringen och underlagen sparas i föreningens OneDrive-mapp.' : 'Bokföringen sparas i den här webbläsaren tills appen kopplas till OneDrive under År och arkiv.') + '</p>' +
       '<p class="faint">Källkoden finns på <a href="https://github.com/KarmaDonkey/forening-bokforing" target="_blank" rel="noopener">GitHub</a>.</p></div>';
     html += '<h2>Kassörens årshjul</h2><div class="card">' + hjalpInnehall(HJALP.arshjul) + '</div>';
-    html += '<h2>För revisorn</h2><div class="card">' + hjalpInnehall(HJALP.revisorn) + '</div>';
+    html += '<h2>För revisorerna</h2><div class="card">' + hjalpInnehall(HJALP.revisorn) + (aktivt() ? '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen (Word)</button></div>' : '') + '</div>';
     html += '<h2>Förklaringar</h2><div class="card"><label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="visaHjalp" style="width:auto"' + (visaHjalp() ? ' checked' : '') + '> Visa frågetecken med förklaringar vid rubrikerna</label></div>';
     var allaNyheter = KANAL === 'test' ? NYHETER : NYHETER.filter(function (n) { return K.jamforVersion(n.version, SYNLIGA_VERSIONER[0].version) <= 0; });
     html += '<h2>Det största som är nytt</h2><div class="card"><ul class="nyhetslista">' + allaNyheter.map(function (n) {
@@ -12913,7 +12977,7 @@ var NYHETER = [
         '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="styr-arsmote-protokoll">Skapa årsmötesprotokoll</button>' +
         '<button class="btn btn-secondary btn-small" data-action="styr-uppg-arsmote">Lägg in checklistan som uppgifter</button></div></div>';
     }
-    return html + aiArsmoteKort(ar) + vyArsmotesHandlingar(ar) + vyArsmotet(ar) + vyArsmote(ar);
+    return html + aiArsmoteKort(ar) + vyArsmotesHandlingar(ar) + revisorKort() + vyArsmotet(ar) + vyArsmote(ar);
   }
 
   function nastaFrister() {
@@ -13648,6 +13712,30 @@ var NYHETER = [
     }).join('') + '</tbody></table></div>';
   }
 
+  // Revisorerna: valda jämfört med stadgarna, jäv, råd och mallen för revisionsberättelsen.
+  function revisorStatus() {
+    var st = (styrData().stadgar || []).filter(function (x) { return !x.utkast; }).pop() || null;
+    return K.revisorKontroll(uppData(), K.revisorKravIStadgar(st), idag(), arsmotesdatum());
+  }
+  function revisorKort() {
+    if (!styrBeh('upp')) return '';
+    var k = revisorStatus();
+    var krav = k.kravRevisorer ? 'Stadgarna' + (k.paragraf ? ' (§ ' + esc(k.paragraf) + ')' : '') + ' säger ' + antal(k.kravRevisorer, 'revisor', 'revisorer') +
+      (k.kravSuppleanter ? ' och ' + antal(k.kravSuppleanter, 'suppleant', 'suppleanter') : '') + '.' : 'Plätt hittar inte hur många revisorer stadgarna kräver' + ((styrData().stadgar || []).length ? '.' : ' (läs in stadgarna under Stadgar).');
+    var html = '<div class="card"><h3 style="margin-top:0">Revisorer</h3><p style="margin-top:0">' + krav + ' Valda nu: ' +
+      (k.revisorer.length ? esc(k.revisorer.join(', ')) : 'ingen revisor') + (k.suppleanter.length ? '; suppleant: ' + esc(k.suppleanter.join(', ')) : '') + '.</p>';
+    if (k.saknasRevisorer || k.saknasSuppleanter) html += '<p class="fel" style="margin:4px 0">Det saknas ' + [k.saknasRevisorer ? antal(k.saknasRevisorer, 'revisor', 'revisorer') : '', k.saknasSuppleanter ? antal(k.saknasSuppleanter, 'suppleant', 'suppleanter') : ''].filter(Boolean).join(' och ') +
+      '. Välj fler på årsmötet, eller ändra stadgarna om ni inte hittar fler (till exempel till en revisor och en suppleant).</p>';
+    if (k.jav.length) html += '<p class="fel" style="margin:4px 0">' + esc(k.jav.join(', ')) + ' är vald både till styrelsen och som revisor eller revisorssuppleant. En revisor ska inte granska sig själv.</p>';
+    html += '<details><summary>Vem kan vara revisor?</summary><ul>' +
+      '<li>Årsmötet väljer revisorerna. Valberedningen, eller medlemmarna, föreslår.</li>' +
+      '<li>Inte någon i styrelsen, och inte någon som har skött bokföringen. Undvik nära anhöriga till någon i styrelsen, särskilt kassören.</li>' +
+      '<li>Revisorn behöver inte vara medlem om stadgarna inte kräver det. RF:s stadgar kräver inte medlemskap för revisorer, men den som är anställd av föreningen får inte vara revisor.</li>' +
+      '<li>En förälder till ett barn i föreningen, någon från en annan förening eller en granne med vana vid siffror går bra. Uppdraget tar några timmar om året.</li>' +
+      '<li>Stockholms stad kräver en revisionsberättelse undertecknad av den eller de revisorer som valts på årsmötet. En revisor räcker om stadgarna säger det.</li></ul></details>' +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen (Word)</button></div></div>';
+    return html;
+  }
   function vyUppdrag() {
     var skriv = styrBeh('upp') === 'write';
     var html = '<p class="faint" style="margin-top:0">Vem som är vald till vad och hur länge. Valberedningen kan läsa listan.' + hjalp('uppdrag') + '</p>';
@@ -13661,7 +13749,7 @@ var NYHETER = [
         '<label style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;max-width:100%">till ' + mandatVal('nyMandat') + '</label>' +
         '<button class="btn btn-small" data-action="styr-uppdrag-ny">Lägg till</button></div></div>';
     }
-    return html + uppdragTabell(skriv);
+    return html + uppdragTabell(skriv) + revisorKort();
   }
 
   var arendeRedigera = null;
@@ -13716,6 +13804,9 @@ var NYHETER = [
     if (sena.length) ut += rad(antal(sena.length, 'uppgift', 'uppgifter') + ' med sista datum inom två veckor eller passerat: ' + esc(sena.slice(0, 3).map(function (u) { return u.text; }).join(', ')) + (sena.length > 3 ? ' …' : '') + '.',
       '<button class="btn btn-secondary btn-small" data-action="styr-vy" data-v="uppgifter">Uppgifter</button>');
     if (styrBeh('upp')) {
+      var rk = revisorStatus();
+      if (rk.saknasRevisorer || rk.jav.length) ut += rad(rk.jav.length ? esc(rk.jav.join(', ')) + ' är vald både till styrelsen och som revisor eller revisorssuppleant.' : 'Det saknas ' + antal(rk.saknasRevisorer, 'revisor', 'revisorer') + ' jämfört med stadgarna.',
+        '<button class="btn btn-secondary btn-small" data-action="styr-vy" data-v="uppdrag">Revisorer</button>');
       var gar = K.uppdragSomGarUt(uppData(), K.laggTillManader(nu0, 3), arsmotesdatum());
       if (gar.length) ut += rad(antal(gar.length, 'förtroendeuppdrag går', 'förtroendeuppdrag går') + ' ut inom tre månader.', '<button class="btn btn-secondary btn-small" data-action="styr-vy" data-v="uppdrag">Förtroendeuppdrag</button>');
     }
@@ -15164,7 +15255,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -16607,6 +16698,13 @@ var NYHETER = [
       if (!window.confirm('Ta bort de inlästa stadgarna och granskningarna från appen? Originalfilen påverkas inte.')) return;
       andraStyr('styr', Object.assign({}, styrData(), { stadgar: [] }));
       visa('Stadgarna är borttagna från appen.');
+    },
+    'revisionsberattelse-mall': function () {
+      var ar = aktivt(); if (!ar) throw new Error('Det finns inget räkenskapsår.');
+      var rev = styrBeh('upp') ? revisorStatus().revisorer : [];
+      var f = store.forening || {};
+      laddaNerWord('Revisionsberättelse ' + K.arNamn(ar) + '.docx', K.revisionsberattelseXml({ forening: f.namn, orgnr: f.orgnr, start: ar.start, slut: ar.slut, revisorer: rev }))
+        .then(function () { visa('Mallen är nedladdad. Revisorerna fyller i, skriver under och lämnar den till styrelsen, som lägger den i ÅM-mappen.'); }, function (err) { visa(err.message, true); });
     },
     'stadgar-samlad': function () {
       var st = aktuellaStadgar(), listor = samladeListor();

@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Revisorer (testversion 1.89-test.3)
+
+- Antalet revisorer och suppleanter läses ur stadgarna (`revisorKravIStadgar`) och jämförs med förtroendeuppdragen som gäller i dag (`revisorKontroll`), med varning för jäv när samma namn är revisor och vald till styrelsen. Kortet Revisorer under Förtroendeuppdrag och Årsmötet, och en rad under Att göra.
+- Mall för revisionsberättelsen som Word (`revisionsberattelseXml`), med underskriftsrader för de valda revisorerna. Kan laddas ner även i läsläge.
+- Kontrollerat mot källorna 2026-11-29: Stockholms stad kräver revisionsberättelse undertecknad av "den eller de revisorer som valts på årsmötet". RF:s stadgar (3 kap. 1 §) kräver inte medlemskap för revisor; arbetstagare hos föreningen får inte vara revisor.
+- Elektronisk underskrift av revisionsberättelsen väntar: revisorerna har bara läsbehörighet i OneDrive och kan inte spara en underskrift.
+
 ## Samlad stadgegranskning (testversion 1.89-test.2)
 
 - Granskning mot flera kravlistor i ett AI-anrop (`samladGranskningsUppdrag`, `SAMLAD_SCHEMA`). Kraven får id `lista:krav`. Svaret normaliseras (`normaliseraSamlad`): bedömning per krav, högst ett förslag per paragraf och nivå (dubbletter slås ihop och markeras som krock), bedömning per källa för varje förslag, krav som kan uppfyllas utan stadgeändring (`annatSatt`), krav om arbetssätt och krav utan bedömning.
