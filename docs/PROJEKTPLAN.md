@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Rubriken på telefon (testversion 1.92-test.1)
+
+- Telefon: rutnät med Plätts märke (bock och ordet plätt) till vänster, föreningens logotyp och namn centrerat och året under, bilden till höger. Långa namn kortas med tre punkter.
+- Årsväljaren grupperar åren (`optgroup`: Räkenskapsår, Arkivkopior från Excel); arkivår heter "2025 arkiv" och får klassen `arkiv`. Ordet Räkenskapsår döljs visuellt på telefon men finns kvar för skärmläsare.
+
 ## Version 1.91 (rättelse, släppt till alla 2026-11-29)
 
 - Fel: medlemsregistret skrevs över med ett tomt register i OneDrive. Om webbläsarens kopia av registret saknades men eTag för filen var kvar hämtades inte filen, och vid nästa sparning räknades det tomma registret som en ändring och skrevs över filen (med If-Match som stämde). Utan eTag skrevs filen dessutom utan villkor.
