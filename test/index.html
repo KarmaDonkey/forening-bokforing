@@ -608,6 +608,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.92', datum: '2026-11-29',
+    nyheter: [
+      'PDF-visare i appen: Visa öppnar fakturor, kvitton, årsmöteshandlingar, årsrapporten, protokoll, utlägg, revisionsberättelsen och inlästa underlag direkt i Plätt, med zoom, Dela, Ladda ner och Skriv ut.',
+      'Ny rubrik på telefon: Plätts märke till vänster, föreningens logotyp och namn centrerat med året under, och synkstatusen centrerad. Åren i listan är grupperade under Räkenskapsår och Arkivkopior från Excel, och arkivår heter till exempel "2025 arkiv".',
+      'Logotypen i PDF:er läggs mot vit bakgrund, så att den grå kanten vid en genomskinlig logotyp försvinner, och PDF:erna blir mindre.'
+    ]
+  },
+  {
     version: '1.92-test.4', datum: '2026-11-29',
     nyheter: [
       'PDF-visare i appen: tryck på Visa så öppnas PDF:en direkt i Plätt, med sidorna under varandra, zoom och knapparna Dela, Ladda ner och Skriv ut. Det gäller fakturor, kvitton, årsmöteshandlingar, årsrapporten, protokoll, utlägg och revisionsberättelsen.',
@@ -1605,6 +1613,8 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.92', rubrik: 'Visa PDF:er i appen', text: 'Tryck på Visa så öppnas fakturor, protokoll, årsrapporten och underlag direkt i Plätt, med zoom, Dela, Ladda ner och Skriv ut.', vy: 'dokument' },
+  { version: '1.92', rubrik: 'Ny rubrik på telefon', text: 'Föreningens namn och år står centrerat, och åren i listan är grupperade i räkenskapsår och arkivkopior.', vy: 'oversikt' },
   { version: '1.90', rubrik: 'Ny ordning i Styrelsen', text: 'Sex flikar i stället för tio. Årsmötet är indelat i steg, ärenden och revision ligger under Årsmötet, och Utskick under Kontakter.', vy: 'arsmote', roller: STYR },
   { version: '1.90', rubrik: 'Inställningar i flikar', text: 'Föreningen, År och arkiv, AI-hjälp, Min sida och Om Plätt. Moms och avsändare för mejl finns under Föreningen.', vy: 'in-forening', roller: ['admin', 'kassor'] },
   { version: '1.89', rubrik: 'Handlingar inför mötet', text: 'Lägg underlag, bilagor och beslutsförslag på dagordningen och skicka ut. Styrelsen läser i förväg, ställer frågor och visar vad de tycker om förslagen.', vy: 'st-moten', roller: STYR },
