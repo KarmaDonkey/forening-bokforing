@@ -597,6 +597,12 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.92-test.2', datum: '2026-11-29',
+    nyheter: [
+      'PDF:er med logotyp: logotypen läggs mot vit bakgrund innan den sätts in, så att den tunna grå kanten vid en genomskinlig logotyp försvinner. Stora logotyper krymps, så att PDF:erna blir mindre. Logotypfilen ändras inte.'
+    ]
+  },
+  {
     version: '1.92-test.1', datum: '2026-11-29',
     nyheter: [
       'Ny rubrik på telefon: Plätts märke med bock och namn till vänster (öppnar Om Plätt), föreningens logotyp och namn centrerat med året under, och din bild till höger.',
@@ -5798,6 +5804,14 @@ var NYHETER = [
     return ersattMote(styr, Object.assign({}, m, { paket: Object.assign({}, m.paket || {}, { sammanfattning: utanPersonnummer(String(text || '').trim()) }) }));
   }
 
+  // Logotypen i PDF:er: storlek i pixlar som ryms inom max åt båda hållen, utan att förstora.
+  function logoPdfStorlek(b, h, max) {
+    b = Number(b) || 0; h = Number(h) || 0; max = max || 800;
+    if (!b || !h) return { b: max, h: max };
+    var s = Math.min(1, max / Math.max(b, h));
+    return { b: Math.max(1, Math.round(b * s)), h: Math.max(1, Math.round(h * s)) };
+  }
+
   // ---------- Säker skrivning till OneDrive ----------
   // Villkoret för att skriva en fil: med eTag bara om filen inte har ändrats sedan den lästes,
   // utan eTag bara om filen inte finns. Då skrivs en befintlig fil aldrig över utan att den först har lästs.
@@ -7351,6 +7365,7 @@ var NYHETER = [
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
     skrivVillkor: skrivVillkor,
+    logoPdfStorlek: logoPdfStorlek,
     farSkrivaRegister: farSkrivaRegister,
     dokumentMoms: dokumentMoms,
     dokumentDelning: dokumentDelning,
@@ -10561,7 +10576,29 @@ var NYHETER = [
     }).then(function (rec) {
       if (!rec) { logoUrl = null; logoSaknas = true; return; }
       return blobTillBase64(rec.blob).then(function (b64) { logoUrl = 'data:' + (rec.blob.type || 'image/png') + ';base64,' + b64; });
-    }).catch(function () { logoUrl = null; });
+    }).catch(function () { logoUrl = null; }).then(forberedLogoPdf);
+  }
+  // Logotypen för PDF:er läggs mot vit bakgrund och sparas som JPEG. En genomskinlig PNG ger annars en tunn
+  // grå kant i bildens ytterkant i vissa PDF-läsare (iPhone, Mac). Stora logotyper krymps samtidigt.
+  var logoPdfUrl = null;
+  function forberedLogoPdf() {
+    logoPdfUrl = null;
+    if (!logoUrl) return Promise.resolve();
+    var kalla = logoUrl;
+    return new Promise(function (klar) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var st = K.logoPdfStorlek(img.naturalWidth, img.naturalHeight, 800);
+          var c = document.createElement('canvas'); c.width = st.b; c.height = st.h;
+          var x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, st.b, st.h); x.drawImage(img, 0, 0, st.b, st.h);
+          if (logoUrl === kalla) logoPdfUrl = c.toDataURL('image/jpeg', 0.92);
+        } catch (e) { /* då används originalet */ }
+        klar();
+      };
+      img.onerror = function () { klar(); };
+      img.src = kalla;
+    });
   }
 
   // Föreningens logotyp som ikon i webbläsarfliken (och som ikon på hemskärmen), när den finns.
@@ -10812,10 +10849,11 @@ var NYHETER = [
   function ritaLogo(doc, x, y, maxB, maxH) {
     if (!logoUrl) return 0;
     try {
-      var prop = doc.getImageProperties(logoUrl);
+      var bild = logoPdfUrl || logoUrl;
+      var prop = doc.getImageProperties(bild);
       var skala = Math.min(maxB / prop.width, maxH / prop.height);
       var b = prop.width * skala, h = prop.height * skala;
-      doc.addImage(logoUrl, prop.fileType || 'JPEG', x, y, b, h);
+      doc.addImage(bild, prop.fileType || 'JPEG', x, y, b, h);
       return h;
     } catch (e) { return 0; }
   }
@@ -15153,6 +15191,7 @@ var NYHETER = [
         LISTNYCKLAR.forEach(function (k) { store[k] = []; });
         var logo = zip.file('logotyp');
         logoUrl = logo ? URL.createObjectURL(await logo.async('blob')) : null;
+        await forberedLogoPdf();
         vy = 'rapporter';
         visa('Revisionspaketet är öppnat.');
       } catch (err) { visa(err.fel ? err.fel.join(' ') : 'Paketet kunde inte öppnas: ' + err.message, true); }
@@ -18258,7 +18297,7 @@ var NYHETER = [
       taBortFil('logotyp');
       store.forening.harLogotyp = false;
       store.forening.logoOdId = null;
-      logoUrl = null;
+      logoUrl = null; logoPdfUrl = null;
       spara();
       visa('Logotypen är borttagen.');
     },

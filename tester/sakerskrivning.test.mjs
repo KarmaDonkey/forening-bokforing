@@ -20,3 +20,9 @@ test('ett tomt register skrivs aldrig över ett register i OneDrive', () => {
   assert.equal(K.farSkrivaRegister({ filFinns: false, lokaltHarData: false }), false, 'ingen tom fil skapas');
   assert.equal(K.farSkrivaRegister(), false);
 });
+
+test('logotypen i PDF:er krymps till högst 800 pixlar utan att förstoras', () => {
+  assert.deepEqual(json(K.logoPdfStorlek(2000, 1000, 800)), { b: 800, h: 400 });
+  assert.deepEqual(json(K.logoPdfStorlek(300, 600, 800)), { b: 300, h: 600 }, 'små bilder förstoras inte');
+  assert.deepEqual(json(K.logoPdfStorlek(0, 0)), { b: 800, h: 800 }, 'okänd storlek, t.ex. SVG');
+});
