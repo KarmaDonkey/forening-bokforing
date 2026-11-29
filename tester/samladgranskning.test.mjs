@@ -11,8 +11,9 @@ const st = K.normaliseraStadgar({ titel: 'Stadgar', andringsregel: '', paragrafe
 const A = { id: 'a', namn: 'Lista A', krav: [['rost', 'Rösträtt från 12 år', 'x'], ['oppen', 'Öppen för alla', 'x'], ['barn', 'Barnkonventionen', 'x']] };
 const B = { id: 'b', namn: 'Lista B', krav: [['oppen', 'Öppenhetskravet', 'x'], ['andamal', 'Ändamål', 'x']] };
 
-test('samlat uppdrag kräver minst två listor och tar med alla krav', () => {
-  assert.throws(() => K.samladGranskningsUppdrag(st, [A]), /minst två/);
+test('uppdraget kräver minst en lista och tar med alla krav', () => {
+  assert.throws(() => K.samladGranskningsUppdrag(st, []), /minst en/);
+  assert.match(K.samladGranskningsUppdrag(st, [A]).text, /a:rost/, 'en källa går också');
   const u = K.samladGranskningsUppdrag(st, [A, B]);
   assert.match(u.text, /- a:rost: Rösträtt från 12 år/);
   assert.match(u.text, /- b:andamal: Ändamål/);

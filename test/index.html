@@ -587,6 +587,16 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.90-test.1', datum: '2026-11-29',
+    nyheter: [
+      'Styrelsen har sex flikar i stället för tio: Möten, Uppgifter, Årsmötet, Stadgar, Förtroendeuppdrag och Kontakter och utskick.',
+      'Möten börjar med listan över möten och knappen Nytt möte. Alla beslut finns som en vy under Möten.',
+      'Årsmötet är indelat i steg som öppnas ett i taget: datum och förberedelser, ärenden och motioner, revision, ekonomisk redovisning och handlingar, och efteråt Stockholms stad. Steget för Stockholms stad kan döljas för föreningar som inte får stöd därifrån.',
+      'Stadgar har en enda granskning, mot en eller flera källor, och utkastet till nya stadgar kommer efter granskningen. Tidigare granskningar mot en källa finns kvar hopfällda.',
+      'Utskick ligger under Kontakter, och avsändaradressen är hopfälld längst ner. Förtroendeuppdrag visar en kort rad om revisorerna med länk till Årsmötet, Revision.'
+    ]
+  },
+  {
     version: '1.89', datum: '2026-11-29',
     nyheter: [
       'Mötespaket: handlingar inför varje möte med underlag, bilagor och beslutsförslag per punkt. Styrelsen läser i förväg, markerar Läst, ställer frågor per punkt och visar stöd för förslagen. Förslagen läggs i protokollet med ett klick.',
@@ -5107,7 +5117,7 @@ var NYHETER = [
     return ut;
   }
   function samladGranskningsUppdrag(st, listor) {
-    if (!listor || listor.length < 2) throw BokforingsFel('Välj minst två kravlistor för en samlad granskning.');
+    if (!listor || !listor.length) throw BokforingsFel('Välj minst en kravlista att granska mot.');
     return { schema: SAMLAD_SCHEMA, maxTokens: 24000,
       text: listor.map(function (l) { return 'Kravlista: ' + l.namn + '\n' + l.krav.map(function (k) { return '- ' + l.id + ':' + k[0] + ': ' + k[1] + '. ' + k[2]; }).join('\n'); }).join('\n\n') +
         '\n\nStadgarna:\n' + stadgarSomText(st),
@@ -8629,7 +8639,7 @@ var NYHETER = [
     var personer = styrPersonerMedEpost();
     var html = '<p class="faint" style="margin-top:0">Mejl till styrelsen när det behövs, aldrig automatiskt. Använd gärna WhatsApp-gruppen för att påminna, och mejlen för den samlade informationen.' +
       (avsandareKlar() ? ' Mejlen skickas från föreningens adress.' : kanSkickaDirekt() ? ' Mejlen skickas direkt från din e-post.' : ' Mejlen öppnas i ditt mejlprogram; slå på "Skicka mejl direkt från appen" på Min sida, eller logga in med föreningens adress nedan, för att skicka med ett klick.') + '</p>';
-    html += avsandarKort();
+    
     // Påminnelser
     if (kanPaminna()) {
       var sp = senastePaminnelse(), sedan = sp ? sp.tid : '';
@@ -8664,7 +8674,7 @@ var NYHETER = [
       '<div class="row" style="margin-top:8px">' + (skriv && valda.length ? '<button class="btn" data-action="utskick-skicka"' + (utskickVal.skickar ? ' disabled' : '') + '>' + (kanSkickaDirekt() ? 'Skicka till ' + antal(valda.length, 'person', 'personer') : 'Öppna i mejlprogrammet') + '</button>' : '') +
       '<button class="btn btn-secondary btn-small" data-action="utskick-wa">Kopiera kort version till WhatsApp</button>' +
       '<button class="btn btn-secondary btn-small" data-action="utskick-aterstall">Börja om från mallen</button></div></div>';
-    return html;
+    return html + '<details style="margin-top:12px"><summary class="faint">Avsändare för mejlen</summary>' + avsandarKort() + '</details>';
   }
 
   // ---------- Kontakter (styrelsens adressbok) ----------
@@ -8820,14 +8830,14 @@ var NYHETER = [
   }
   function vySamladGranskning(st, skriv) {
     var g = (st.granskningar || {}).samlad, valda = samladeListor(), niva = stadgeVal.niva || 'minimal';
-    var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Samlad granskning</h3>' +
-      '<p style="margin-top:0">Granska mot flera källor på en gång. Varje paragraf får ett förslag som löser kraven från alla källor, och det syns var kraven kommer ifrån.</p>' +
+    var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Granska stadgarna</h3>' +
+      '<p style="margin-top:0">Granska mot en eller flera källor. Varje paragraf får ett förslag som löser kraven från alla valda källor, och det syns var kraven kommer ifrån. Börja med Minimal: bara det som måste ändras.</p>' +
       '<fieldset style="border:0;padding:0;margin:0"><legend class="faint">Granska mot</legend>' + K.KRAVLISTOR.map(function (l) {
         return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center"><input type="checkbox" data-samladlista="' + l.id + '" style="width:auto"' + (stadgeVal.samlade[l.id] ? ' checked' : '') + '> ' + esc(l.namn) + '</label>';
       }).join('') + '</fieldset>' +
-      '<div class="row" style="margin-top:8px">' + (skriv && aiKanAnvandas() ? '<button class="btn" data-action="stadgar-samlad"' + (aiUtkast.arbetar || valda.length < 2 ? ' disabled' : '') + '>' +
-        (aiUtkast.arbetar === 'samlad' ? '✦ AI granskar … det kan ta en minut' : g ? '✦ Granska samlat igen' : '✦ Granska samlat') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>' +
-      (valda.length < 2 ? '<p class="faint">Välj minst två källor.</p>' : '');
+      '<div class="row" style="margin-top:8px">' + (skriv && aiKanAnvandas() ? '<button class="btn" data-action="stadgar-samlad"' + (aiUtkast.arbetar || !valda.length ? ' disabled' : '') + '>' +
+        (aiUtkast.arbetar === 'samlad' ? '✦ AI granskar … det kan ta en minut' : g ? '✦ Granska igen' : '✦ Granska') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>' +
+      (!valda.length ? '<p class="faint">Välj minst en källa.</p>' : '');
     if (!g) return html + '</div>';
     var kravNamn = {}; g.resultat.forEach(function (r) { kravNamn[r.krav] = r; });
     var alla = K.samladForslag(g, 'utokad').length, min = K.samladForslag(g, 'minimal');
@@ -8896,17 +8906,21 @@ var NYHETER = [
         '<button class="btn btn-secondary btn-small" data-action="stadgar-bort">Ta bort stadgarna</button></div>' : '') + '</div>';
     var utkast = stadgeUtkast();
     if (skriv && !utkast) html = html.replace('<button class="btn btn-secondary btn-small" data-action="stadgar-bort">', '<button class="btn btn-small" data-action="su-skapa">Ta fram nya stadgar</button><button class="btn btn-secondary btn-small" data-action="stadgar-bort">');
+    html += vySamladGranskning(st, skriv);
     if (utkast) html += vyStadgeUtkast(st, utkast, skriv);
     html += vyStadgeFraga(st);
-    html += vySamladGranskning(st, skriv);
+    // Granskningar mot en källa i taget från före 1.90 visas hopfällda, så att de inte försvinner.
+    var aldre = K.KRAVLISTOR.filter(function (l) { return (st.granskningar || {})[l.id]; });
+    if (!aldre.length) return html;
+    if (!aldre.some(function (l) { return l.id === stadgeVal.lista; })) stadgeVal.lista = aldre[0].id;
     var lista = K.kravlista(stadgeVal.lista) || K.KRAVLISTOR[0];
     var g = (st.granskningar || {})[lista.id];
-    html += '<div class="card ai-kort"><h3 style="margin-top:0">✦ Granska mot en källa</h3>' +
-      '<label for="stadgeLista">Granska mot</label><select id="stadgeLista" data-stadgelista style="width:auto;max-width:100%">' + K.KRAVLISTOR.map(function (l) {
+    html += '<details class="card"><summary><strong>Tidigare granskningar mot en källa</strong> <span class="faint">(' + aldre.length + ')</span></summary><div>' +
+      '<label for="stadgeLista">Granska mot</label><select id="stadgeLista" data-stadgelista style="width:auto;max-width:100%">' + aldre.map(function (l) {
         return '<option value="' + l.id + '"' + (l.id === lista.id ? ' selected' : '') + '>' + esc(l.namn) + '</option>';
       }).join('') + '</select>' +
       '<p class="faint">' + esc(lista.not) + ' Kravlistan kontrollerades ' + esc(lista.kontrollerad) + '.' + (lista.kallor.length ? ' Källa: ' + lista.kallor.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '</a>'; }).join(', ') + '.' : '') + '</p>' +
-      '<div class="row">' + (skriv && aiKanAnvandas() ? '<button class="btn" data-action="stadgar-granska"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'granska' ? '✦ AI granskar …' : g ? '✦ Granska igen' : '✦ Granska') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>';
+      '';
     if (g) {
       html += '<p style="margin-bottom:6px"><strong>Granskad ' + esc(g.datum || '') + ':</strong> ' + esc(g.sammanfattning) + '</p>' +
         '<div class="scroll"><table class="kortlista granskning"><thead><tr><th>Krav</th><th>Bedömning</th><th>I stadgarna</th><th>Kommentar och förslag</th></tr></thead><tbody>' +
@@ -8921,7 +8935,7 @@ var NYHETER = [
                 ' <button class="btn btn-secondary btn-small" data-action="su-infoga" data-krav="' + esc(r.krav) + '">Lägg in i ' + (utkast ? 'utkastet' : 'nya stadgar') + '</button>' : '') : '') + '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
     }
-    return html + '</div>';
+    return html + '</div></details>';
   }
 
   // Fakta och uppdrag för årsmötets texter.
@@ -11630,13 +11644,13 @@ var NYHETER = [
     ['rapporter', 'Rapporter'],
     ['bokslut', 'Bokslut'],
     ['kontoplan', 'Kontoplan'],
-    ['st-moten', 'Möten och protokoll'],
+    ['st-moten', 'Möten'],
     ['st-beslut', 'Beslut'],
     ['st-uppgifter', 'Uppgifter'],
     ['st-uppdrag', 'Förtroendeuppdrag'],
     ['st-arenden', 'Ärenden'],
     ['st-stadgar', 'Stadgar'],
-    ['st-kontakter', 'Kontakter'],
+    ['st-kontakter', 'Kontakter och utskick'],
     ['st-utskick', 'Utskick'],
     ['arsmote', 'Årsmötet'],
     ['staden', 'Stockholms stad'],
@@ -11650,7 +11664,7 @@ var NYHETER = [
     ['oversikt', 'Översikt', ['oversikt']],
     ['bokforing', 'Bokföring', ['inlasning', 'verifikationer', 'ny', 'dokument', 'huvudbok', 'rapporter', 'bokslut', 'kontoplan']],
     ['medlemmar', 'Medlemsregister', ['m-statistik', 'm-koppla', 'm-lista', 'm-betalare', 'm-avgifter', 'm-personuppgifter']],
-    ['styrelsen', 'Styrelsen', ['st-moten', 'st-beslut', 'st-uppgifter', 'st-uppdrag', 'st-arenden', 'st-stadgar', 'st-kontakter', 'st-utskick', 'arsmote', 'staden']],
+    ['styrelsen', 'Styrelsen', ['st-moten', 'st-uppgifter', 'arsmote', 'st-stadgar', 'st-uppdrag', 'st-kontakter']],
     ['installningar', 'Inställningar', ['arkiv', 'min', 'om']]
   ];
   var senastIGrupp = {};
@@ -11665,7 +11679,15 @@ var NYHETER = [
   var GRUPP_KORT = { medlemmar: 'Medlemmar' };
   function gruppFor(v) { var g = GRUPPER.find(function (x) { return x[2].indexOf(v) >= 0; }); return g ? g[0] : 'oversikt'; }
 
+  // Flikar som har flyttats (1.90): gamla länkar och knappar leder rätt.
+  var VYALIAS = {
+    'st-beslut': function () { vy = 'st-moten'; oppetMote = null; motesLage = 'beslut'; },
+    'st-arenden': function () { vy = 'arsmote'; amSteg = 'arenden'; },
+    'st-utskick': function () { vy = 'st-kontakter'; },
+    staden: function () { vy = 'arsmote'; amSteg = 'staden'; }
+  };
   function render() {
+    if (VYALIAS[vy]) VYALIAS[vy]();
     K.sattEgnaNummer(K.egnaNummerFor(store.forening));
     var ar = aktivt();
     document.getElementById('logoBricka').hidden = !logoUrl;
@@ -13475,16 +13497,42 @@ var NYHETER = [
 
   // ---------- Översikt och årsmötessidan ----------
 
+  var amSteg = 'forbered';
+  document.addEventListener('toggle', function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('am-steg') && t.open) {
+      amSteg = t.dataset.steg;
+      Array.prototype.forEach.call(document.querySelectorAll('details.am-steg'), function (d) { if (d !== t) d.open = false; });
+    }
+  }, true);
   function vyArsmoteSida(ar) {
     var fg = foregaende(ar);
-    var html = '<p class="faint" style="margin-top:12px">Årsmötet för räkenskapsåret <strong>' + esc(K.arNamn(ar)) + '</strong>. ' +
+    var html = '<h2>Årsmötet' + hjalp('arshjul') + '</h2><p class="faint" style="margin-top:0">Årsmötet för räkenskapsåret <strong>' + esc(K.arNamn(ar)) + '</strong>. ' +
       (fg && idag() <= ar.slut ? 'Årsmötet i år gäller oftast förra året: <button class="tag knapp-tag" data-action="valj-ar" data-ar="' + esc(K.arNamn(fg)) + '">Byt till ' + esc(K.arNamn(fg)) + '</button>' : 'Byt år överst om du förbereder ett annat årsmöte.') + '</p>';
+    var forbered = '';
     if (styrBeh('styr') === 'write') {
-      html += '<div class="card"><strong>Styrelsen:</strong> skriv årsmötets protokoll i appen utifrån föredragningslistan, och lägg in checklistan inför mötet som uppgifter med datum.' +
+      forbered += '<div class="card"><strong>Styrelsen:</strong> skriv årsmötets protokoll i appen utifrån föredragningslistan, och lägg in checklistan inför mötet som uppgifter med datum.' +
         '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="styr-arsmote-protokoll">Skapa årsmötesprotokoll</button>' +
         '<button class="btn btn-secondary btn-small" data-action="styr-uppg-arsmote">Lägg in checklistan som uppgifter</button></div></div>';
     }
-    return html + aiArsmoteKort(ar) + vyArsmotesHandlingar(ar) + revisorKort() + vyArsmotet(ar) + vyArsmote(ar);
+    var utanRubrik = function (h) { return h.replace(/^\s*<h2[^>]*>[\s\S]*?<\/h2>/, ''); };
+    var a = arsmoteData(ar), st = revData ? K.berattelseStatus(revData() ? K.hittaBerattelse(revData(), store.aktivt) : null) : null;
+    var arenden = styrBeh('styr') ? (styrData().arenden || []).filter(function (x) { return x.status === 'forslag' || x.status === 'arsmote'; }).length : 0;
+    var stegen = [
+      ['forbered', 'Datum och förberedelser', a.motesdatum ? 'Årsmötet ' + a.motesdatum : 'Ange datum', utanRubrik(vyArsmotet(ar)) + forbered + aiArsmoteKort(ar)],
+      styrBeh('styr') ? ['arenden', 'Ärenden och motioner', antal(arenden, 'öppet ärende', 'öppna ärenden'), vyArenden()] : null,
+      styrBeh('upp') ? ['revision', 'Revision', st && st.klar ? 'Revisionsberättelsen är underskriven' : st && st.finns ? 'Revisionsberättelsen pågår' : 'Revisorer och revisionsberättelse', revisorKort()] : null,
+      ['handlingar', 'Ekonomisk redovisning och handlingar', 'Resultat- och balansräkning, ÅM-mappen', utanRubrik(vyArsmote(ar)) + vyArsmotesHandlingar(ar)],
+      store.forening.staden === false ? null : ['staden', 'Efteråt: Stockholms stad', 'Årliga handlingar i Idrottsportalen', utanRubrik(vyStaden(ar)) +
+        (lasLage() ? '' : '<p class="faint"><button class="lank-text" data-action="staden-av">Föreningen får inte stöd från Stockholms stad – dölj steget</button></p>')]
+    ].filter(Boolean);
+    if (!stegen.some(function (x) { return x[0] === amSteg; })) amSteg = 'forbered';
+    html += stegen.map(function (x, i) {
+      return '<details class="am-steg card" data-steg="' + x[0] + '"' + (amSteg === x[0] ? ' open' : '') + ' style="padding:0"><summary style="padding:14px 16px;cursor:pointer"><strong>' + (i + 1) + '. ' + esc(x[1]) + '</strong> <span class="faint">' + esc(x[2]) + '</span></summary>' +
+        '<div style="padding:0 16px 14px">' + x[3] + '</div></details>';
+    }).join('');
+    if (store.forening.staden === false && !lasLage()) html += '<p class="faint"><button class="lank-text" data-action="staden-pa">Visa steget för Stockholms stad</button></p>';
+    return html;
   }
 
   function nastaFrister() {
@@ -13675,7 +13723,7 @@ var NYHETER = [
 
   // ---------- Styrelsen ----------
 
-  var STYRFLIKAR = [['moten', 'Möten och protokoll'], ['beslut', 'Beslut'], ['uppgifter', 'Uppgifter'], ['uppdrag', 'Förtroendeuppdrag'], ['arenden', 'Ärenden till årsmötet'], ['stadgar', 'Stadgar'], ['kontakter', 'Kontakter'], ['utskick', 'Utskick']];
+  var STYRFLIKAR = [['moten', 'Möten'], ['beslut', 'Beslut'], ['uppgifter', 'Uppgifter'], ['uppdrag', 'Förtroendeuppdrag'], ['arenden', 'Ärenden till årsmötet'], ['stadgar', 'Stadgar'], ['kontakter', 'Kontakter och utskick'], ['utskick', 'Utskick']];
   var UPPDRAGSROLLER = ['Ordförande', 'Vice ordförande', 'Kassör', 'Sekreterare', 'Ledamot', 'Suppleant', 'Revisor', 'Revisorssuppleant', 'Valberedning'];
   var ARENDETYPER = [['stadgar', 'Stadgeändring'], ['forslag', 'Styrelsens förslag'], ['motion', 'Motion']];
   var ARENDESTATUS = [['forslag', 'Förslag'], ['arsmote', 'Till årsmötet'], ['antaget', 'Antaget'], ['avslaget', 'Avslaget']];
@@ -13791,7 +13839,7 @@ var NYHETER = [
     if (bs === 'read') html += '<p class="faint">Du kan läsa styrelsens material men inte ändra det.</p>';
     else if (!bs) html += '<p class="faint">Du ser förtroendeuppdragen. Resten av styrelsens material är inte delat med dig.</p>';
     if (odNu.styrFel) html += '<p class="fel">' + esc(odNu.styrFel) + '</p>';
-    html += '<div class="arsmote-form">' + { moten: vyMoten, beslut: vyBeslut, uppgifter: vyUppgifter, uppdrag: vyUppdrag, arenden: vyArenden, stadgar: vyStadgar, kontakter: vyKontakter, utskick: vyUtskick }[styrVy](ar) + '</div>';
+    html += '<div class="arsmote-form">' + { moten: vyMoten, beslut: vyBeslut, uppgifter: vyUppgifter, uppdrag: vyUppdrag, arenden: vyArenden, stadgar: vyStadgar, kontakter: function () { return vyKontakter() + '<h2 id="utskick" style="margin-top:28px">Utskick</h2>' + vyUtskick(); }, utskick: vyUtskick }[styrVy](ar) + '</div>';
     if (odAnslutet() && od.styrMapp) html += '<p class="faint" style="font-size:.85em;margin-top:14px">Sparas i mappen ' + esc(od.styrMapp.namn) + ' i OneDrive. Alla i styrelsen kan ändra samtidigt; ändrar två personer samma sak visas det.</p>';
     return html;
   }
@@ -13813,21 +13861,27 @@ var NYHETER = [
     }).join('');
   }
 
+  var motesLage = 'moten', nyttMoteOppen = false;
   function vyMoten(ar) {
     var s = styrData(), skriv = styrBeh('styr') === 'write';
     var m0 = oppetMoteObj();
     if (m0) return (aktuellFlik(m0) === 'handlingar' ? vyHandlingar(ar, m0) : vyMote(ar, m0)) + '<div class="card"><h3 style="margin-top:0">Kommentarer om mötet</h3>' + kommentarTrad('mote', m0.id) + '</div>';
     oppetMote = null;
     var html = arsrapporterAttSkrivaUnder();
-    if (skriv) {
+    html += '<div class="row" role="group" aria-label="Visa" style="margin-bottom:10px">' +
+      '<button class="btn btn-small' + (motesLage === 'beslut' ? ' btn-secondary' : '') + '" data-action="styr-motes-lage" data-v="moten" aria-pressed="' + (motesLage !== 'beslut') + '">Möten</button>' +
+      '<button class="btn btn-small' + (motesLage === 'beslut' ? '' : ' btn-secondary') + '" data-action="styr-motes-lage" data-v="beslut" aria-pressed="' + (motesLage === 'beslut') + '">Alla beslut</button>' +
+      (skriv && motesLage !== 'beslut' ? '<button class="btn btn-small" data-action="styr-nytt-mote-visa" style="margin-left:auto">' + (nyttMoteOppen ? 'Stäng' : 'Nytt möte') + '</button>' : '') + '</div>';
+    if (motesLage === 'beslut') return html + vyBeslut();
+    if (skriv && nyttMoteOppen) {
       var am = arsmoteData(ar);
-      html += '<div class="card"><h3 style="margin-top:0">Nytt protokoll</h3><div class="row">' +
+      html += '<div class="card"><h3 style="margin-top:0">Nytt möte</h3><div class="row">' +
         '<select id="nyMotesTyp" style="width:auto" aria-label="Typ av möte">' + K.MOTESTYPER.map(function (t) { return '<option value="' + t[0] + '">' + esc(t[1]) + '</option>'; }).join('') + '</select>' +
         '<input id="nyMotesDatum" type="date" value="' + esc(idag()) + '" style="width:auto" aria-label="Datum">' +
         '<input id="nyMotesTid" type="time" style="width:auto" aria-label="Tid">' +
         '<input id="nyMotesPlats" placeholder="Plats" style="max-width:220px" aria-label="Plats">' +
-        '<button class="btn btn-small" data-action="styr-nytt-mote">Skapa protokoll</button></div>' +
-        '<p class="faint" style="margin-bottom:0">Protokollet får en mall med paragrafer som du ändrar fritt. Årsmötets protokoll följer föredragningslistan under Årsmötet' + (am.motesdatum ? ' (mötet ' + esc(am.motesdatum) + ')' : '') + '. ' +
+        '<button class="btn btn-small" data-action="styr-nytt-mote">Skapa mötet</button></div>' +
+        '<p class="faint" style="margin-bottom:0">Mötet får en dagordning från en mall som du ändrar fritt, både i handlingarna och i protokollet. Årsmötets protokoll följer föredragningslistan under Årsmötet' + (am.motesdatum ? ' (mötet ' + esc(am.motesdatum) + ')' : '') + '. ' +
         'Styrelsens sekreterare föreslås som protokollförare, men mötets funktionärer kan ändras för varje möte.</p></div>';
     }
     var lista = s.moten.slice().sort(function (a, b) { return a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0; });
@@ -14395,7 +14449,13 @@ var NYHETER = [
         '<label style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;max-width:100%">till ' + mandatVal('nyMandat') + '</label>' +
         '<button class="btn btn-small" data-action="styr-uppdrag-ny">Lägg till</button></div></div>';
     }
-    return html + uppdragTabell(skriv) + revisorKort();
+    var rk = revisorStatus();
+    html += uppdragTabell(skriv) + '<div class="card"><h3 style="margin-top:0">Revisorer</h3><p style="margin-top:0">' +
+      (rk.kravRevisorer ? 'Stadgarna säger ' + antal(rk.kravRevisorer, 'revisor', 'revisorer') + (rk.kravSuppleanter ? ' och ' + antal(rk.kravSuppleanter, 'suppleant', 'suppleanter') : '') + '. ' : '') +
+      'Valda nu: ' + (rk.revisorer.length ? esc(rk.revisorer.join(', ')) : 'ingen revisor') + (rk.suppleanter.length ? '; suppleant: ' + esc(rk.suppleanter.join(', ')) : '') + '.' +
+      (rk.saknasRevisorer || rk.saknasSuppleanter || rk.jav.length ? ' <span class="fel">Se varningen under Årsmötet, Revision.</span>' : '') + '</p>' +
+      '<div class="row"><button class="btn btn-secondary btn-small" data-action="till-am-steg" data-steg="revision">Revision och revisionsberättelse</button></div></div>';
+    return html;
   }
 
   var arendeRedigera = null;
@@ -16397,6 +16457,11 @@ var NYHETER = [
     'styr-vy': function (t) { vy = 'st-' + t.dataset.v; oppetMote = null; render(); },
     'styr-oppna': function (t) { vy = 'st-moten'; oppetMote = t.dataset.id; moteFlik = t.dataset.flik || null; paketRedigera = null; meddelande = null; render(); window.scrollTo(0, 0); },
     'styr-stang': function () { oppetMote = null; moteFlik = null; paketRedigera = null; meddelande = null; render(); },
+    'till-am-steg': function (t) { vy = 'arsmote'; amSteg = t.dataset.steg; meddelande = null; render(); window.scrollTo(0, 0); },
+    'staden-av': function () { store.forening = Object.assign({}, store.forening, { staden: false }); spara(); amSteg = 'forbered'; render(); },
+    'staden-pa': function () { var f = Object.assign({}, store.forening); delete f.staden; store.forening = f; spara(); amSteg = 'staden'; render(); },
+    'styr-motes-lage': function (t) { motesLage = t.dataset.v; oppetMote = null; render(); },
+    'styr-nytt-mote-visa': function () { nyttMoteOppen = !nyttMoteOppen; render(); },
     'styr-mote-flik': function (t) { moteFlik = t.dataset.flik; render(); },
     'styr-pk-lage': function (t) { paketRedigera = t.dataset.v === 'redigera'; render(); },
     'styr-pk-lank': function (t) {
@@ -16473,7 +16538,7 @@ var NYHETER = [
         funk = { ordforande: fp(o), sekreterare: fp(sk) };
       }
       var r = K.nyttMote(styrData(), { typ: typ, datum: varde('nyMotesDatum'), tid: varde('nyMotesTid'), plats: varde('nyMotesPlats'), dagordning: am.dagordning, funktionarer: funk, skapad: new Date().toISOString() });
-      oppetMote = r.mote.id;
+      oppetMote = r.mote.id; nyttMoteOppen = false; moteFlik = null; paketRedigera = null;
       andraStyr('styr', r.styr);
     },
     'styr-arsmote-protokoll': function () {
@@ -17442,7 +17507,7 @@ var NYHETER = [
     'till-revision': function (t) { store.aktivt = t.dataset.ar; spara(); vy = 'oversikt'; render(); setTimeout(function () { var el = document.getElementById('revKort'); if (el) el.scrollIntoView(); }, 50); },
     'stadgar-samlad': function () {
       var st = aktuellaStadgar(), listor = samladeListor();
-      if (!st || listor.length < 2) return;
+      if (!st || !listor.length) return;
       aiKorFor('samlad', function () {
         return aiSvar(K.samladGranskningsUppdrag(st, listor)).then(function (svar) {
           var g = Object.assign(K.normaliseraSamlad(svar, listor, st), { datum: idag() });
