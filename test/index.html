@@ -587,6 +587,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89-test.6', datum: '2026-11-29',
+    nyheter: [
+      'Revisionsberättelsen skrivs i Plätt och skrivs under elektroniskt av revisorerna. Revisorerna får skrivrätt till en egen mapp, Styrelsearbete/Revision, men till inget annat. Systemadministratören skapar mappen med ett klick, och den delas med alla som har rollen revisor.',
+      'Revisorn utgår från mallen, låser texten och väljer vilka som ska skriva under. Var och en skriver under med sitt Microsoft-konto, och en kontrollsumma visar att texten inte har ändrats. Det som väntar på revisorn syns under Väntar på dig.',
+      'När alla har skrivit under kan styrelsen spara den undertecknade revisionsberättelsen som PDF i ÅM-mappen, så bockas den av bland årsmötets handlingar.'
+    ]
+  },
+  {
     version: '1.89-test.5', datum: '2026-11-29',
     nyheter: [
       'Moms för momsregistrerade föreningar (tillval under Inställningar, År och arkiv): registreringsdatum, redovisningsperiod (helår, kvartal eller månad) och momsregistreringsnummer. Momskontona enligt BAS läggs till i kontoplanen.',
@@ -4592,7 +4600,7 @@ var NYHETER = [
     if (!d || d.format !== ROLLFORMAT || !Array.isArray(d.personer)) throw BokforingsFel('roller.json har ett okänt format.');
     // Rollen Styrelse (före 1.24) blir Ledamot.
     var roll = function (r) { return r === 'styrelse' ? 'ledamot' : r; };
-    return { format: ROLLFORMAT, personer: d.personer.map(function (p) { var x = { epost: normEpost(p.epost), roller: (p.roller || []).map(roll).filter(function (r, i, l) { return l.indexOf(r) === i; }) }; if (p.apelido) x.apelido = String(p.apelido); return x; }), skrivratt: normEpost(d.skrivratt), logg: d.logg || [], regMapp: d.regMapp || null, styrMapp: d.styrMapp || null, styrRot: d.styrRot || null, uppdragFil: d.uppdragFil || null };
+    return { format: ROLLFORMAT, personer: d.personer.map(function (p) { var x = { epost: normEpost(p.epost), roller: (p.roller || []).map(roll).filter(function (r, i, l) { return l.indexOf(r) === i; }) }; if (p.apelido) x.apelido = String(p.apelido); return x; }), skrivratt: normEpost(d.skrivratt), logg: d.logg || [], regMapp: d.regMapp || null, styrMapp: d.styrMapp || null, styrRot: d.styrRot || null, uppdragFil: d.uppdragFil || null, revMapp: d.revMapp || null };
   }
 
 
@@ -5232,25 +5240,91 @@ var NYHETER = [
       saknasRevisorer: krav.revisorer ? Math.max(0, krav.revisorer - rev.length) : (rev.length ? 0 : 1),
       saknasSuppleanter: krav.suppleanter ? Math.max(0, krav.suppleanter - supp.length) : 0 };
   }
-  // Mall för revisionsberättelsen som Word, för revisorerna att fylla i och skriva under.
-  function revisionsberattelseXml(f) {
+  // Mallen för revisionsberättelsen: rubrik, mottagare, stycken och underskrifter.
+  function revisionsberattelseMall(f) {
     f = f || {};
     var period = f.start && f.slut ? f.start + '–' + f.slut : '[räkenskapsåret]';
-    var flera = (f.revisorer || []).length !== 1;
-    var vi = flera ? 'Vi' : 'Jag', oss = flera ? 'oss' : 'mig';
-    var underskrifter = (f.revisorer && f.revisorer.length ? f.revisorer : ['[namn]']).map(function (n) {
-      return wordRad('\n\n_______________________________', { fore: 240, efter: 0 }) + wordRad(n + ', revisor', { efter: 120 });
-    }).join('');
+    var flera = (f.revisorer || []).length !== 1, vi = flera ? 'Vi' : 'Jag';
+    return { rubrik: 'Revisionsberättelse', till: 'Till årsmötet i ' + (f.forening || '[föreningens namn]') + (f.orgnr ? ', org.nr ' + f.orgnr : ''),
+      stycken: [vi + ' har granskat föreningens räkenskaper, bokföring och styrelsens förvaltning för räkenskapsåret ' + period + '.',
+        'Granskningen har utförts enligt god revisionssed för lekmannarevisorer. ' + vi + ' har gått igenom verifikationer och underlag i urval, kontrollerat att saldona stämmer med kontoutdragen och läst styrelsens protokoll.',
+        '[Skriv här om något särskilt har uppmärksammats, eller ta bort stycket.]',
+        'Räkenskaperna är förda på ett ordentligt sätt, och resultat- och balansräkningen ger en rättvisande bild av föreningens ekonomi.',
+        vi + ' tillstyrker att årsmötet fastställer resultat- och balansräkningen och beviljar styrelsens ledamöter ansvarsfrihet för räkenskapsåret.'],
+      ort: (f.ort || '[ort]') + ', [datum]', revisorer: f.revisorer && f.revisorer.length ? f.revisorer : ['[namn]'], flera: flera };
+  }
+  // Texten som revisorerna skriver under i appen (utan rader för underskrift; underskrifterna läggs till elektroniskt).
+  function revisionsberattelseText(f) {
+    var m = revisionsberattelseMall(f);
+    return [m.till, ''].concat(m.stycken.map(function (x) { return x + '\n'; })).join('\n').trim();
+  }
+  // Mall för revisionsberättelsen som Word, för revisorerna att fylla i och skriva under på papper.
+  function revisionsberattelseXml(f) {
+    var m = revisionsberattelseMall(f);
     return wordDokument(
-      wordRad('Revisionsberättelse', { fet: true, storlek: 36, efter: 120 }) +
-      wordRad('Till årsmötet i ' + (f.forening || '[föreningens namn]') + (f.orgnr ? ', org.nr ' + f.orgnr : ''), { storlek: 24, efter: 240 }) +
-      wordRad(vi + ' har granskat föreningens räkenskaper, bokföring och styrelsens förvaltning för räkenskapsåret ' + period + '.') +
-      wordRad('Granskningen har utförts enligt god revisionssed för lekmannarevisorer. ' + vi + ' har gått igenom verifikationer och underlag i urval, kontrollerat att saldona stämmer med kontoutdragen och läst styrelsens protokoll.') +
-      wordRad('[Skriv här om något särskilt har uppmärksammats, eller ta bort stycket.]', { farg: '888888' }) +
-      wordRad('Räkenskaperna är förda på ett ordentligt sätt, och resultat- och balansräkningen ger en rättvisande bild av föreningens ekonomi.') +
-      wordRad(vi + ' tillstyrker att årsmötet fastställer resultat- och balansräkningen och beviljar styrelsens ledamöter ansvarsfrihet för räkenskapsåret.') +
-      wordRad((f.ort || '[ort]') + ', [datum]', { fore: 240 }) + underskrifter +
-      wordRad('Mallen är ett förslag från Plätt. Revisor' + (flera ? 'erna' : 'n') + ' avgör själv' + (flera ? 'a' : '') + ' vad som ska stå. Kan ansvarsfrihet inte tillstyrkas, skriv varför. Ändra "' + oss + '" och "' + vi.toLowerCase() + '" efter antalet revisorer.', { storlek: 18, farg: '888888', fore: 360 }));
+      wordRad(m.rubrik, { fet: true, storlek: 36, efter: 120 }) + wordRad(m.till, { storlek: 24, efter: 240 }) +
+      m.stycken.map(function (x) { return wordRad(x, /^\[/.test(x) ? { farg: '888888' } : {}); }).join('') +
+      wordRad(m.ort, { fore: 240 }) +
+      m.revisorer.map(function (n) { return wordRad('\n\n_______________________________', { fore: 240, efter: 0 }) + wordRad(n + ', revisor', { efter: 120 }); }).join('') +
+      wordRad('Mallen är ett förslag från Plätt. Revisor' + (m.flera ? 'erna' : 'n') + ' avgör själv' + (m.flera ? 'a' : '') + ' vad som ska stå. Kan ansvarsfrihet inte tillstyrkas, skriv varför.', { storlek: 18, farg: '888888', fore: 360 }));
+  }
+  // ---------- Revisionsberättelsen med elektronisk underskrift ----------
+  // Revisorerna har en egen mapp (Styrelsearbete/Revision) där de får skriva. Där ligger filen med revisionsberättelserna.
+  // Underskriften gäller texten: kontrollsumman (SHA-256 av texten) sparas när berättelsen låses och av var och en som skriver under.
+  var REVFORMAT = 'foreningsbokforing-revision';
+  function revisionsBehorighet(roller) { return (roller || []).indexOf('revisor') >= 0 ? 'write' : null; }
+  function tomRevision() { return { format: REVFORMAT, berattelser: [] }; }
+  function normaliseraRevision(d) { return { format: REVFORMAT, berattelser: d && Array.isArray(d.berattelser) ? d.berattelser : [] }; }
+  function hittaBerattelse(rev, arId) { return (rev.berattelser || []).find(function (b) { return b.arId === arId; }) || null; }
+  function ersattBerattelse(rev, b) {
+    var finns = hittaBerattelse(rev, b.arId);
+    return Object.assign({}, rev, { berattelser: finns ? rev.berattelser.map(function (x) { return x.arId === b.arId ? b : x; }) : rev.berattelser.concat([b]) });
+  }
+  // Ett utkast kan ändras tills det låses för underskrift.
+  function sparaBerattelseUtkast(rev, x) {
+    var b = hittaBerattelse(rev, x.arId);
+    if (b && b.status !== 'utkast') throw BokforingsFel('Revisionsberättelsen är låst för underskrift och kan inte ändras.');
+    var text = utanPersonnummer(String(x.text || ''));
+    if (!text.trim()) throw BokforingsFel('Skriv revisionsberättelsen.');
+    return ersattBerattelse(rev, Object.assign({}, b || { id: styrId('rb'), arId: x.arId, skapad: x.tid || '' }, { arNamn: x.arNamn || (b && b.arNamn) || '', text: text, av: String(x.av || '').toLowerCase(), andrad: x.tid || '', status: 'utkast' }));
+  }
+  function lasBerattelse(rev, arId, undertecknare, kontrollsumma, tid) {
+    var b = hittaBerattelse(rev, arId);
+    if (!b) throw BokforingsFel('Det finns ingen revisionsberättelse för året.');
+    if (b.status !== 'utkast') throw BokforingsFel('Revisionsberättelsen är redan låst.');
+    if (!undertecknare || !undertecknare.length) throw BokforingsFel('Välj vilka revisorer som ska skriva under.');
+    if (!/^[0-9a-f]{64}$/.test(kontrollsumma || '')) throw BokforingsFel('Kontrollsumman saknas.');
+    return ersattBerattelse(rev, Object.assign({}, b, { status: 'last', last: tid || '', kontrollsumma: kontrollsumma, signaturer: [],
+      undertecknare: undertecknare.map(function (u) { return { epost: String(u.epost).toLowerCase(), namn: u.namn || u.epost }; }) }));
+  }
+  function lasUppBerattelse(rev, arId) {
+    var b = hittaBerattelse(rev, arId);
+    if (!b || b.status === 'utkast') return rev;
+    if ((b.signaturer || []).length) throw BokforingsFel('Någon har redan skrivit under. Revisionsberättelsen kan inte ändras.');
+    var n = Object.assign({}, b, { status: 'utkast' }); delete n.kontrollsumma; delete n.undertecknare; delete n.signaturer; delete n.last;
+    return ersattBerattelse(rev, n);
+  }
+  function signeraBerattelse(rev, arId, epost, namn, kontrollsumma, tid) {
+    var b = hittaBerattelse(rev, arId);
+    epost = String(epost || '').toLowerCase();
+    if (!b || b.status === 'utkast') throw BokforingsFel('Revisionsberättelsen är inte låst för underskrift.');
+    if (kontrollsumma !== b.kontrollsumma) throw BokforingsFel('Texten har ändrats sedan den låstes. Underskriften görs inte.');
+    if (!b.undertecknare.some(function (u) { return u.epost === epost; })) throw BokforingsFel('Du står inte bland dem som ska skriva under.');
+    if (b.signaturer.some(function (s) { return s.epost === epost; })) throw BokforingsFel('Du har redan skrivit under.');
+    var sig = b.signaturer.concat([{ epost: epost, namn: namn || epost, tid: tid || '', kontrollsumma: kontrollsumma }]);
+    var klar = b.undertecknare.every(function (u) { return sig.some(function (s) { return s.epost === u.epost; }); });
+    return ersattBerattelse(rev, Object.assign({}, b, { signaturer: sig, status: klar ? 'signerad' : 'last' }));
+  }
+  function berattelseStatus(b) {
+    if (!b) return { finns: false, klar: false, signerade: 0, antal: 0, vantar: [] };
+    var sig = b.signaturer || [], und = b.undertecknare || [];
+    return { finns: true, status: b.status, klar: b.status === 'signerad', signerade: sig.length, antal: und.length,
+      vantar: und.filter(function (u) { return !sig.some(function (s) { return s.epost === u.epost; }); }) };
+  }
+  // Revisionsberättelser som väntar på personens underskrift.
+  function berattelserAttSkrivaUnder(rev, epost) {
+    epost = String(epost || '').toLowerCase();
+    return ((rev && rev.berattelser) || []).filter(function (b) { return b.status === 'last' && berattelseStatus(b).vantar.some(function (u) { return u.epost === epost; }); });
   }
   // Jämförelse till årsmötet: nuvarande och föreslagen lydelse sida vid sida.
   function jamforelseWordXml(andringar, st, rubrik) {
@@ -7143,6 +7217,18 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    revisionsberattelseMall: revisionsberattelseMall,
+    revisionsberattelseText: revisionsberattelseText,
+    revisionsBehorighet: revisionsBehorighet,
+    tomRevision: tomRevision,
+    normaliseraRevision: normaliseraRevision,
+    hittaBerattelse: hittaBerattelse,
+    sparaBerattelseUtkast: sparaBerattelseUtkast,
+    lasBerattelse: lasBerattelse,
+    lasUppBerattelse: lasUppBerattelse,
+    signeraBerattelse: signeraBerattelse,
+    berattelseStatus: berattelseStatus,
+    berattelserAttSkrivaUnder: berattelserAttSkrivaUnder,
     MOMSSATSER: MOMSSATSER,
     MOMSKONTON: MOMSKONTON,
     MOMSKONTOPLAN: MOMSKONTOPLAN,
@@ -12978,6 +13064,7 @@ var NYHETER = [
       if (b.styr || b.uppdrag || od.styrMapp) {
         await synkaStyrelsen();
         if (od.styrRot || od.styrMapp) await sattDelning(od.styrRot || od.styrMapp, epost, b.styr, text);
+        if (revMapp()) await sattDelning(revMapp(), epost, K.revisionsBehorighet(roller), 'Du kan skriva revisionsberättelsen i Plätt och skriva under den elektroniskt. ' + text);
         var uf = odNu.roller && odNu.roller.uppdragFil;
         if (uf) {
           var textValb = 'Du har fått rollen ' + namn + ' i Plätt för ' + (store.forening.namn || 'föreningen') + '. Öppna förtroendeuppdragen med den här länken och logga in med ditt Microsoft-konto: ' + uppdragslank(uf);
@@ -12985,7 +13072,7 @@ var NYHETER = [
         }
       }
     }
-    fil = Object.assign({}, fil, { styrMapp: odNu.roller.styrMapp || fil.styrMapp || null, styrRot: odNu.roller.styrRot || fil.styrRot || null, uppdragFil: odNu.roller.uppdragFil || fil.uppdragFil || null });
+    fil = Object.assign({}, fil, { styrMapp: odNu.roller.styrMapp || fil.styrMapp || null, styrRot: odNu.roller.styrRot || fil.styrRot || null, uppdragFil: odNu.roller.uppdragFil || fil.uppdragFil || null, revMapp: odNu.roller.revMapp || fil.revMapp || null });
     if (!fil.regMapp && od.regMapp) fil.regMapp = { driveId: od.regMapp.driveId, id: od.regMapp.id, namn: od.regMapp.namn };
     await sparaRoller(fil);
   }
@@ -13393,6 +13480,10 @@ var NYHETER = [
         nya.slice(-3).map(function (k) { return '<span><button class="lank-text" data-action="djuplank" data-typ="' + k.typ + '" data-mal="' + esc(k.mal) + '">' + esc(k.avNamn || k.av) + ': ' + esc(k.text.slice(0, 90)) + '</button></span>'; }).join('') + '</div>' +
         '<button class="btn btn-secondary" data-action="kommentarer-lasta">Markera som lästa</button></div>';
     }
+    if (jag && odNu.revision && odNu.revision.data) K.berattelserAttSkrivaUnder(odNu.revision.data, jag).forEach(function (b) {
+      kort += '<div class="vantar-kort viktig">' + ikon(PENNA) + '<div class="vantar-text"><strong>Skriv under revisionsberättelsen</strong><span>' + esc(b.arNamn || '') + ' · ' + b.signaturer.length + ' av ' + b.undertecknare.length + ' har skrivit under</span></div>' +
+        '<button class="btn" data-action="till-revision" data-ar="' + esc(b.arId) + '">Läs och skriv under</button></div>';
+    });
     (v.handlingar || []).forEach(function (h) {
       kort += '<div class="vantar-kort viktig">' + ikon('<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>') + '<div class="vantar-text"><strong>' + (h.andrat ? 'Uppdaterade handlingar att läsa' : 'Läs handlingarna inför mötet') + '</strong><span>' +
         esc(motesNamn(h) + ' ' + kortDatum(h.datum)) + (h.tid ? ' kl ' + esc(h.tid.replace(':', '.')) : '') + '</span></div>' +
@@ -13429,6 +13520,7 @@ var NYHETER = [
     var rad = function (antalTxt, knapp) { return '<li><span class="bock" aria-hidden="true">!</span><div><div>' + antalTxt + '</div>' + (knapp ? '<div class="row" style="margin-top:6px">' + knapp + '</div>' : '') + '</div></li>'; };
     // Revisorn
     if (odAnslutet() && odNu.roller && K.harRoll(odNu.roller, mig(), 'revisor') && !K.kanFaSkrivratt(odNu.roller, mig())) {
+      html += revisionsKort(ar);
       html += '<div class="card"><h3 style="margin-top:0">Revisor</h3><p>Du läser föreningens bokföring. Börja gärna med guiden, och gå sedan till rapporterna och verifikationerna.</p>' +
         '<div class="row"><button class="btn btn-small" data-action="hjalp" data-nyckel="revisorn">Guide för revisorn</button><button class="btn btn-secondary btn-small" data-vy="rapporter">Rapporter</button><button class="btn btn-secondary btn-small" data-vy="verifikationer">Verifikationer</button></div></div>';
     }
@@ -14050,6 +14142,128 @@ var NYHETER = [
     }).join('') + '</tbody></table></div>';
   }
 
+  // ---------- Revisionsberättelsen: revisorernas egen mapp och elektronisk underskrift ----------
+  var REVMAPP = 'Revision', REVFIL = 'Revisionsberättelser.json';
+  var REV_LOKAL = OVNING ? LS + 'ovning:revision' : LSF + 'revision';
+  var revUtkast = {};
+  function revMapp() { return (odNu.roller && odNu.roller.revMapp) || null; }
+  function revLokal() { try { return K.normaliseraRevision(JSON.parse(localStorage.getItem(REV_LOKAL) || 'null')); } catch (e) { return K.tomRevision(); } }
+  function revData() { return odAnslutet() ? (odNu.revision && odNu.revision.data) || null : revLokal(); }
+  function arRevisor() { return OVNING || (odAnslutet() && odNu.roller && K.harRoll(odNu.roller, mig(), 'revisor')); }
+  function revisorerIRoller() {
+    if (!odNu.roller) return OVNING ? [{ epost: 'revisor1@exempel.se', namn: 'Revisor Ett (övning)' }, { epost: 'revisor2@exempel.se', namn: 'Revisor Två (övning)' }] : [];
+    return odNu.roller.personer.filter(function (p) { return (p.roller || []).indexOf('revisor') >= 0; }).map(function (p) { return { epost: p.epost, namn: K.visaPerson(odNu.roller, p.epost) }; });
+  }
+  async function hamtaRevision() {
+    var m = revMapp();
+    if (!m) { odNu.revision = { data: K.tomRevision(), eTag: null, saknas: true }; return; }
+    var url = '/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(REVFIL) + ':';
+    var meta = await graf(url, { tillat: [404], ra: true });
+    if (meta.status === 404) { odNu.revision = { data: K.tomRevision(), eTag: null }; return; }
+    var info = await meta.json();
+    var data = K.normaliseraRevision(await (await graf(url + '/content', { ra: true })).json());
+    odNu.revision = { data: data, eTag: info.eTag };
+  }
+  // Ändrar revisionsfilen. Krockar någon annans ändring hämtas filen igen och ändringen görs om.
+  async function revOperation(op) {
+    if (!odAnslutet()) { var ny0 = op(revLokal()); try { localStorage.setItem(REV_LOKAL, JSON.stringify(ny0)); } catch (e) { /* full */ } render(); return; }
+    var m = revMapp();
+    if (!m) throw new Error('Mappen Revision finns inte ännu.');
+    var url = '/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(REVFIL) + ':';
+    for (var i = 0; i < 4; i++) {
+      if (!odNu.revision || odNu.revision.saknas) await hamtaRevision();
+      var ny = op(odNu.revision.data), rub = { 'Content-Type': 'application/json' };
+      if (odNu.revision.eTag) rub['If-Match'] = odNu.revision.eTag; else rub['If-None-Match'] = '*';
+      var res = await graf(url + '/content', { method: 'PUT', headers: rub, body: JSON.stringify(ny), tillat: [412], ra: true });
+      if (res.status !== 412) { var post = await res.json(); odNu.revision = { data: ny, eTag: post.eTag }; render(); return; }
+      await hamtaRevision();
+    }
+    throw new Error('Revisionsberättelsen ändras av någon annan just nu. Försök igen.');
+  }
+  // Skapar mappen Revision i Styrelsearbete och ger revisorerna skrivrätt till den (och bara den).
+  async function skapaRevMapp() {
+    await sakerstallStyrMapp();
+    if (!od.styrRot) throw new Error('Styrelsearbete finns inte ännu. Samla appens mappar under Inställningar, År och arkiv, OneDrive.');
+    var mapp = await sakerstallUndermapp(od.styrRot.driveId, od.styrRot.id, REVMAPP);
+    var ref = { driveId: od.styrRot.driveId, id: mapp.id, namn: od.styrRot.namn + '/' + REVMAPP };
+    await hamtaRoller();
+    await sparaRoller(Object.assign({}, odNu.roller, { revMapp: ref }));
+    var text = 'Du kan nu skriva revisionsberättelsen för ' + (store.forening.namn || 'föreningen') + ' i Plätt och skriva under den elektroniskt. Logga in med ditt Microsoft-konto: ' + inbjudningslank();
+    var rev = revisorerIRoller();
+    for (var i = 0; i < rev.length; i++) await sattDelning(ref, rev[i].epost, 'write', text);
+    odNu.revision = null;
+    return rev.length;
+  }
+  async function revisionsPdf(b) {
+    var doc = nyPdf(await laddaJsPdf()), f = store.forening;
+    var V = 20, H = 190, NED = 275, y = 12 + (function () { var h = ritaLogo(doc, V, 12, 18, 16); return h ? h + 6 : 4; })();
+    var summa = await sha256(b.text);
+    var skriv = function (t, stil, storlek, farg) {
+      storlek = storlek || 10; doc.setFont('helvetica', stil || 'normal'); doc.setFontSize(storlek);
+      if (farg) doc.setTextColor.apply(doc, farg);
+      String(t == null ? '' : t).split('\n').forEach(function (st) { doc.splitTextToSize(pt(st), H - V).forEach(function (r) { if (y > NED) { doc.addPage(); y = 20; } doc.text(r, V, y); y += storlek * 0.45; }); });
+      doc.setTextColor(26, 26, 26);
+    };
+    skriv(f.namn || '', 'bold', 11); if (f.orgnr) skriv('Org.nr ' + f.orgnr, 'normal', 8.5, GRA); y += 6;
+    skriv('Revisionsberättelse ' + (b.arNamn || ''), 'bold', 16); y += 3;
+    if (b.status === 'utkast') { skriv('UTKAST', 'bold', 10, [170, 40, 40]); y += 2; }
+    skriv(b.text); y += 6;
+    if (b.status !== 'utkast') {
+      skriv('Elektroniska underskrifter', 'bold', 12, SKIFFER); y += 1;
+      b.undertecknare.forEach(function (u) {
+        var s = (b.signaturer || []).find(function (x) { return x.epost === u.epost; });
+        skriv('Revisor: ' + (u.namn || u.epost), 'bold', 10);
+        skriv(s ? 'Underskrivet ' + new Date(s.tid).toLocaleString('sv-SE') + ' av ' + s.epost + ' (inloggad med Microsoft-konto)' : 'Inte underskrivet ännu', 'normal', 9.5, s ? null : GRA);
+        y += 1.5;
+      });
+      y += 3;
+      skriv('Kontrollsumma (SHA-256) för texten när den låstes: ' + b.kontrollsumma, 'normal', 8.5);
+      skriv(summa === b.kontrollsumma ? 'Texten i den här utskriften har samma kontrollsumma, alltså är den oförändrad.' : 'OBS: texten har ändrats efter att den låstes.', 'normal', 8.5, summa === b.kontrollsumma ? GRA : [170, 40, 40]);
+      skriv('Revisionsberättelsen har skrivits under i Plätt. Varje revisor har loggat in med sitt Microsoft-konto och bekräftat att hen står bakom texten.', 'normal', 8.5, GRA);
+    }
+    return doc.output('blob');
+  }
+  function revisionsKort(ar) {
+    if (!ar) return '';
+    var html = '<div class="card" id="revKort"><h3 style="margin-top:0">Revisionsberättelse ' + esc(K.arNamn(ar)) + '</h3>';
+    if (odAnslutet() && !revMapp()) {
+      var admin = od.lage === 'agare' && styrBeh('styr') === 'write';
+      return html + '<p style="margin-top:0">Revisorerna kan skriva revisionsberättelsen i Plätt och skriva under den elektroniskt. De får då skrivrätt till en egen mapp, ' + esc(STYRARBETE + '/' + REVMAPP) + ', men till inget annat.</p>' +
+        (admin ? '<div class="row"><button class="btn btn-small" data-action="rev-mapp">Skapa mappen och dela med revisorerna</button></div>' : '<p class="faint">Den som har hand om rollerna skapar mappen här eller under Förtroendeuppdrag.</p>') + '</div>';
+    }
+    if (odAnslutet() && !odNu.revision) {
+      hamtaRevision().then(render, function (err) { odNu.revision = { data: K.tomRevision(), fel: err.message }; render(); });
+      return html + '<div id="revKortInre"><p class="faint">Hämtar…</p></div></div>';
+    }
+    return html + '<div id="revKortInre">' + revisionsKortInre(ar) + '</div></div>';
+  }
+  function revisionsKortInre(ar) {
+    var rev = revData(), b = rev ? K.hittaBerattelse(rev, store.aktivt) : null, st = K.berattelseStatus(b), revisor = arRevisor();
+    if (odNu.revision && odNu.revision.fel) return '<p class="fel">' + esc(odNu.revision.fel) + '</p>';
+    if (!b || b.status === 'utkast') {
+      if (!revisor) return '<p class="faint" style="margin:0">' + (b ? 'Revisorerna skriver på revisionsberättelsen.' : 'Revisorerna har inte börjat på revisionsberättelsen.') + '</p>';
+      var revs = revisorerIRoller();
+      var text = revUtkast[store.aktivt] != null ? revUtkast[store.aktivt] : b ? b.text : K.revisionsberattelseText({ forening: store.forening.namn, orgnr: store.forening.orgnr, start: ar.start, slut: ar.slut, revisorer: revs.map(function (r) { return r.namn; }) });
+      return '<p style="margin-top:0">Skriv revisionsberättelsen här. Mallen är ett förslag; ändra så att den stämmer med er granskning. När texten är klar låser du den, och sedan skriver varje revisor under.</p>' +
+        '<textarea id="revText" data-revtext rows="12" aria-label="Revisionsberättelsens text">' + esc(text) + '</textarea>' +
+        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="rev-spara">Spara utkast</button></div>' +
+        '<h4>Vilka ska skriva under?</h4>' + (revs.length ? revs.map(function (r) { return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center"><input type="checkbox" data-revund="' + esc(r.epost) + '" checked style="width:auto"> ' + esc(r.namn) + ' <span class="faint">' + esc(r.epost) + '</span></label>'; }).join('')
+          : '<p class="faint">Ingen har rollen revisor i Plätt. Lägg till revisorerna under Inställningar, Roller.</p>') +
+        '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="rev-las">Lås och skicka för underskrift</button></div>';
+    }
+    var html = '<p style="margin-top:0">' + (st.klar ? '<span class="tag ok">Underskriven av alla revisorer</span>' : '<span class="tag varning">Väntar på underskrift, ' + st.signerade + ' av ' + st.antal + '</span>') + ' <span class="faint">Låst ' + esc(klockslag(b.last)) + '</span></p>' +
+      '<details' + (st.klar ? '' : ' open') + '><summary>Texten</summary><p style="white-space:pre-wrap">' + esc(b.text) + '</p></details>' +
+      '<ul>' + b.undertecknare.map(function (u) { var s = b.signaturer.find(function (x) { return x.epost === u.epost; }); return '<li>' + esc(u.namn || u.epost) + ' – ' + (s ? '<span class="ok">underskrivet ' + esc(klockslag(s.tid)) + '</span>' : '<span class="faint">väntar</span>') + '</li>'; }).join('') + '</ul>';
+    var mina = OVNING ? st.vantar : st.vantar.filter(function (u) { return u.epost === mig(); });
+    if (revisor && mina.length) {
+      html += (OVNING ? '' : '<label style="font-weight:normal;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="revGodkann" style="width:auto"><span>Jag har läst revisionsberättelsen och står bakom den.</span></label>') +
+        '<div class="row">' + mina.map(function (u) { return '<button class="btn btn-small" data-action="rev-signera" data-epost="' + esc(u.epost) + '">Skriv under' + (OVNING ? ' som ' + esc(u.namn) : '') + '</button>'; }).join('') + '</div>';
+    }
+    html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="rev-pdf">Ladda ner PDF</button>' +
+      (revisor && !b.signaturer.length ? '<button class="btn btn-secondary btn-small" data-action="rev-las-upp">Lås upp och ändra</button>' : '') +
+      (st.klar && odAnslutet() && styrBeh('styr') === 'write' && od.styrRot ? '<button class="btn btn-secondary btn-small" data-action="rev-am">Spara i ÅM-mappen</button>' : '') + '</div>';
+    return html;
+  }
   // Revisorerna: valda jämfört med stadgarna, jäv, råd och mallen för revisionsberättelsen.
   function revisorStatus() {
     var st = (styrData().stadgar || []).filter(function (x) { return !x.utkast; }).pop() || null;
@@ -14071,8 +14285,8 @@ var NYHETER = [
       '<li>Revisorn behöver inte vara medlem om stadgarna inte kräver det. RF:s stadgar kräver inte medlemskap för revisorer, men den som är anställd av föreningen får inte vara revisor.</li>' +
       '<li>En förälder till ett barn i föreningen, någon från en annan förening eller en granne med vana vid siffror går bra. Uppdraget tar några timmar om året.</li>' +
       '<li>Stockholms stad kräver en revisionsberättelse undertecknad av den eller de revisorer som valts på årsmötet. En revisor räcker om stadgarna säger det.</li></ul></details>' +
-      '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen (Word)</button></div></div>';
-    return html;
+      '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen på papper (Word)</button></div></div>';
+    return html + revisionsKort(aktivt());
   }
   function vyUppdrag() {
     var skriv = styrBeh('upp') === 'write';
@@ -15593,7 +15807,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -15631,6 +15845,7 @@ var NYHETER = [
     var t = e.target;
     if (t.dataset.mf || t.dataset.pf || t.dataset.bf || t.dataset.ff) { try { styrInput(t); } catch (err) { visa(err.message, true); } return; }
     if (t.dataset.pk) { try { var pkPid = pidFor(Number(t.dataset.si)); andraStyr('styr', K.andraPunkt(styrData(), oppetMote, pkPid, (function () { var o = {}; o[t.dataset.pk] = t.value; return o; })()), false); } catch (err) { visa(err.message, true); } return; }
+    if (t.hasAttribute && t.hasAttribute('data-revtext')) { revUtkast[store.aktivt] = t.value; return; }
     if (t.dataset.pks) { try { andraStyr('styr', K.sparaPaketSammanfattning(styrData(), oppetMote, t.value), false); } catch (err) { visa(err.message, true); } return; }
     if (utlaggUtkast && (t.dataset.ut || t.dataset.utF)) {
       if (t.dataset.utF) utlaggUtkast[t.dataset.utF] = t.value;
@@ -17080,6 +17295,43 @@ var NYHETER = [
       setAktivt(res.ar); render();
       visa('Momsavräkningen är bokförd som verifikation ' + res.verifikation.nr + '.');
     },
+    'rev-mapp': function () {
+      visa('Skapar mappen och delar med revisorerna…');
+      skapaRevMapp().then(function (n) { render(); visa('Mappen ' + STYRARBETE + '/' + REVMAPP + ' är skapad' + (n ? ' och delad med ' + antal(n, 'revisor', 'revisorer') + '.' : '. Ingen har rollen revisor än; mappen delas när någon får rollen.')); }, function (err) { visa(err.message, true); });
+    },
+    'rev-spara': function () {
+      var text = varde('revText'), ar = aktivt();
+      revOperation(function (r) { return K.sparaBerattelseUtkast(r, { arId: store.aktivt, arNamn: K.arNamn(ar), text: text, av: mig(), tid: new Date().toISOString() }); })
+        .then(function () { delete revUtkast[store.aktivt]; visa('Utkastet är sparat.'); }, function (err) { visa(err.message, true); });
+    },
+    'rev-las': function () {
+      var text = varde('revText'), ar = aktivt(), id = store.aktivt;
+      var und = revisorerIRoller().filter(function (r) { var c = document.querySelector('[data-revund="' + r.epost + '"]'); return c && c.checked; });
+      if (!und.length) { visa('Välj vilka revisorer som ska skriva under.', true); return; }
+      if (!window.confirm('Lås revisionsberättelsen? Texten kan inte ändras när någon har skrivit under.')) return;
+      sha256(K.sparaBerattelseUtkast(K.tomRevision(), { arId: id, text: text }).berattelser[0].text).then(function (summa) {
+        return revOperation(function (r) { return K.lasBerattelse(K.sparaBerattelseUtkast(r, { arId: id, arNamn: K.arNamn(ar), text: text, av: mig(), tid: new Date().toISOString() }), id, und, summa, new Date().toISOString()); });
+      }).then(function () { delete revUtkast[id]; visa('Revisionsberättelsen är låst. Varje revisor skriver under när de loggar in.'); }, function (err) { visa(err.message, true); });
+    },
+    'rev-las-upp': function () { var id = store.aktivt; revOperation(function (r) { return K.lasUppBerattelse(r, id); }).catch(function (err) { visa(err.message, true); }); },
+    'rev-signera': function (t) {
+      if (!OVNING && !(document.getElementById('revGodkann') || {}).checked) { visa('Kryssa i att du har läst revisionsberättelsen och står bakom den.', true); return; }
+      var id = store.aktivt, b = K.hittaBerattelse(revData(), id), vem = OVNING ? t.dataset.epost : mig();
+      var u = b.undertecknare.find(function (x) { return x.epost === vem; }) || {};
+      sha256(b.text).then(function (summa) { return revOperation(function (r) { return K.signeraBerattelse(r, id, vem, u.namn || vem, summa, new Date().toISOString()); }); })
+        .then(function () { var st = K.berattelseStatus(K.hittaBerattelse(revData(), id)); visa('Du har skrivit under revisionsberättelsen.' + (st.klar ? ' Alla revisorer har nu skrivit under.' : '')); }, function (err) { visa(err.message, true); });
+    },
+    'rev-pdf': function () {
+      var b = K.hittaBerattelse(revData(), store.aktivt); if (!b) return;
+      revisionsPdf(b).then(function (blob) { laddaNer(K.sakertNamn('Revisionsberättelse ' + (b.arNamn || '') + (b.status === 'signerad' ? ' undertecknad' : '') + '.pdf'), blob, 'application/pdf'); }, function (err) { visa(err.message, true); });
+    },
+    'rev-am': function () {
+      var b = K.hittaBerattelse(revData(), store.aktivt), ar = aktivt(); if (!b) return;
+      var mapp = K.motesmapp('arsmote', (Number(ar.slut.slice(0, 4)) + 1) + '-01-01'), namn = K.sakertNamn('Revisionsberättelse ' + (b.arNamn || '') + ' undertecknad.pdf');
+      revisionsPdf(b).then(function (blob) { return sparaIMotesmapp(mapp, namn, blob, true); })
+        .then(function () { visa('Revisionsberättelsen är sparad som ' + namn + ' i ' + mapp + '.'); render(); }, function (err) { visa(err.message, true); });
+    },
+    'till-revision': function (t) { store.aktivt = t.dataset.ar; spara(); vy = 'oversikt'; render(); setTimeout(function () { var el = document.getElementById('revKort'); if (el) el.scrollIntoView(); }, 50); },
     'stadgar-samlad': function () {
       var st = aktuellaStadgar(), listor = samladeListor();
       if (!st || listor.length < 2) return;
