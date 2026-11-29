@@ -587,6 +587,12 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.89-test.8', datum: '2026-11-29',
+    nyheter: [
+      'Utlägg: bara utlägg som väntar på utbetalning syns direkt. Utbetalda utlägg ligger hopfällda längst ner, senaste först, med sammanställningen kvar. Inget tas bort.'
+    ]
+  },
+  {
     version: '1.89-test.7', datum: '2026-11-29',
     nyheter: [
       'Moms på fakturor: för en momsregistrerad förening anges priset utan moms och momssatsen per rad (25, 12, 6 eller 0 procent). Fakturan visar summa utan moms, moms per sats, att betala och momsregistreringsnumret.',
@@ -14631,7 +14637,17 @@ var NYHETER = [
     }
     var lista = (ar.utlagg || []).slice().reverse();
     if (!lista.length) return html + (utlaggUtkast ? '' : '<p class="muted">Inga utläggsredovisningar.</p>');
-    return html + lista.map(function (x) {
+    // Pågående utlägg syns direkt. Utbetalda ligger hopfällda längst ner, senaste först.
+    var klara = lista.filter(function (x) { return K.utlaggStatus(ar, x.id).klar; }), pagaende = lista.filter(function (x) { return klara.indexOf(x) < 0; });
+    var senast = function (x) { return K.utlaggStatus(ar, x.id).poster.reduce(function (m, u) { return (u.datum || '') > m ? u.datum : m; }, ''); };
+    klara.sort(function (a, b) { return senast(b) < senast(a) ? -1 : senast(b) > senast(a) ? 1 : 0; });
+    return html + (pagaende.length ? utlaggKort(ar, pagaende, lasbar) : '<p class="muted">Inga utlägg väntar på utbetalning.</p>') +
+      (klara.length ? '<details class="utbetalda-utlagg"' + (utlaggVisaKlara ? ' open' : '') + ' style="margin-top:12px"><summary><strong>Utbetalda utlägg (' + klara.length + ')</strong></summary>' + utlaggKort(ar, klara, lasbar) + '</details>' : '');
+  }
+  var utlaggVisaKlara = false;
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('utbetalda-utlagg')) utlaggVisaKlara = e.target.open; }, true);
+  function utlaggKort(ar, lista, lasbar) {
+    return lista.map(function (x) {
       var st = K.utlaggStatus(ar, x.id);
       var tag = st.klar ? '<span class="tag ok">utbetald</span>' : st.betalt ? '<span class="tag varning">delvis utbetald, ' + kr(st.kvar) + ' kr kvar</span>' : '<span class="tag">väntar på utbetalning</span>';
       return '<div class="card"><div class="row" style="justify-content:space-between"><div><strong>' + esc(x.person) + '</strong>' + (x.text ? ' · ' + esc(x.text) : '') + ' ' + tag + '</div><div class="belopp">' + kr(st.summa) + '</div></div>' +
