@@ -351,6 +351,7 @@
   .kom-lista li.klar .kom-bock { background: var(--guld); color: #2B2F3A; }
   .kom-knappar { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
   .moms-varning { border-left: 4px solid var(--guld); }
+  #moms, #deklaration, #revKort, #utskick, details.am-steg { scroll-margin-top: 140px; }
   .byt-forening { font-size: 12.5px; margin-left: 6px; }
   .om-slogan { font-size: 18px; font-weight: 600; margin-top: 0; }
   .ovning-banner .btn-secondary { background: #fff; color: #2B2F3A; border-color: rgba(43, 47, 58, 0.18); }
@@ -586,6 +587,14 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.90-test.2', datum: '2026-11-29',
+    nyheter: [
+      'Inställningar har flikarna Föreningen, År och arkiv, AI-hjälp, Min sida och Om Plätt. Under Föreningen finns föreningens uppgifter, moms, om föreningen får stöd från Stockholms stad och avsändaren för mejl.',
+      'Bokslut börjar med stegen. Moms och deklaration är egna steg i listan, och korten med detaljerna ligger under listan.',
+      'Översikten har en lista Att göra med bokföringen och styrelsen, i stället för två kort.'
+    ]
+  },
   {
     version: '1.90-test.1', datum: '2026-11-29',
     nyheter: [
@@ -1539,7 +1548,7 @@ var NYHETER = [
   { version: '1.89', rubrik: 'Samlad granskning av stadgarna', text: 'Granska mot Stockholms stad, Skatteverket och RF på en gång. Börja med det minimala: bara det som måste ändras.', vy: 'st-stadgar', roller: STYR },
   { version: '1.89', rubrik: 'Revisionsberättelse i Plätt', text: 'Revisorerna skriver revisionsberättelsen och skriver under den elektroniskt i en egen mapp. Plätt jämför också valda revisorer med stadgarna.', vy: 'st-uppdrag', roller: STYR.concat(['revisor']) },
   { version: '1.89', rubrik: 'Deklarationshjälp', text: 'Underlag för Inkomstdeklaration 3 under Bokslut: vad som är skattefritt, 75-procentsregeln och beloppen till bilagan Särskild uppgift.', vy: 'bokslut', roller: BOK },
-  { version: '1.89', rubrik: 'Moms för momsregistrerade föreningar', text: 'Slå på under Inställningar, År och arkiv om föreningen är momsregistrerad: momskonton, moms på fakturor och kvitton och momsrapport per period.', vy: 'arkiv', roller: BOK },
+  { version: '1.89', rubrik: 'Moms för momsregistrerade föreningar', text: 'Slå på under Inställningar, Föreningen om föreningen är momsregistrerad: momskonton, moms på fakturor och kvitton och momsrapport per period.', vy: 'in-forening', roller: BOK },
   { version: '1.88', rubrik: 'Flera föreningar', text: 'Arbetar du för flera föreningar kan du lägga till dem under Min sida och byta mellan dem. Var och en har sin egen huvudmapp och sin egen data.', vy: 'min' },
   { version: '1.88', rubrik: 'Kom igång', text: 'En checklista i översikten med det som behöver göras en gång för att föreningen ska kunna använda Plätt fullt ut.', vy: 'oversikt', roller: ['admin'] },
   { version: '1.88', rubrik: 'Momskoll', text: 'Plätt säger till om intäkter som kan vara momspliktiga, till exempel sponsring och försäljning, och hur nära föreningen är omsättningsgränsen.', vy: 'bokslut', roller: BOK },
@@ -7812,7 +7821,7 @@ var NYHETER = [
     '<li>Gå till <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> och logga in.</li>' +
     '<li>Välj <strong>API keys</strong> och sedan <strong>Create key</strong>. Skriv namnet Plätt och välj en lång giltighetstid, t.ex. 1 år.</li>' +
     '<li>Kopiera nyckeln (den visas bara en gång).</li>' +
-    '<li>Klistra in den här under <strong>År och arkiv → Claude</strong>, skriv in när den går ut och tryck Spara.</li>' +
+    '<li>Klistra in den här under <strong>Inställningar → AI-hjälp</strong>, skriv in när den går ut och tryck Spara.</li>' +
     '<li>Läs in de filer som inte gick igenom en gång till.</li></ol>';
 
   // Varning som syns överallt när nyckeln snart går ut, har gått ut eller avvisats.
@@ -7832,7 +7841,7 @@ var NYHETER = [
 
   async function claudeKlient() {
     var nyckel = (aiUppgifter('claude') || {}).nyckel;
-    if (!nyckel) throw new Error('Lägg in en API-nyckel för Claude under "År och arkiv" först.');
+    if (!nyckel) throw new Error('Lägg in en API-nyckel för Claude under Inställningar, AI-hjälp först.');
     if (!sdkModul) sdkModul = await import(SDK_URL);
     return new sdkModul.default({ apiKey: nyckel, dangerouslyAllowBrowser: true });
   }
@@ -7928,8 +7937,8 @@ var NYHETER = [
   } };
   function aiTjanst() { return AI_TJANSTER[K.aiTjanstFor(store.forening)] || AI_TJANSTER.claude; }
   async function aiSvar(uppdrag) {
-    if (!K.aiHjalpPa(store.forening)) throw new Error('AI-hjälpen är avstängd för föreningen. Den kan slås på under Inställningar, År och arkiv.');
-    if (!aiKonfigurerad()) throw new Error('AI-tjänsten ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' är inte inställd. Fyll i uppgifterna under Inställningar, År och arkiv.');
+    if (!K.aiHjalpPa(store.forening)) throw new Error('AI-hjälpen är avstängd för föreningen. Den kan slås på under Inställningar, AI-hjälp.');
+    if (!aiKonfigurerad()) throw new Error('AI-tjänsten ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' är inte inställd. Fyll i uppgifterna under Inställningar, AI-hjälp.');
     return aiTjanst().svar(uppdrag);
   }
 
@@ -7945,7 +7954,7 @@ var NYHETER = [
   }
   function aiKanAnvandas() { return K.aiHjalpPa(store.forening) && aiKonfigurerad(); }
   function aiSaknasHtml() { return '<span class="faint">' + esc(aiSaknasText()) + '</span> <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button>'; }
-  function aiSaknasText() { return !K.aiHjalpPa(store.forening) ? 'AI-hjälpen är avstängd för föreningen.' : 'Fyll i uppgifterna för ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' under Inställningar, År och arkiv, för att använda AI-hjälpen.'; }
+  function aiSaknasText() { return !K.aiHjalpPa(store.forening) ? 'AI-hjälpen är avstängd för föreningen.' : 'Fyll i uppgifterna för ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' under Inställningar, AI-hjälp, för att använda AI-hjälpen.'; }
 
   // Val av tjänst (för föreningen) och personliga uppgifter för den valda tjänsten.
   var AI_GUIDE = {
@@ -8674,7 +8683,7 @@ var NYHETER = [
       '<div class="row" style="margin-top:8px">' + (skriv && valda.length ? '<button class="btn" data-action="utskick-skicka"' + (utskickVal.skickar ? ' disabled' : '') + '>' + (kanSkickaDirekt() ? 'Skicka till ' + antal(valda.length, 'person', 'personer') : 'Öppna i mejlprogrammet') + '</button>' : '') +
       '<button class="btn btn-secondary btn-small" data-action="utskick-wa">Kopiera kort version till WhatsApp</button>' +
       '<button class="btn btn-secondary btn-small" data-action="utskick-aterstall">Börja om från mallen</button></div></div>';
-    return html + '<details style="margin-top:12px"><summary class="faint">Avsändare för mejlen</summary>' + avsandarKort() + '</details>';
+    return html + '<p class="faint" style="margin-top:12px">' + (avsandareKlar() ? 'Mejlen skickas från föreningens adress ' + esc(avsandare.konto) + '. ' : '') + 'Avsändaren ställs in under <button class="lank-text" data-action="till-forening">Inställningar, Föreningen</button>.</p>';
   }
 
   // ---------- Kontakter (styrelsens adressbok) ----------
@@ -11654,7 +11663,9 @@ var NYHETER = [
     ['st-utskick', 'Utskick'],
     ['arsmote', 'Årsmötet'],
     ['staden', 'Stockholms stad'],
+    ['in-forening', 'Föreningen'],
     ['arkiv', 'År och arkiv'],
+    ['in-ai', 'AI-hjälp'],
     ['min', 'Min sida'],
     ['om', 'Om Plätt']
   ];
@@ -11665,7 +11676,7 @@ var NYHETER = [
     ['bokforing', 'Bokföring', ['inlasning', 'verifikationer', 'ny', 'dokument', 'huvudbok', 'rapporter', 'bokslut', 'kontoplan']],
     ['medlemmar', 'Medlemsregister', ['m-statistik', 'm-koppla', 'm-lista', 'm-betalare', 'm-avgifter', 'm-personuppgifter']],
     ['styrelsen', 'Styrelsen', ['st-moten', 'st-uppgifter', 'arsmote', 'st-stadgar', 'st-uppdrag', 'st-kontakter']],
-    ['installningar', 'Inställningar', ['arkiv', 'min', 'om']]
+    ['installningar', 'Inställningar', ['in-forening', 'arkiv', 'in-ai', 'min', 'om']]
   ];
   var senastIGrupp = {};
   // Ikoner (tunna linjer) och korta namn för flikraden på telefon.
@@ -11761,6 +11772,8 @@ var NYHETER = [
       bokslut: vyBokslut,
       kontoplan: vyKontoplan,
       arkiv: vyArkiv,
+      'in-forening': function () { return vyForeningFlik(); },
+      'in-ai': function (a) { return vyAiInst(a); },
       min: vyMin,
       om: vyOm
     }[vy](ar);
@@ -12316,7 +12329,7 @@ var NYHETER = [
       resultat: '<button class="btn btn-small" data-action="bokfor-resultat">Bokför årets resultat</button>',
       last: '<button class="btn btn-small" data-action="las-aret">Lås året</button>'
     };
-    var html = (momsPa() ? momsKortRegistrerad(ar) : momsKort(ar, false).replace('<div class="card', '<div id="moms" class="card')) + deklarationsKort(ar) + '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
+    var html = '<h2>Bokslut ' + esc(namn) + hjalp('bokslut') + '</h2><div class="card"><p style="margin-top:0" class="muted">Gå igenom stegen uppifrån och ner. Gröna steg är klara.</p><ol class="checklista">';
     lista.forEach(function (x) {
       html += '<li class="' + (x.klar ? 'klar' : x.varning ? 'varning' : 'kvar') + '"><span class="bock" aria-hidden="true">' + (x.klar ? '✓' : x.varning ? '!' : '○') + '</span>' +
         '<div><div>' + esc(x.text) + '</div>' + (!x.klar && !lasLage() && steg[x.id] ? '<div class="row" style="margin-top:6px">' + steg[x.id] + '</div>' : '') + '</div></li>';
@@ -12333,9 +12346,20 @@ var NYHETER = [
         (!gjord && !lasLage() ? '<div class="row" style="margin-top:6px"><input type="date" id="dispDatum" style="width:auto" value="' + esc(standardDatum(store.ar[nasta])) + '">' +
           '<button class="btn btn-small" data-action="bokfor-disposition" data-ar="' + esc(nasta) + '">Bokför resultatdisposition</button></div>' : '') + '</div></li>';
     }
+    // Moms och deklaration som egna steg; detaljerna finns i korten under listan.
+    var dk = K.deklarationsunderlag(ar, ar.deklaration || {}), dl = (ar.deklaration || {}).lamnad;
+    var hopp = function (id, text) { return '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="till-del" data-id="' + id + '">' + text + '</button></div>'; };
+    if (momsPa()) {
+      var mp = K.momsperioder(ar, momsInst()), ml = (ar.moms && ar.moms.lamnade) || {}, kvar = mp.filter(function (p) { return !ml[p.id] && p.tom < idag(); });
+      html += '<li class="' + (kvar.length ? 'kvar' : 'klar') + '"><span class="bock" aria-hidden="true">' + (kvar.length ? '○' : '✓') + '</span><div><div>' +
+        (kvar.length ? 'Moms: ' + antal(kvar.length, 'period', 'perioder') + ' att deklarera och betala.' : 'Momsen är deklarerad för de perioder som har gått.') + '</div>' + hopp('moms', 'Momsrapporten') + '</div></li>';
+    }
+    html += '<li class="' + (dl ? 'klar' : 'kvar') + '"><span class="bock" aria-hidden="true">' + (dl ? '✓' : '○') + '</span><div><div>' +
+      (dl ? 'Deklarationen är lämnad (' + esc(dl) + ').' : 'Deklaration (Inkomstdeklaration 3): sista dag ' + esc(dk.frist) + '.') + '</div>' + hopp('deklaration', 'Underlaget') + '</div></li>';
     html += '</ol></div>';
-    html += '<div class="card">Handlingarna till årsmötet och det Stockholms stad behöver finns under <strong>Styrelsen</strong>. ' +
-      '<button class="btn btn-secondary btn-small" data-vy="arsmote">Till årsmötet</button> <button class="btn btn-secondary btn-small" data-vy="staden">Till Stockholms stad</button></div>';
+    html += (momsPa() ? momsKortRegistrerad(ar) : momsKort(ar, false).replace('<div class="card', '<div id="moms" class="card')) + deklarationsKort(ar);
+    html += '<div class="card">Handlingarna till årsmötet och det Stockholms stad behöver finns under <strong>Styrelsen, Årsmötet</strong>. ' +
+      '<button class="btn btn-secondary btn-small" data-vy="arsmote">Till årsmötet</button></div>';
     return html;
   }
 
@@ -12630,6 +12654,14 @@ var NYHETER = [
     return html + '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="ny-post" data-lista="' + nyckel + '">Lägg till</button></div>';
   }
 
+  // Fliken Föreningen: uppgifter, logotyp, moms, Stockholms stad och avsändaren för mejl.
+  function vyForeningFlik() {
+    var stad = store.forening.staden !== false, las = lasLage();
+    return vyForening() +
+      '<div class="card"><h3 style="margin-top:0">Stockholms stad</h3><label class="vaxel"><input type="checkbox" data-staden' + (stad ? ' checked' : '') + (las ? ' disabled' : '') + '> <span><strong>Föreningen får stöd från Stockholms stad</strong></span></label>' +
+      '<p class="faint" style="margin-bottom:0">Då visar Årsmötet ett steg för de årliga handlingarna i Idrottsportalen.</p></div>' +
+      (styrBeh('styr') ? avsandarKort().replace('>Avsändare</h3>', '>Avsändare för mejl</h3>') : '');
+  }
   function vyForening() {
     var f = store.forening;
     var html = '<h2 id="forening-installning">Föreningen</h2><div class="card"><p class="faint" style="margin-top:0">Uppgifterna används på fakturor och kvitton. De sparas bara i appen.</p><div class="grid2">' +
@@ -12797,7 +12829,7 @@ var NYHETER = [
     return html + vyArkivRest(ar);
   }
 
-  function vyArkivRest(ar) {
+  function vyAiInst(ar) {
     var html = '';
     var aiPa = K.aiHjalpPa(store.forening);
     html += '<h2 id="claude-installning">✦ AI-hjälp</h2><div class="card">' +
@@ -12822,7 +12854,11 @@ var NYHETER = [
           (lasNyckel() ? '<button class="btn btn-secondary btn-small" data-action="avbryt-byt-nyckel">Avbryt</button>' : '') + '</div>' +
           '<details style="margin-top:8px"><summary class="faint">Hur skaffar jag en nyckel?</summary>' + NY_NYCKEL_STEG + '</details>')) : '') +
       '</div>';
-    html += vyForening();
+    return html;
+  }
+
+  function vyArkivRest(ar) {
+    var html = '';
     html += '<h2>Säkerhetskopia och export</h2><div class="card"><p>' + (odAnslutet()
       ? 'Bokföringen och underlagen sparas i OneDrive. En säkerhetskopia (JSON) är ändå bra att ta ibland, till exempel inför årsbokslutet.'
       : 'Bokföringen sparas bara i den här webbläsaren. Exportera en säkerhetskopia regelbundet, eller koppla appen till OneDrive ovan. Inlästa filer ingår inte i säkerhetskopian.') + '</p><div class="row">' +
@@ -13704,13 +13740,14 @@ var NYHETER = [
         if (mk.niva === 'nara' || mk.niva === 'over') gor += rad(MOMSNIVA[mk.niva][0] + ' (' + kr(mk.summa) + ' av ' + kr(mk.grans) + ').', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
         else if (mk.niva === 'info') gor += rad('Föreningen har intäkter som kan vara momspliktiga (' + kr(mk.summa) + '). Under gränsen, men bra att känna till.', '<button class="btn btn-secondary btn-small" data-vy="bokslut">Läs mer</button>');
       }
-      html += '<div class="card"><h3 style="margin-top:0">Att göra</h3>' + (gor ? '<ul class="checklista varningar">' + gor + '</ul>' : '<p class="ok" style="margin:0">Inget att göra just nu.</p>') + '</div>';
     }
-    // Styrelsen
-    if (styrBeh('styr')) {
-      var sp = styrPaminnelser(rad);
-      html += '<div class="card"><h3 style="margin-top:0">Styrelsen</h3>' + (sp ? '<ul class="checklista varningar">' + sp + '</ul>' : '<p class="ok" style="margin:0">Inget som väntar på dig.</p>') +
-        '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-vy="st-moten">Styrelsen</button></div></div>';
+    // Att göra: bokföringen och styrelsen i samma lista, med en rubrik per del när båda har något.
+    var bokGor = !lasLage() ? gor : '', styrGor = styrBeh('styr') ? styrPaminnelser(rad) : '';
+    if (!lasLage() || styrBeh('styr')) {
+      var delar = [];
+      if (bokGor) delar.push((styrGor ? '<h4 style="margin:4px 0">Bokföringen</h4>' : '') + '<ul class="checklista varningar">' + bokGor + '</ul>');
+      if (styrGor) delar.push((bokGor ? '<h4 style="margin:12px 0 4px">Styrelsen</h4>' : '') + '<ul class="checklista varningar">' + styrGor + '</ul>');
+      html += '<div class="card"><h3 style="margin-top:0">Att göra</h3>' + (delar.length ? delar.join('') : '<p class="ok" style="margin:0">Inget att göra just nu.</p>') + '</div>';
     }
     // På gång
     var frister = nastaFrister();
@@ -15971,7 +16008,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -16211,6 +16248,11 @@ var NYHETER = [
       if (odNu.visaArsmote || ['motesdatum', 'dagordning', 'rostalder', 'bidragnot'].indexOf(t.dataset.arsmote) >= 0) { odNu.arsmoteVersion = (odNu.arsmoteVersion || 0) + 1; render(); }
     }
     if (t.hasAttribute('data-stadgelista')) { stadgeVal.lista = t.value; render(); return; }
+    if (t.hasAttribute && t.hasAttribute('data-staden')) {
+      if (lasLage()) return;
+      var fs = Object.assign({}, store.forening); if (t.checked) delete fs.staden; else fs.staden = false;
+      store.forening = fs; spara(); render(); return;
+    }
     if (t.dataset.momsinst) {
       if (lasLage()) return;
       var mi = Object.assign({}, momsInst());
@@ -16457,6 +16499,7 @@ var NYHETER = [
     'styr-vy': function (t) { vy = 'st-' + t.dataset.v; oppetMote = null; render(); },
     'styr-oppna': function (t) { vy = 'st-moten'; oppetMote = t.dataset.id; moteFlik = t.dataset.flik || null; paketRedigera = null; meddelande = null; render(); window.scrollTo(0, 0); },
     'styr-stang': function () { oppetMote = null; moteFlik = null; paketRedigera = null; meddelande = null; render(); },
+    'till-del': function (t) { var el = document.getElementById(t.dataset.id); if (el) el.scrollIntoView({ block: 'start' }); },
     'till-am-steg': function (t) { vy = 'arsmote'; amSteg = t.dataset.steg; meddelande = null; render(); window.scrollTo(0, 0); },
     'staden-av': function () { store.forening = Object.assign({}, store.forening, { staden: false }); spara(); amSteg = 'forbered'; render(); },
     'staden-pa': function () { var f = Object.assign({}, store.forening); delete f.staden; store.forening = f; spara(); amSteg = 'staden'; render(); },
@@ -17840,14 +17883,14 @@ var NYHETER = [
         .catch(function (err) { visa(claudeFel(err), true); });
     },
     'till-ai-installning': function () {
-      vy = 'arkiv';
+      vy = 'in-ai';
       meddelande = null;
       render();
       var el = document.getElementById('claude-installning');
       if (el) el.scrollIntoView({ block: 'start' });
     },
     'till-claude-installning': function () {
-      vy = 'arkiv';
+      vy = 'in-ai';
       visaNyckelForm = true;
       meddelande = null;
       render();
@@ -17944,7 +17987,7 @@ var NYHETER = [
       render();
     },
     'till-forening': function () {
-      vy = 'arkiv'; meddelande = null; render();
+      vy = 'in-forening'; meddelande = null; render();
       var el = document.getElementById('forening-installning');
       if (el) el.scrollIntoView();
     },
