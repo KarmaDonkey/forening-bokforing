@@ -269,6 +269,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Samlad stadgegranskning (testversion 1.89-test.2)
+
+- Granskning mot flera kravlistor i ett AI-anrop (`samladGranskningsUppdrag`, `SAMLAD_SCHEMA`). Kraven får id `lista:krav`. Svaret normaliseras (`normaliseraSamlad`): bedömning per krav, högst ett förslag per paragraf och nivå (dubbletter slås ihop och markeras som krock), bedömning per källa för varje förslag, krav som kan uppfyllas utan stadgeändring (`annatSatt`), krav om arbetssätt och krav utan bedömning.
+- Två nivåer: minimal (bara där stadgarna strider mot ett krav eller kravet måste stå i stadgarna) och utökad (även rekommendationer). `samladForslag` väljer förslagen för en nivå; varje förslag har `omNiAvstar`.
+- Valda förslag läggs i utkastet till nya stadgar (`samladTillUtkast`). Granskningen sparas i `stadgar[].granskningar.samlad`.
+
 ## Mötespaket (testversion 1.89-test.1)
 
 - Handlingar inför mötet: dagordningen är mötets paragrafer, som får id (`medPunktIds`). Varje punkt kan få underlag, bilagor (`fil`, `lank`, `arende`, `stadgeutkast`, `ekonomi`) och ett beslutsförslag (`andraPunkt`, `laggTillBilaga`). Ekonomin bifogas som ögonblicksbild (`ekonomiOgonblick`). Protokollets text påverkas inte.
