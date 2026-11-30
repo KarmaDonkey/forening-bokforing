@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Version 1.96 (släppt till alla 2026-11-30)
+
+- Samlar testversion 1.96-test.1: OneDrive-raden centrerad mellan årsrutan och flikarna.
+
 ## OneDrive-raden centrerad (testversion 1.96-test.1)
 
 - På telefon flyttas statusraden (translateY i `justeraBild`) så att den står mitt mellan årsrutans underkant och flikradens överkant. Rubrikens höjd ändras inte.
