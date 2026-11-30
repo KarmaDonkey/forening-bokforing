@@ -626,6 +626,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.94', datum: '2026-11-30',
+    nyheter: [
+      'Årsrapportens underskriftssida fylls i med namn och roll för den ordinarie styrelsen enligt förtroendeuppdragen, en ruta per person, med ort och datum från Årsmötet. Den som inte ska skriva under kan kryssas bort.',
+      'Rubriken på telefon är i balans: Plätts cirkel och din bild har samma mittpunkt, i mitten av föreningens namn, året och OneDrive.',
+      'Rättelse: "OneDrive ✓" kunde hamna över flikraden på sidor med flikar. Nu ligger den alltid i rubriken.'
+    ]
+  },
+  {
     version: '1.94-test.3', datum: '2026-11-30',
     nyheter: [
       'Rubriken på telefon: föreningens namn, året och OneDrive ligger lite högre, och Plätts cirkel och din bild ligger i mitten av dem, med samma mittpunkt.'
@@ -1664,6 +1672,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.94', rubrik: 'Namn på underskriftssidan', text: 'Årsrapportens underskriftssida fylls i med styrelsens namn och roller från förtroendeuppdragen. Kryssa bort den som inte ska skriva under.', vy: 'rapporter', roller: BOK.concat(STYR) },
   { version: '1.93', rubrik: 'OneDrive med bock', text: 'Under året visar en liten bock att allt är sparat i OneDrive. Tryck på den för att se när det sparades och för att synka.', vy: 'oversikt' },
   { version: '1.92', rubrik: 'Visa PDF:er i appen', text: 'Tryck på Visa så öppnas fakturor, protokoll, årsrapporten och underlag direkt i Plätt, med zoom, Dela, Ladda ner och Skriv ut.', vy: 'dokument' },
   { version: '1.92', rubrik: 'Ny rubrik på telefon', text: 'Föreningens namn och år står centrerat, och åren i listan är grupperade i räkenskapsår och arkivkopior.', vy: 'oversikt' },
