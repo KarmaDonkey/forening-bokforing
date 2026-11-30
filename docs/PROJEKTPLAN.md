@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Påhittade AI-svar i demon (testversion 1.97-test.3)
+
+- `demoAiSvar(uppdrag, { idag })` i kärnan ger svar efter uppdragets schema: tolkning av kvitton, Fråga Plätt (med en sida att gå till), protokollutkast, stadgar, frågor om stadgarna, granskning (ett svar per krav i listan), samlad granskning, kallelse, verksamhetsberättelse och sammanfattning av handlingar. Okända scheman får ett svar som följer schemat.
+- `aiSvar` och `aiKonfigurerad` i appen använder dem i demon; inget skickas till någon AI-tjänst. Demoföreningen har stadgar (`DEMO_STADGAR`).
+
 ## Demo med rollbyte (testversion 1.97-test.2)
 
 - Adressen `?demo` öppnar en påhittad förening (Dansföreningen Kvarnbacken). Demon är ett övningsläge med egen lagring (`demo:` i webbläsaren); den riktiga appens inställningar (OneDrive, välkomstkort, sedda nyheter) rörs inte.

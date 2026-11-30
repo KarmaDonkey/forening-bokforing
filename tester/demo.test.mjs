@@ -83,3 +83,45 @@ describe('demoföreningen', () => {
     vyer.forEach((v) => assert.ok(K.DEMO_VYER[v], 'Demon saknar innehåll för vyn ' + v + '. Lägg till det i demoForening och i DEMO_VYER.'));
   });
 });
+
+describe('påhittade AI-svar i demon', () => {
+  const d = K.demoForening('2026-11-30');
+  const m = d.styrelsen.moten[0];
+  const opt = { idag: '2026-11-30' };
+  test('tolkning av ett kvitto ger ett giltigt förslag', () => {
+    const svar = K.demoAiSvar({ schema: K.TOLKNING_SCHEMA, text: 'Tolka underlaget.' }, opt);
+    const t = json(K.normaliseraTolkning(svar));
+    assert.ok(t);
+    assert.equal(svar.dokumenttyp, 'kvitto');
+    assert.match(svar.osakerhet, /Påhittad/);
+  });
+  test('protokollutkast, stadgar och fråga om stadgarna', () => {
+    const p = K.normaliseraProtokollutkast(K.demoAiSvar(K.protokollUppdrag(m, 'anteckningar'), opt), m);
+    assert.ok(p);
+    const st = K.normaliseraStadgar(K.demoAiSvar(K.stadgeStrukturUppdrag('text'), opt), { filnamn: 'stadgar.txt', inlast: '2026-11-30' });
+    assert.equal(st.paragrafer.length, 10);
+    assert.deepEqual(json(K.demoAiSvar(K.stadgeFragaUppdrag(st, 'Hur många revisorer?'), opt).paragrafer), ['8']);
+  });
+  test('granskningen svarar för varje krav i listan', () => {
+    const st = K.normaliseraStadgar(K.demoAiSvar(K.stadgeStrukturUppdrag('text'), opt), { filnamn: 's.txt', inlast: '2026-11-30' });
+    const lista = K.KRAVLISTOR[0];
+    const svar = K.demoAiSvar(K.granskningsUppdrag(st, lista), opt);
+    assert.equal(svar.resultat.length, lista.krav.length);
+    assert.ok(K.normaliseraGranskning(svar, lista));
+    const samlad = K.demoAiSvar(K.samladGranskningsUppdrag(st, K.KRAVLISTOR), opt);
+    assert.ok(samlad.resultat.length > 0 && samlad.forslag.length === 1);
+    assert.ok(K.normaliseraSamlad(samlad, K.KRAVLISTOR));
+  });
+  test('texter och Fråga Plätt', () => {
+    assert.match(K.demoAiSvar(K.kallelseUppdrag({}), opt).text, /Kallelse/);
+    assert.match(K.demoAiSvar(K.paketSammanfattningUppdrag(m, d.styrelsen), opt).text, /Sammanfattning/);
+    assert.match(K.demoAiSvar(K.verksamhetsberattelseUppdrag({}), opt).text, /Verksamhetsberättelse/);
+    const h = K.normaliseraHjalpsvar(K.demoAiSvar(K.hjalpUppdrag('Hur lägger jag till en medlem?', [], 'k', 'l'), opt), ['oversikt', 'm-lista']);
+    assert.equal(h.vy, 'm-lista');
+    assert.match(h.svar, /demon/);
+  });
+  test('okänt schema ger ett svar som följer schemat', () => {
+    const svar = K.demoAiSvar({ schema: { type: 'object', properties: { a: { type: 'string' }, b: { type: 'array', items: { type: 'string', enum: ['x', 'y'] } }, c: { type: 'boolean' } } } }, opt);
+    assert.deepEqual(json(svar), { a: 'Påhittat svar i demon (a).', b: ['x'], c: true });
+  });
+});
