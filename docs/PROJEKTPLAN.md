@@ -271,7 +271,7 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 
 ## Pannan bredvid knappen (testversion 1.98-test.12)
 
-- `stek` visar åter texten i knappen. `stekStor` ligger i knappraden till höger om knappen, utan synlig text (dold text för skärmläsare och `title`).
+- `stek` visar åter texten i knappen. `stekStor` ligger i knappraden till höger om knappen, utan synlig text. Under Bidrag direkt efter sökknappen (1.98-test.13) (dold text för skärmläsare och `title`).
 
 ## Bara pannan (testversion 1.98-test.11)
 

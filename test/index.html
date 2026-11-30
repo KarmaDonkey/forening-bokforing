@@ -673,6 +673,11 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.13', datum: '2026-11-30',
+    nyheter: [
+      'Under Bidrag ligger stekpannan direkt efter knappen Sök efter fler bidrag.'
+    ]
+  }, {
     version: '1.98-test.12', datum: '2026-11-30',
     nyheter: [
       'Knapparna visar åter vad Plätt gör, till exempel "Plätt granskar …". Den stora stekpannan ligger bredvid knappen, utan text.'
@@ -15875,7 +15880,8 @@ var NYHETER = [
     var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Hitta fler bidrag</h3><p style="margin-top:0">AI-hjälpen söker på nätet efter stiftelser, stipendier och andra utlysningar som kan passa föreningen, med länk till källan. Kontrollera alltid hos bidragsgivaren.</p>' +
       (!aiKanAnvandas() ? aiSaknasHtml() : !claude ? '<p class="faint">Sökningen på nätet kräver AI-tjänsten Claude.</p>' :
         '<div class="row"><button class="btn btn-secondary btn-small" data-action="bidrag-sok"' + (bidragArbetar.sok ? ' disabled' : '') + '>' + (bidragArbetar.sok ? stek('Plätt letar …') : 'Sök efter fler bidrag') + '</button>' +
-        '<button class="btn btn-secondary btn-small" data-action="hjalp-chatt">✦ Fråga bidragscoachen</button>' + (bidragArbetar.sok ? stekStor('Plätt letar efter bidrag på nätet. Det kan ta en minut.') : '') + '</div>');
+        (bidragArbetar.sok ? stekStor('Plätt letar efter bidrag på nätet. Det kan ta en minut.') : '') +
+        '<button class="btn btn-secondary btn-small" data-action="hjalp-chatt">✦ Fråga bidragscoachen</button></div>');
     if (bidragTraffar) html += bidragTraffar.length ? '<ul class="underlagslista" style="margin-top:10px">' + bidragTraffar.map(function (u, i) {
       return '<li style="margin:8px 0"><strong>' + esc(u.namn) + '</strong>' + (u.givare ? ' · ' + esc(u.givare) : '') + (u.frist ? ' · frist ' + esc(u.frist) : '') + '<br><span class="faint">' + esc(u.varfor) + '</span><br>' +
         '<a href="' + esc(u.url) + '" target="_blank" rel="noopener">Källa</a> · <button class="lank-text" data-action="bidrag-lagg-traff" data-i="' + i + '">Lägg till som ansökan</button></li>';
