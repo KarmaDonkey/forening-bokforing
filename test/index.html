@@ -626,6 +626,12 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.96-test.1', datum: '2026-11-30',
+    nyheter: [
+      'Rubriken på telefon: "OneDrive" med symbol står mitt i utrymmet mellan rutan med året och flikraden.'
+    ]
+  },
+  {
     version: '1.95', datum: '2026-11-30',
     nyheter: [
       'Rubriken på telefon: linjen genom mitten av Plätts cirkel och din bild går längs överkanten på rutan med året.'
@@ -12234,7 +12240,17 @@ var NYHETER = [
   // och mitten av bilden (och de andras bilder) i samma höjd som mitten av cirkeln.
   function justeraBild() {
     var nv = document.getElementById('narvaro'), pm = document.querySelector('header .platt-marke');
+    var sc = document.querySelector('#synkstatus .synk-chip');
+    if (sc) sc.style.transform = '';
     if (window.innerWidth > 700) { if (nv) nv.style.top = ''; if (pm) pm.style.transform = ''; return; }
+    // "OneDrive" med symbol mitt i utrymmet mellan årsrutan och flikraden (bara raden flyttas, rubriken blir lika hög).
+    var arR = document.getElementById('valjAr'), un0 = document.getElementById('undernav');
+    if (sc && arR && arR.offsetHeight) {
+      var nedre = un0 && un0.offsetHeight ? un0.getBoundingClientRect().top : document.querySelector('.sidomeny').getBoundingClientRect().bottom;
+      var a0 = arR.getBoundingClientRect(), k0 = sc.getBoundingClientRect();
+      var flyttS = Math.round(((a0.bottom + nedre) / 2) - (k0.top + k0.height / 2));
+      if (flyttS) sc.style.transform = 'translateY(' + flyttS + 'px)';
+    }
     var sv = pm && pm.querySelector('svg'), sm = document.querySelector('.sidomeny'), fo = document.querySelector('header .forening');
     if (!sv || !sm || !fo) return;
     pm.style.transform = '';
