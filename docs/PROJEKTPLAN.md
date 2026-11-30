@@ -269,6 +269,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Bidrag, steg 3: AI (testversion 1.98-test.7)
+
+- `bidragsutkastUppdrag(ansokan, fakta)` och `normaliseraBidragsutkast`: utkast till ansökan med det som saknas och frågor. Personnummer tas bort, och AI uppmanas att aldrig be om dem. Utkastet sparas på ansökan.
+- `utlysningsUppdrag` och `normaliseraUtlysningar`: sökning på webben (Claudes verktyg `web_search`, `webbsok` i uppdraget) efter utlysningar som inte finns i katalogen; svar utan källa tas bort.
+- Fråga Plätt får Bidragskollen och ansökningarna i läget, och egna exempelfrågor under Bidrag. Demon har påhittade svar.
+
 ## Bidrag, steg 2: guide, underlag och ansökningar (testversion 1.98-test.6)
 
 - `BIDRAGSGUIDE` (steg och underlag per stöd) och `BIDRAGSUNDERLAG` (vad som finns i Plätt och vad som tas fram externt); `bidragsguide(id, har)`.
