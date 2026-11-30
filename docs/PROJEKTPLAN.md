@@ -271,7 +271,7 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 
 ## Enklare skala i månadsdiagrammet (testversion 1.97-test.7)
 
-- `diagramSkala` ger bara baslinje, mitt och topp. Toppen är 1, 2, 4, 6, 8 eller 10 gånger en tiopotens i kronor, på eller över det största beloppet. Från 2 000 kr skrivs etiketterna i tusental (`diagramEtikett`), utan enhet (från 1.97-test.8).
+- `diagramSkala` ger bara baslinje, mitt och topp. Toppen är 1, 2, 4, 6, 8 eller 10 gånger en tiopotens i kronor, på eller över det största beloppet. Etiketterna (`diagramEtikett`) räknas i kronor, tusental, miljoner eller miljarder så att de har högst tre tecken, utan enhet (från 1.97-test.9).
 - Raden under diagrammet visar beloppen i hela kronor.
 
 ## Skala och belopp i månadsdiagrammet (testversion 1.97-test.6)
