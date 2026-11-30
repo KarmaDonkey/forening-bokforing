@@ -51,3 +51,31 @@ test('demon har påhittade svar på lättläst svenska och portugisiska', () => 
   assert.match(p.text, /sueco/);
   assert.match(K.demoAiSvar(K.textstodUppdrag('Text', { lage: 'sprak', sprak: 'tigrinja' }), {}).text, /tigrinja/);
 });
+
+test('långa texter delas vid paragraferna utan att något faller bort', () => {
+  const paragrafer = Array.from({ length: 12 }, (_, i) => '§ ' + (i + 1) + ' Rubrik ' + (i + 1) + '\n' + 'Föreningen ska följa denna regel. '.repeat(30).trim());
+  const text = paragrafer.join('\n\n');
+  const delar = json(K.delaText(text, 4000));
+  assert.ok(delar.length > 1);
+  delar.forEach((d) => assert.ok(d.length <= 4000));
+  delar.forEach((d) => assert.match(d, /^§ \d+ Rubrik/), 'varje del börjar med en paragraf');
+  const utan = (t) => t.replace(/\s+/g, '');
+  assert.equal(utan(delar.join('')), utan(text));
+});
+
+test('kort text delas inte, och en lång rad utan styckebrytningar delas ändå', () => {
+  assert.deepEqual(json(K.delaText('Kort text.', 4000)), ['Kort text.']);
+  assert.deepEqual(json(K.delaText('   ', 4000)), []);
+  const lang = 'Ett ord. '.repeat(1500);
+  const delar = json(K.delaText(lang, 4000));
+  assert.ok(delar.length >= 3);
+  delar.forEach((d) => assert.ok(d.length <= 4000));
+  assert.equal(delar.join('').replace(/\s+/g, ''), lang.replace(/\s+/g, ''));
+});
+
+test('uppdraget säger vilken del det är och har plats för långa svar', () => {
+  const u = K.textstodUppdrag('§ 1 Namn', { lage: 'lattlast', del: 2, delar: 3 });
+  assert.match(u.system, /del 2 av 3/);
+  assert.ok(u.maxTokens >= 12000);
+  assert.doesNotMatch(K.textstodUppdrag('§ 1 Namn', { lage: 'lattlast' }).system, /del \d av/);
+});

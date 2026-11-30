@@ -635,6 +635,12 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.1', datum: '2026-11-30',
+    nyheter: [
+      'Rättat: Förklara enkelt och översättning av långa texter, som hela stadgar, gav felet "Svaret blev för långt". Plätt delar nu upp långa texter vid paragraferna och sätter ihop svaren. Knappen visar hur långt det har kommit, till exempel "del 2 av 4".'
+    ]
+  },
+  {
     version: '1.97', datum: '2026-11-30',
     nyheter: [
       'Tidigare år från ett annat bokföringsprogram: läs in SIE-filer (till exempel från Fortnox, Visma eller Bokio) under Inställningar, År och arkiv. Varje år blir en låst arkivkopia, Plätt kontrollerar att allt går ihop, och nästa räkenskapsår kan skapas med ingående balans från arkivkopian.',
@@ -5319,7 +5325,37 @@ var NYHETER = [
     return lage === 'sprak' ? 'På ' + String(sprak || '').toLowerCase() : 'Förklara enkelt';
   }
 
-  // AI-uppdraget. opt: { lage: 'lattlast' | 'sprak', sprak, vad } där vad säger vilken sorts text det är (t.ex. 'protokoll').
+  // Delar en lång text i bitar på högst max tecken, helst vid tomma rader (stadgarnas paragrafer), annars vid rader
+  // som börjar en paragraf eller punkt (§ 3, 4.), annars vid radbrytningar och meningar. Inget av texten faller bort.
+  function delaText(text, max) {
+    max = max || 4000;
+    text = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if (text.length <= max) return text ? [text] : [];
+    var dela = function (t, nivaer) {
+      if (t.length <= max || !nivaer.length) {
+        if (t.length <= max) return [t];
+        var ut = [];
+        for (var i = 0; i < t.length; i += max) ut.push(t.slice(i, i + max));
+        return ut;
+      }
+      var delar = t.split(nivaer[0]).filter(function (x) { return x.trim(); });
+      if (delar.length < 2) return dela(t, nivaer.slice(1));
+      var res = [];
+      delar.forEach(function (d) { res = res.concat(dela(d.trim(), nivaer.slice(1))); });
+      return res;
+    };
+    var bitar = dela(text, [/\n\s*\n/, /\n(?=§|\d+\.\s)/, /\n/, /(?<=[.!?])\s+/]);
+    // Packa ihop små bitar till delar på högst max tecken.
+    var ut = [];
+    bitar.forEach(function (b) {
+      if (ut.length && ut[ut.length - 1].length + 2 + b.length <= max) ut[ut.length - 1] += '\n\n' + b;
+      else ut.push(b);
+    });
+    return ut;
+  }
+
+  // AI-uppdraget. opt: { lage: 'lattlast' | 'sprak', sprak, vad, del, delar } där vad säger vilken sorts text det är (t.ex. 'protokoll')
+  // och del/delar att texten är en av flera delar.
   function textstodUppdrag(text, opt) {
     opt = opt || {};
     var lage = opt.lage === 'sprak' ? 'sprak' : 'lattlast';
@@ -5332,8 +5368,9 @@ var NYHETER = [
     var system = lage === 'sprak'
       ? 'Översätt texten till ' + sprak + '. Skriv enkelt och tydligt. Skriv det svenska ordet inom parentes efter ett föreningsord första gången. ' + gemensamt
       : 'Skriv om texten på lättläst svenska för någon som inte har svenska som modersmål: korta meningar, vanliga ord och en sak i taget. ' + gemensamt;
+    if (opt.delar > 1) system += 'Det här är del ' + opt.del + ' av ' + opt.delar + ' av texten. Skriv bara om den här delen, utan inledning eller avslutning. ';
     return { system: system + AI_SKYDD, text: utanPersonnummer(text), textstod: true, lage: lage, sprak: sprak,
-      schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false }, maxTokens: 6000 };
+      schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false }, maxTokens: 12000 };
   }
 
   function normaliseraTextstod(svar) {
@@ -8217,7 +8254,7 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
-    normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, normaliseraTextstod: normaliseraTextstod,
+    normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, delaText: delaText, normaliseraTextstod: normaliseraTextstod,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
@@ -14527,7 +14564,7 @@ var NYHETER = [
     var html = '<div class="textstod ej-utskrift" style="margin-top:8px"><div class="row" style="gap:6px">' + lagen.map(function (l) {
       var arbetar = textstodArbetar[id + '|' + l];
       return '<button class="btn btn-secondary btn-small" data-action="textstod" data-id="' + esc(id) + '" data-lage="' + l + '" aria-pressed="' + (oppen === l) + '"' + (arbetar ? ' disabled' : '') + '>' +
-        (arbetar ? '✦ Skriver …' : '✦ ' + esc(K.textstodEtikett(l, val.sprak))) + '</button>';
+        (arbetar ? '✦ Skriver …' + (arbetar === true ? '' : ' ' + esc(arbetar)) : '✦ ' + esc(K.textstodEtikett(l, val.sprak))) + '</button>';
     }).join('') + '</div>';
     if (oppen) {
       var s0 = sparade[K.textstodNyckel(text, oppen, val.sprak)];
@@ -14545,10 +14582,19 @@ var NYHETER = [
     if (textstodOppen[id] === lage) { delete textstodOppen[id]; render(); return; }
     textstodOppen[id] = lage;
     if (textstodSparade()[nyckel]) { render(); return; }
-    var uppdrag = K.textstodUppdrag(k.text, { lage: lage, sprak: val.sprak, vad: k.vad });
-    textstodArbetar[id + '|' + lage] = true; render();
-    aiSvar(uppdrag).then(function (svar) { sparaTextstodSvar(nyckel, K.normaliseraTextstod(svar)); }, function (err) { delete textstodOppen[id]; visa(claudeFel(err), true); })
-      .then(function () { delete textstodArbetar[id + '|' + lage]; render(); });
+    // Långa texter (t.ex. hela stadgar) delas upp, så att varje svar får plats. Delarna skickas i tur och ordning.
+    var delar = K.delaText(k.text, 4000), svar = [], nyckelA = id + '|' + lage;
+    var nasta = function (i) {
+      if (i >= delar.length) return Promise.resolve();
+      textstodArbetar[nyckelA] = delar.length > 1 ? 'del ' + (i + 1) + ' av ' + delar.length : true; render();
+      return aiSvar(K.textstodUppdrag(delar[i], { lage: lage, sprak: val.sprak, vad: k.vad, del: i + 1, delar: delar.length }))
+        .then(function (s0) { svar.push(K.normaliseraTextstod(s0)); return nasta(i + 1); });
+    };
+    nasta(0).then(function () { sparaTextstodSvar(nyckel, svar.join('\n\n')); }, function (err) {
+      delete textstodOppen[id];
+      var fel = claudeFel(err);
+      visa(/för långt/i.test(fel) ? 'Texten kunde inte förklaras, eftersom svaret blev för långt. Försök igen, eller förklara en kortare del.' : 'Texten kunde inte förklaras: ' + fel, true);
+    }).then(function () { delete textstodArbetar[nyckelA]; render(); });
   }
   function textstodKort() {
     var val = textstodVal();
