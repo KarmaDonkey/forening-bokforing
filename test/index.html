@@ -671,6 +671,11 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.11', datum: '2026-11-30',
+    nyheter: [
+      'När Plätt arbetar visas bara stekpannan, utan text, både i knapparna och den stora pannan. Håll musen över pannan för att se vad Plätt gör.'
+    ]
+  }, {
     version: '1.98-test.10', datum: '2026-11-30',
     nyheter: [
       'Tyck till: fungerar något inte, eller saknar du något? Längst ner i sidomenyn, under Om Plätt och i Fråga Plätt finns Tyck till. Välj vad det gäller och skriv, så öppnas ett färdigt mejl till Plätts support i ditt mejlprogram.',
@@ -9630,8 +9635,8 @@ var NYHETER = [
       '<g class="stek-flip"><ellipse class="stek-platt" cx="60" cy="70" rx="26" ry="9"/><path class="stek-bock" d="M50 69l7 4 13-8" stroke-width="' + (stor ? 3.5 : 5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
       '<path class="stek-panna" d="M22 76h76c0 12-12 20-24 20H46c-12 0-24-8-24-20z"/><rect class="stek-panna" x="96" y="76" width="22" height="6" rx="3"/></svg>';
   }
-  function stek(text) { return '<span class="stek-rad" role="status">' + stekSvg(false) + '<span>' + esc(text) + '</span></span>'; }
-  function stekStor(text) { return '<div class="stek-stor" role="status">' + stekSvg(true) + '<span>' + esc(text) + '</span></div>'; }
+  function stek(text) { return '<span class="stek-rad" role="status" title="' + esc(text) + '">' + stekSvg(false) + '<span class="visually-hidden">' + esc(text) + '</span></span>'; }
+  function stekStor(text) { return '<div class="stek-stor" role="status" title="' + esc(text) + '">' + stekSvg(true) + '<span class="visually-hidden">' + esc(text) + '</span></div>'; }
 
   function aiKorFor(nyckel, uppgift) {
     aiUtkast.arbetar = nyckel; render();

@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Bara pannan (testversion 1.98-test.11)
+
+- `stek` och `stekStor` visar bara stekpannan. Texten ligger kvar dold för skärmläsare (`visually-hidden`) och som `title`.
+
 ## Tyck till (testversion 1.98-test.10)
 
 - `supportMejl` och `enhetFran` i kärnan: ett färdigt mejl till `SUPPORTADRESS` (plattsupport@kitsor.se) med typ, text och version, sida, enhet, roll och tid, men inget om föreningen; personnummer tas bort. Formuläret under Om Plätt, länk i sidomenyns fot och i Fråga Plätt. Demon skickar inget.
