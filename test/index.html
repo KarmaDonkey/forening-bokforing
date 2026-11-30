@@ -626,6 +626,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.97-test.1', datum: '2026-11-30',
+    nyheter: [
+      'Tidigare år från ett annat bokföringsprogram: läs in en SIE-fil (från till exempel Fortnox, Visma eller Bokio) under Inställningar, År och arkiv. Året blir en låst arkivkopia med kontoplan, ingående balans och alla verifikationer, och Plätt kontrollerar att allt går ihop.',
+      'Från arkivkopian kan du skapa nästa räkenskapsår med ingående balans, precis som för år från Excel.'
+    ]
+  },
+  {
     version: '1.96', datum: '2026-11-30',
     nyheter: [
       'Rubriken på telefon: "OneDrive" med symbol står mitt i utrymmet mellan rutan med året och flikraden.'
@@ -2045,7 +2052,7 @@ var NYHETER = [
 
   // Låser upp en låst period. Varje upplåsning sparas i årets logg så att den syns i efterhand.
   function lasUpp(ar, opt) {
-    if (ar.grovkopia) throw BokforingsFel('En arkivkopia från Excel kan inte låsas upp.');
+    if (ar.grovkopia) throw BokforingsFel('En arkivkopia kan inte låsas upp.');
     if (!ar.lastTom) throw BokforingsFel('Inget är låst.');
     var post = { handling: 'upplåst', tom: ar.lastTom, tid: (opt && opt.tid) || null, orsak: (opt && opt.orsak) || '' };
     return Object.assign({}, ar, { lastTom: null, laslogg: (ar.laslogg || []).concat([post]) });
@@ -3162,7 +3169,7 @@ var NYHETER = [
   }
 
   function arsrapportStatus(ar) {
-    return ar.grovkopia ? 'Arkivkopia från Excel' : ar.lastTom === ar.slut ? 'Bokslut' : 'Preliminär';
+    return ar.grovkopia ? 'Arkivkopia från ' + arkivKalla(ar) : ar.lastTom === ar.slut ? 'Bokslut' : 'Preliminär';
   }
 
   // Konton som har ingående balans eller transaktioner under året, i nummerordning (för huvudboken).
@@ -4653,6 +4660,262 @@ var NYHETER = [
       grovkopia: { fil: t.filnamn, inlast: (meta && meta.inlast) || null, avvikelser: t.avvikelser.slice(), anteckningar: [] }
     };
     return ar;
+  }
+
+  // ---------- Tidigare år från ett annat bokföringsprogram (SIE) ----------
+  // En SIE-fil (typ 1–4) blir en låst arkivkopia, precis som ett år från Excel. Filen läses i webbläsaren.
+
+  var CP437_HOG = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ';
+  var W1252_80 = '€�‚ƒ„…†‡ˆ‰Š‹Œ�Ž��‘’“”•–—˜™š›œ�žŸ';
+
+  // UTF-8 som text, eller null om bytes inte är giltig UTF-8 med minst ett tecken utanför ASCII.
+  function utf8Text(b) {
+    var ut = '', i = 0, flerbyte = false;
+    if (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) { i = 3; flerbyte = true; }
+    while (i < b.length) {
+      var c = b[i], n = 0, kod;
+      if (c < 0x80) { ut += String.fromCharCode(c); i++; continue; }
+      if (c >= 0xC2 && c <= 0xDF) { n = 1; kod = c & 0x1F; }
+      else if (c >= 0xE0 && c <= 0xEF) { n = 2; kod = c & 0x0F; }
+      else if (c >= 0xF0 && c <= 0xF4) { n = 3; kod = c & 0x07; }
+      else return null;
+      for (var j = 1; j <= n; j++) {
+        var f = b[i + j];
+        if (f === undefined || (f & 0xC0) !== 0x80) return null;
+        kod = (kod << 6) | (f & 0x3F);
+      }
+      if ((n === 2 && kod < 0x800) || (n === 3 && (kod < 0x10000 || kod > 0x10FFFF)) || (kod >= 0xD800 && kod <= 0xDFFF)) return null;
+      ut += String.fromCodePoint(kod);
+      flerbyte = true;
+      i += n + 1;
+    }
+    return flerbyte ? ut : null;
+  }
+
+  // SIE-filer ska vara i IBM PC 8-bitars teckentabell (CP437), men en del program skriver Windows-1252 eller UTF-8.
+  // Ger { text, kodning }.
+  function sieAvkoda(bytes) {
+    var b = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes || []);
+    var u = utf8Text(b);
+    if (u !== null) return { text: u.replace(/^﻿/, ''), kodning: 'UTF-8' };
+    // Svenska bokstäver i de två teckentabellerna: den som ger flest vinner.
+    var p437 = 0, w1252 = 0;
+    for (var i = 0; i < b.length; i++) {
+      var c = b[i];
+      if (c === 0x86 || c === 0x84 || c === 0x94 || c === 0x8F || c === 0x8E || c === 0x99 || c === 0x82) p437++;
+      if (c === 0xE5 || c === 0xE4 || c === 0xF6 || c === 0xC5 || c === 0xC4 || c === 0xD6 || c === 0xE9) w1252++;
+    }
+    var win = w1252 > p437, ut = '';
+    for (var k = 0; k < b.length; k++) {
+      var x = b[k];
+      ut += x < 0x80 ? String.fromCharCode(x) : win ? (x < 0xA0 ? W1252_80[x - 0x80] : String.fromCharCode(x)) : CP437_HOG[x - 0x80];
+    }
+    return { text: ut, kodning: win ? 'Windows-1252' : 'PC8 (CP437)' };
+  }
+
+  // En rad delad i fält: ord, "text med \"citat\"" och {objektlistor} (som { lista: '…' }).
+  function sieFalt(rad) {
+    var ut = [], i = 0, n = rad.length;
+    while (i < n) {
+      var c = rad[i];
+      if (c === ' ' || c === '\t') { i++; continue; }
+      if (c === '"') {
+        var s = ''; i++;
+        while (i < n && rad[i] !== '"') { if (rad[i] === '\\' && i + 1 < n) i++; s += rad[i]; i++; }
+        ut.push(s); i++;
+      } else if (c === '{') {
+        var slut = i + 1, djup = 1, iCitat = false;
+        while (slut < n && djup) {
+          if (rad[slut] === '"' && rad[slut - 1] !== '\\') iCitat = !iCitat;
+          else if (!iCitat && rad[slut] === '{') djup++;
+          else if (!iCitat && rad[slut] === '}') djup--;
+          slut++;
+        }
+        ut.push({ lista: rad.slice(i + 1, djup ? slut : slut - 1).trim() });
+        i = slut;
+      } else {
+        var o = '';
+        while (i < n && rad[i] !== ' ' && rad[i] !== '\t') { o += rad[i]; i++; }
+        ut.push(o);
+      }
+    }
+    return ut;
+  }
+
+  // "1234.50", "-12.5", "1234" eller "12,50" till ören (heltal); null om det inte är ett belopp.
+  function sieOre(s) {
+    var m = /^([+-])?(\d+)(?:[.,](\d*))?$/.exec(String(s == null ? '' : s).trim());
+    if (!m) return null;
+    var dec = (m[3] || '') + '000', ore = Number(m[2]) * 100 + Number(dec.slice(0, 2));
+    if (Number(dec[2]) >= 5) ore += 1;
+    if (!Number.isSafeInteger(ore)) return null;
+    return m[1] === '-' ? -ore : ore;
+  }
+
+  function sieTillDatum(s) {
+    var m = /^(\d{4})(\d{2})(\d{2})$/.exec(String(s || '').trim());
+    if (!m) return null;
+    var d = m[1] + '-' + m[2] + '-' + m[3];
+    return arGiltigtDatum(d) ? d : null;
+  }
+
+  // Tolkar en SIE-fil (text). Ger { filnamn, sietyp, program, foretag, orgnr, start, slut, kontoplan, ingaendeBalans,
+  // utgaendeBalans, resultat, verifikationer, baraSaldon, avvikelser, varningar, medObjekt }.
+  function tolkaSie(text, filnamn) {
+    var t = { filnamn: filnamn || '', sietyp: null, program: '', foretag: '', orgnr: '', start: null, slut: null, kontoplan: [], ingaendeBalans: {}, utgaendeBalans: {}, resultat: {},
+      verifikationer: [], baraSaldon: false, avvikelser: [], varningar: [], medObjekt: 0, ignoreradeAr: false };
+    var konton = {}, ver = null, lastaVer = [], sieRad = 0, borttagna = 0;
+    var rader = String(text || '').split(/\r\n|\n|\r/);
+    rader.forEach(function (rad, idx) {
+      var r = rad.trim();
+      if (!r) return;
+      if (r === '{') return;
+      if (r === '}') { if (ver) { lastaVer.push(ver); ver = null; } return; }
+      if (r[0] !== '#') return;
+      var f = sieFalt(r), tagg = String(f[0]).toUpperCase();
+      sieRad++;
+      var belopp = function (x, vad) {
+        var o = sieOre(x);
+        if (o === null) t.avvikelser.push('Rad ' + (idx + 1) + ': ' + vad + ' har ett belopp som inte kan läsas (' + x + ').');
+        return o;
+      };
+      if (tagg === '#SIETYP') t.sietyp = Number(f[1]) || null;
+      else if (tagg === '#PROGRAM') t.program = [f[1], f[2]].filter(function (x) { return typeof x === 'string' && x; }).join(' ');
+      else if (tagg === '#FNAMN') t.foretag = typeof f[1] === 'string' ? f[1] : '';
+      else if (tagg === '#ORGNR') t.orgnr = typeof f[1] === 'string' ? f[1] : '';
+      else if (tagg === '#RAR') {
+        if (String(f[1]) === '0') { t.start = sieTillDatum(f[2]); t.slut = sieTillDatum(f[3]); }
+        else t.ignoreradeAr = true;
+      } else if (tagg === '#KONTO') {
+        if (typeof f[1] === 'string' && f[1]) konton[f[1]] = typeof f[2] === 'string' ? f[2] : '';
+      } else if (tagg === '#IB' || tagg === '#UB' || tagg === '#RES') {
+        if (String(f[1]) !== '0' || typeof f[2] !== 'string') return;
+        var o = belopp(f[3], tagg.slice(1) + ' för konto ' + f[2]);
+        if (o === null) return;
+        var mal = tagg === '#IB' ? t.ingaendeBalans : tagg === '#UB' ? t.utgaendeBalans : t.resultat;
+        mal[f[2]] = (mal[f[2]] || 0) + o;
+      } else if (tagg === '#VER') {
+        if (ver) lastaVer.push(ver);
+        ver = { serie: typeof f[1] === 'string' ? f[1] : '', nr: typeof f[2] === 'string' ? f[2] : '', datum: sieTillDatum(f[3]), text: typeof f[4] === 'string' ? f[4] : '', rader: [], rad: idx + 1 };
+      } else if (tagg === '#TRANS') {
+        if (!ver) { t.avvikelser.push('Rad ' + (idx + 1) + ': en transaktion utanför en verifikation läses inte in.'); return; }
+        var harLista = typeof f[2] === 'object';
+        var b = belopp(harLista ? f[3] : f[2], 'en transaktion i verifikation ' + (ver.serie + ' ' + ver.nr).trim());
+        if (b === null || typeof f[1] !== 'string') return;
+        var rr = { konto: f[1], belopp: b };
+        if (harLista && f[2].lista) { rr.objekt = f[2].lista; t.medObjekt++; }
+        ver.rader.push(rr);
+      } else if (tagg === '#BTRANS') borttagna++;
+    });
+    if (ver) lastaVer.push(ver);
+    if (!sieRad) throw BokforingsFel('Filen är ingen SIE-fil.');
+
+    // Räkenskapsåret: från #RAR, annars kalenderåret för verifikationerna.
+    if (!t.start || !t.slut) {
+      var datum = lastaVer.map(function (v) { return v.datum; }).filter(Boolean).sort();
+      if (!datum.length) throw BokforingsFel('Hittar inte vilket räkenskapsår filen gäller (#RAR saknas).');
+      t.start = datum[0].slice(0, 4) + '-01-01'; t.slut = datum[0].slice(0, 4) + '-12-31';
+      t.varningar.push('Filen säger inte vilket räkenskapsår den gäller. Kalenderåret ' + datum[0].slice(0, 4) + ' används.');
+    }
+    if (t.ignoreradeAr) t.varningar.push('Filen har saldon för fler år. Bara räkenskapsåret ' + t.start + ' – ' + t.slut + ' läses in; läs in de andra åren med en fil per år.');
+    if (borttagna) t.varningar.push(borttagna + (borttagna === 1 ? ' borttagen transaktion' : ' borttagna transaktioner') + ' (#BTRANS) läses inte in, eftersom de inte påverkar saldona.');
+
+    // Verifikationerna får löpnummer 1, 2, 3 … i datumordning. Med flera serier står serie och nummer från filen först i texten.
+    var serier = {};
+    lastaVer.forEach(function (v) { serier[v.serie] = true; });
+    var flera = Object.keys(serier).length > 1;
+    var heltal = !flera && lastaVer.every(function (v) { return /^\d+$/.test(v.nr) && Number(v.nr) > 0; }) &&
+      new Set(lastaVer.map(function (v) { return Number(v.nr); })).size === lastaVer.length;
+    var sorterade = lastaVer.slice().sort(function (a, b) {
+      if (heltal) return Number(a.nr) - Number(b.nr);
+      return (a.datum || '') < (b.datum || '') ? -1 : (a.datum || '') > (b.datum || '') ? 1 : a.serie < b.serie ? -1 : a.serie > b.serie ? 1 : (Number(a.nr) || 0) - (Number(b.nr) || 0);
+    });
+    sorterade.forEach(function (v, i) {
+      var namn = (v.serie + ' ' + v.nr).trim();
+      if (!v.datum) t.avvikelser.push('Verifikation ' + namn + ' saknar giltigt datum.');
+      else if (v.datum < t.start || v.datum > t.slut) t.avvikelser.push('Verifikation ' + namn + ' (' + v.datum + ') ligger utanför räkenskapsåret.');
+      var summa = v.rader.reduce(function (s, r) { return s + r.belopp; }, 0);
+      if (summa !== 0) t.avvikelser.push('Verifikation ' + namn + ' går inte ihop: skillnaden är ' + formatBelopp(summa) + ' kr.');
+      if (!v.rader.length) t.avvikelser.push('Verifikation ' + namn + ' har inga transaktioner.');
+      t.verifikationer.push({ nr: heltal ? Number(v.nr) : i + 1, datum: v.datum || t.start, text: (flera || !heltal) && namn ? namn + ': ' + v.text : v.text, rader: v.rader, ursprung: namn });
+    });
+
+    // Saldon utan verifikationer (SIE typ 1–3): en verifikation för årets förändring, så att rapporterna stämmer.
+    if (!t.verifikationer.length && (Object.keys(t.utgaendeBalans).length || Object.keys(t.resultat).length)) {
+      var rad = [];
+      var alla = {};
+      Object.keys(t.utgaendeBalans).concat(Object.keys(t.ingaendeBalans)).forEach(function (nr) { if (arBalanskonto(nr)) alla[nr] = true; });
+      Object.keys(alla).sort().forEach(function (nr) {
+        var d = (t.utgaendeBalans[nr] || 0) - (t.ingaendeBalans[nr] || 0);
+        if (d) rad.push({ konto: nr, belopp: d });
+      });
+      Object.keys(t.resultat).sort().forEach(function (nr) { if (t.resultat[nr]) rad.push({ konto: nr, belopp: t.resultat[nr] }); });
+      if (rad.length) {
+        t.baraSaldon = true;
+        t.verifikationer.push({ nr: 1, datum: t.slut, text: 'Årets förändring enligt SIE-filen (filen har saldon men inga verifikationer)', rader: rad, ursprung: '' });
+        var s = rad.reduce(function (x, r) { return x + r.belopp; }, 0);
+        if (s !== 0) t.avvikelser.push('Saldona i filen går inte ihop: skillnaden är ' + formatBelopp(s) + ' kr.');
+      }
+    }
+
+    // Ingående balans ska gå ihop, och ingående balans plus verifikationerna ska ge filens utgående saldon.
+    var ib = 0;
+    Object.keys(t.ingaendeBalans).forEach(function (nr) { ib += t.ingaendeBalans[nr]; });
+    if (ib !== 0) t.avvikelser.push('Ingående balans går inte ihop: skillnaden är ' + formatBelopp(ib) + ' kr.');
+    if (!t.baraSaldon) {
+      var berakn = {};
+      Object.keys(t.ingaendeBalans).forEach(function (nr) { berakn[nr] = t.ingaendeBalans[nr]; });
+      t.verifikationer.forEach(function (v) { v.rader.forEach(function (r) { berakn[r.konto] = (berakn[r.konto] || 0) + r.belopp; }); });
+      var jamfor = function (lista, balans) {
+        var nycklar = {};
+        Object.keys(lista).forEach(function (nr) { nycklar[nr] = true; });
+        Object.keys(berakn).forEach(function (nr) { if (arBalanskonto(nr) === balans) nycklar[nr] = true; });
+        Object.keys(nycklar).sort().forEach(function (nr) {
+          if ((lista[nr] || 0) !== (berakn[nr] || 0)) t.avvikelser.push('Konto ' + nr + ': ' + (balans ? 'utgående balans' : 'resultatet') + ' i filen är ' + formatBelopp(lista[nr] || 0) + ' kr, men verifikationerna ger ' + formatBelopp(berakn[nr] || 0) + ' kr.');
+        });
+      };
+      if (Object.keys(t.utgaendeBalans).length) jamfor(t.utgaendeBalans, true);
+      if (Object.keys(t.resultat).length) jamfor(t.resultat, false);
+    }
+    if (t.medObjekt) t.varningar.push(t.medObjekt + (t.medObjekt === 1 ? ' transaktion har' : ' transaktioner har') + ' kostnadsställe eller projekt. De sparas i arkivkopian men visas inte i rapporterna.');
+
+    // Kontoplanen: filens konton, plus konton som används utan att finnas i #KONTO.
+    var anvanda = {};
+    Object.keys(t.ingaendeBalans).concat(Object.keys(t.utgaendeBalans), Object.keys(t.resultat)).forEach(function (nr) { anvanda[nr] = true; });
+    t.verifikationer.forEach(function (v) { v.rader.forEach(function (r) { anvanda[r.konto] = true; }); });
+    Object.keys(anvanda).forEach(function (nr) { if (!(nr in konton)) konton[nr] = 'Konto ' + nr; });
+    t.kontoplan = sorteraKonton(Object.keys(konton).map(function (nr) { return { nr: nr, namn: konton[nr] || ('Konto ' + nr) }; }));
+    if (!t.sietyp) t.sietyp = t.verifikationer.length && !t.baraSaldon ? 4 : null;
+    return t;
+  }
+
+  // Den tolkade SIE-filen som ett låst år, märkt som arkivkopia.
+  function sieArkivAr(t, meta) {
+    return {
+      format: FORMAT, start: t.start, slut: t.slut, kontoplan: t.kontoplan.map(function (k) { return { nr: k.nr, namn: k.namn }; }),
+      ingaendeBalans: rensaNollor(Object.assign({}, t.ingaendeBalans)),
+      verifikationer: t.verifikationer.map(function (v) {
+        var ny = { nr: v.nr, datum: v.datum, text: v.text, rader: v.rader.map(function (r) { return Object.assign({}, r); }), underlag: [], underlagKommentar: 'Arkivkopia från SIE-fil' };
+        if (v.ursprung) ny.ursprung = v.ursprung;
+        return ny;
+      }),
+      lastTom: t.slut, bankrader: [], underlag: [],
+      grovkopia: { kalla: 'sie', fil: t.filnamn, program: t.program || '', sietyp: t.sietyp, inlast: (meta && meta.inlast) || null, avvikelser: t.avvikelser.slice(), anteckningar: [] }
+    };
+  }
+
+  // Var arkivkopian kommer ifrån, för texterna: 'SIE-fil' eller 'Excel'.
+  function arkivKalla(ar) { return ar && ar.grovkopia && ar.grovkopia.kalla === 'sie' ? 'SIE-fil' : 'Excel'; }
+
+  // Hur ett nytt arkivår förhåller sig till åren som finns: { id, ersatter, krock } där krock är ett år som överlappar.
+  function arkivKrock(arLista, start, slut) {
+    var id = arNamn({ start: start, slut: slut }), krock = null;
+    Object.keys(arLista || {}).forEach(function (k) {
+      var a = arLista[k];
+      if (k === id && a.grovkopia) return;
+      if (a.start <= slut && a.slut >= start) krock = krock || k;
+    });
+    return { id: id, ersatter: !!(arLista && arLista[id] && arLista[id].grovkopia), krock: krock };
   }
 
   // Förhandsgranskning av avgifterna: vilka medlemmar som känns igen och vilka som blir nya.
@@ -7528,6 +7791,7 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
     tolkaUnderskriftsrader: tolkaUnderskriftsrader,
     skrivVillkor: skrivVillkor,
@@ -7801,6 +8065,8 @@ var NYHETER = [
   var valdTermin = null;
   var avgiftUtkast = {};
   var excelForhand = null;
+  // SIE-filer som valts men inte lästs in: [{ filnamn, tolkning, kodning, med, fel }].
+  var sieForhand = null;
   // Ett öppnat revisionspaket: allt finns bara i minnet och inget sparas i webbläsaren.
   var revision = null;
   var paketStatus = null;
@@ -11608,7 +11874,7 @@ var NYHETER = [
     doc.setFont('helvetica', 'bold'); doc.setFontSize(typ === 'hb' ? 14 : 18); doc.setTextColor.apply(doc, SKIFFER);
     doc.text(pt(titel), H, 20, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(26, 26, 26);
-    doc.text(amData ? pt('Årsmöte ' + (amData.motesdatum || '')) : typ === 'medl' ? pt(K.terminNamn(konto)) : 'Räkenskapsår ' + ar.start + ' - ' + ar.slut + (ar.grovkopia ? ' (arkivkopia från Excel)' : ar.lastTom === ar.slut ? '' : ' (preliminär)'), H, 26, { align: 'right' });
+    doc.text(amData ? pt('Årsmöte ' + (amData.motesdatum || '')) : typ === 'medl' ? pt(K.terminNamn(konto)) : 'Räkenskapsår ' + ar.start + ' - ' + ar.slut + (ar.grovkopia ? ' (arkivkopia från ' + K.arkivKalla(ar) + ')' : ar.lastTom === ar.slut ? '' : ' (preliminär)'), H, 26, { align: 'right' });
     doc.setFontSize(8); doc.setTextColor.apply(doc, GRA);
     doc.text('Utskriven ' + idag(), H, 30.5, { align: 'right' });
     doc.setTextColor(26, 26, 26);
@@ -12282,7 +12548,7 @@ var NYHETER = [
     // Senaste året överst, eftersom en förening kan ha många års historik.
     var ids = Object.keys(store.ar).sort().reverse();
     if (!ids.length) { el.innerHTML = ''; return; }
-    // Åren grupperas: vanliga räkenskapsår och arkivkopior från Excel. Rubrikerna syns i listan, så ordet Räkenskapsår behövs inte bredvid på telefon.
+    // Åren grupperas: vanliga räkenskapsår och arkivkopior (från Excel eller SIE). Rubrikerna syns i listan, så ordet Räkenskapsår behövs inte bredvid på telefon.
     var alt = function (id) {
       return '<option value="' + esc(id) + '"' + (id === store.aktivt ? ' selected' : '') + '>' + esc(id) +
         (store.ar[id].grovkopia ? ' arkiv' : store.ar[id].lastTom === store.ar[id].slut ? ' (låst)' : '') + '</option>';
@@ -12292,7 +12558,7 @@ var NYHETER = [
     el.innerHTML = '<label for="valjAr" class="ar-etikett" style="margin:0">Räkenskapsår</label>' +
       '<select id="valjAr" style="width:auto" aria-label="Räkenskapsår"' + (aktivArkiv ? ' class="arkiv"' : '') + '>' +
       (vanliga.length ? '<optgroup label="Räkenskapsår">' + vanliga.map(alt).join('') + '</optgroup>' : '') +
-      (arkiv.length ? '<optgroup label="Arkivkopior från Excel">' + arkiv.map(alt).join('') + '</optgroup>' : '') +
+      (arkiv.length ? '<optgroup label="Arkivkopior">' + arkiv.map(alt).join('') + '</optgroup>' : '') +
       '</select>' + (flerForeningar() ? ' <button class="lank-text byt-forening" data-vy="min">Byt förening</button>' : '');
   }
 
@@ -12664,7 +12930,7 @@ var NYHETER = [
     }).join('') + '</div>' + rapportPdfKnappar(ar, rapportVy);
     html += vyArsrapport(ar);
     var rubrik = (store.forening.namn ? esc(store.forening.namn) + ' · ' : '') + 'Räkenskapsår ' + esc(ar.start) + ' – ' + esc(ar.slut);
-    html += '<div class="card"><p class="faint">' + rubrik + (ar.grovkopia ? ' · arkivkopia från Excel' : ar.lastTom === ar.slut ? '' : ' · preliminär') + '</p>';
+    html += '<div class="card"><p class="faint">' + rubrik + (ar.grovkopia ? ' · arkivkopia från ' + K.arkivKalla(ar) : ar.lastTom === ar.slut ? '' : ' · preliminär') + '</p>';
     if (rapportVy === 'rr') html += rapportRR(ar);
     if (rapportVy === 'br') html += rapportBR(ar);
     if (rapportVy === 'sb') html += rapportSB(ar);
@@ -13278,7 +13544,7 @@ var NYHETER = [
     if (lasLage()) return vyOneDrive() + vyRoller();
     var varningar = ar.grovkopia ? [] : K.kontroller(ar);
     var arLast = ar.lastTom === ar.slut;
-    var html = (OVNING ? '' : vyOneDrive() + vyRoller()) + vyOvning() + vyRevisionspaket(ar) + vyExcelHistorik();
+    var html = (OVNING ? '' : vyOneDrive() + vyRoller()) + vyOvning() + vyRevisionspaket(ar) + vyExcelHistorik() + vySieArkiv();
     if (ar.grovkopia) return html + vyArkivRest(ar);
     html += '<h2>Kontroller</h2><div class="card">' + (varningar.length
       ? '<ul>' + varningar.map(function (w) { return '<li>' + esc(w.meddelande) + '</li>'; }).join('') + '</ul>'
@@ -13493,8 +13759,8 @@ var NYHETER = [
     },
     arkivkopia: {
       rubrik: 'Arkivkopia',
-      vad: 'Ett tidigare år inläst från Excel, så att allt finns samlat. Det kan inte ändras.',
-      varfor: 'Året är redan fastställt av årsmötet. Excel-filen med underlagen är fortfarande det formella arkivet; kopian gör det lätt att jämföra och söka.',
+      vad: 'Ett tidigare år inläst från Excel eller från ett annat bokföringsprogram (SIE-fil), så att allt finns samlat. Det kan inte ändras.',
+      varfor: 'Året är redan fastställt av årsmötet. Excel-filen eller det tidigare bokföringsprogrammet, med underlagen, är fortfarande det formella arkivet; kopian gör det lätt att jämföra och söka.',
       gor: 'Hittar du ett fel: skriv en anteckning på arkivkopian, och rätta i det år som är öppet nu om felet påverkar saldona i dag.',
       las: ['bfnIdeell']
     },
@@ -15408,7 +15674,7 @@ var NYHETER = [
       radio('behall', 'Behåll medlemmarna och betalningarna', false) +
       radio('ta-bort', 'Ta bort alla medlemmar', false) +
       ruta('boUppdrag', 'Förtroendeuppdragen', true) +
-      ruta('boArkiv', 'Arkivkopiorna från Excel' + (arkiv ? ' (' + Object.keys(store.ar).filter(function (id) { return store.ar[id].grovkopia; }).sort().join(', ') + ')' : ''), true) +
+      ruta('boArkiv', 'Arkivkopiorna' + (arkiv ? ' (' + Object.keys(store.ar).filter(function (id) { return store.ar[id].grovkopia; }).sort().join(', ') + ')' : ''), true) +
       (arkiv ? ruta('boNyttAr', 'Skapa räkenskapsåret ' + esc(nastaStart.slice(0, 4)) + ' med ingående balans från arkivkopian ' + esc(arkiv), true) : '') +
       '<p class="faint">Roller och behörigheter finns kvar, liksom mapparna och delningarna i OneDrive. Bokföringen (alla vanliga år, verifikationer, fakturor och kvitton) och styrelsens protokoll, beslut, uppgifter och ärenden tas bort.</p>' +
       '<p class="faint">Innan något tas bort ' + (odAnslutet() ? 'sparar appen en kopia av allt i en mapp Testdata i ' + esc(od.rot ? od.rot.namn : od.mapp.namn) + ' i OneDrive' : 'laddar appen ner en kopia av allt') + ' och lägger den i övningsläget, så att testmiljön finns kvar. ' +
@@ -15648,17 +15914,51 @@ var NYHETER = [
     return html + '</div>';
   }
 
+  // ---------- Tidigare år från ett annat bokföringsprogram (SIE) ----------
+
+  function vySieArkiv() {
+    var html = '<h2 id="sie-arkiv">Tidigare år från ett annat bokföringsprogram</h2><div class="card">' +
+      '<p style="margin-top:0">Har föreningen haft ett bokföringsprogram, till exempel Fortnox, Visma eller Bokio? Exportera en <strong>SIE-fil</strong> (typ 4) för varje år och läs in den här. ' +
+      'Året blir en <strong>arkivkopia</strong> med kontoplan, ingående balans och alla verifikationer: låst, men med rapporter, huvudbok och sökning. ' +
+      'Från det senaste året kan du sedan skapa första räkenskapsåret i Plätt, med ingående balans från arkivkopian. Filen läses i webbläsaren och skickas ingenstans.</p>' +
+      '<div class="row"><button class="btn btn-secondary" data-action="sie-valj">Välj SIE-filer</button></div>';
+    if (sieForhand) {
+      if (sieForhand.laser) html += '<p class="muted" role="status">' + esc(sieForhand.laser) + '</p>';
+      sieForhand.filer.forEach(function (x, i) {
+        html += '<div class="card" style="background:var(--surface-2);margin-top:10px"><strong>' + esc(x.filnamn) + '</strong>';
+        if (x.fel) { html += '<p class="fel">' + esc(x.fel) + '</p></div>'; return; }
+        var t = x.tolkning, k = K.arkivKrock(store.ar, t.start, t.slut);
+        html += '<p style="margin:4px 0">Räkenskapsår <strong>' + esc(k.id) + '</strong> (' + esc(t.start) + ' – ' + esc(t.slut) + ') · ' +
+          (t.baraSaldon ? 'bara saldon, inga verifikationer' : antal(t.verifikationer.length, 'verifikation', 'verifikationer')) + ' · ' + antal(t.kontoplan.length, 'konto', 'konton') + '</p>' +
+          '<p class="faint" style="margin:4px 0">' + esc([t.foretag, t.orgnr, t.program ? 'från ' + t.program : '', 'SIE ' + (t.sietyp || '?'), x.kodning].filter(Boolean).join(' · ')) + '</p>';
+        if (k.krock) html += '<p class="fel" style="margin:4px 0">Räkenskapsåret ' + esc(k.krock) + ' finns redan i Plätt och överlappar. Filen läses inte in.</p>';
+        else html += '<label style="font-weight:normal;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto" data-sie="med" data-i="' + i + '"' + (x.med ? ' checked' : '') + '> ' +
+          'Läs in som arkivkopia' + (k.ersatter ? ' (ersätter den som finns)' : '') + '</label>';
+        if (t.varningar.length) html += '<ul class="faint" style="margin:4px 0">' + t.varningar.map(function (v) { return '<li>' + esc(v) + '</li>'; }).join('') + '</ul>';
+        html += t.avvikelser.length
+          ? '<details><summary class="faint">' + antal(t.avvikelser.length, 'avvikelse', 'avvikelser') + ' (läses in ändå)</summary><ul class="faint">' + t.avvikelser.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></details>'
+          : '<p class="ok" style="margin:4px 0">Allt går ihop: varje verifikation balanserar och saldona stämmer med filen.</p>';
+        html += '</div>';
+      });
+      var nagot = sieForhand.filer.some(function (x) { return x.med && !x.fel && !K.arkivKrock(store.ar, x.tolkning.start, x.tolkning.slut).krock; });
+      html += '<div class="row" style="margin-top:10px"><button class="btn" data-action="sie-las-in"' + (nagot ? '' : ' disabled') + '>Läs in</button>' +
+        '<button class="btn btn-secondary btn-small" data-action="sie-avbryt">Avbryt</button></div>';
+    }
+    return html + '</div>';
+  }
+
   function grovkopiaRuta(ar) {
     if (!ar.grovkopia) return '';
-    return '<div class="card" style="border-left:4px solid var(--guld)"><strong>Arkivkopia från Excel</strong> · ' + esc(ar.grovkopia.fil || '') +
-      '. Året är låst och kan inte ändras. Den formella bokföringen för året är fortfarande Excel-filen med underlagen.' +
+    var sie = K.arkivKalla(ar) === 'SIE-fil';
+    return '<div class="card" style="border-left:4px solid var(--guld)"><strong>Arkivkopia från ' + K.arkivKalla(ar) + '</strong> · ' + esc(ar.grovkopia.fil || '') +
+      '. Året är låst och kan inte ändras. Den formella bokföringen för året är fortfarande ' + (sie ? 'den i det tidigare bokföringsprogrammet' : 'Excel-filen') + ' med underlagen.' +
       (ar.grovkopia.avvikelser.length ? ' <button class="tag knapp-tag" data-vy="bokslut">' + antal(ar.grovkopia.avvikelser.length, 'avvikelse', 'avvikelser') + '</button>' : '') + '</div>';
   }
 
   function vyGrovkopia(ar) {
     var g = ar.grovkopia;
-    var html = '<h2>Arkivkopia av ' + esc(K.arNamn(ar)) + hjalp('arkivkopia') + '</h2><div class="card"><p style="margin-top:0">Inläst från <strong>' + esc(g.fil || '') + '</strong>' + (g.inlast ? ' den ' + esc(g.inlast) : '') + '. ' +
-      'Bokslutet för året gjordes i Excel och fastställdes där. Arkivkopian ändras inte. Hittar du ett fel: skriv en anteckning här, och rätta det i det år som är öppet nu om det påverkar saldona i dag.</p></div>';
+    var html = '<h2>Arkivkopia av ' + esc(K.arNamn(ar)) + hjalp('arkivkopia') + '</h2><div class="card"><p style="margin-top:0">Inläst från <strong>' + esc(g.fil || '') + '</strong>' + (g.program ? ' (' + esc(g.program) + ')' : '') + (g.inlast ? ' den ' + esc(g.inlast) : '') + '. ' +
+      'Bokslutet för året gjordes i ' + (g.kalla === 'sie' ? 'det tidigare bokföringsprogrammet' : 'Excel') + ' och fastställdes där. Arkivkopian ändras inte. Hittar du ett fel: skriv en anteckning här, och rätta det i det år som är öppet nu om det påverkar saldona i dag.</p></div>';
     html += '<h2>Avvikelser (' + g.avvikelser.length + ')</h2><div class="card">' + (g.avvikelser.length ? '<ul>' + g.avvikelser.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '<p class="ok">Inga. Alla verifikationer går ihop.</p>') + '</div>';
     html += '<h2>Anteckningar</h2><div class="card">' + (g.anteckningar.length ? '<ul>' + g.anteckningar.map(function (a, i) {
       return '<li>' + esc(a.datum) + ': ' + esc(a.text) + (lasLage() ? '' : ' <button class="tag knapp-tag" data-action="grov-ta-bort-anteckning" data-i="' + i + '" aria-label="Ta bort">×</button>') + '</li>';
@@ -15667,7 +15967,7 @@ var NYHETER = [
     if (!lasLage()) {
       var arId = store.aktivt;
       var h = K.historikFranAr(reg(), arId);
-      html += '<h2>Ta bort arkivkopian</h2><div class="card"><p style="margin-top:0">Tar bort ' + esc(arId) + ' ur appen, till exempel för att läsa in året på nytt. Excel-filen påverkas inte. ' +
+      html += '<h2>Ta bort arkivkopian</h2><div class="card"><p style="margin-top:0">Tar bort ' + esc(arId) + ' ur appen, till exempel för att läsa in året på nytt. ' + (g.kalla === 'sie' ? 'SIE-filen' : 'Excel-filen') + ' påverkas inte. ' +
         (g.anteckningar.length ? '<strong>' + antal(g.anteckningar.length, 'anteckning', 'anteckningar') + ' försvinner också.</strong> ' : '') + '</p>' +
         (h.betalningar ? '<label style="font-weight:normal;display:flex;gap:6px;align-items:center"><input type="checkbox" id="bortBetalningar" checked style="width:auto"> Ta också bort ' + antal(h.betalningar, 'medlemsbetalning', 'medlemsbetalningar') + ' som lästs in från samma år</label>' : '') +
         (h.medlemmarUtanBetalning.length ? '<label style="font-weight:normal;display:flex;gap:6px;align-items:center"><input type="checkbox" id="bortMedlemmar" checked style="width:auto"> och ' + antal(h.medlemmarUtanBetalning.length, 'medlem', 'medlemmar') + ' som då inte har några betalningar kvar: ' +
@@ -16653,6 +16953,11 @@ var NYHETER = [
       else { x[t.dataset.excel] = t.checked; render(); }
       return;
     }
+    if (t.dataset.sie && sieForhand) {
+      sieForhand.filer[Number(t.dataset.i)].med = t.checked;
+      render();
+      return;
+    }
     if (t.dataset.ford && fordelning) {
       if (t.dataset.ford === 'lagg-till' && t.value) { fordelning.rader.push({ medlem: t.value, termin: '', ars: '' }); render(); }
       if (t.dataset.ford === 'nykategori') fordelning.nyKategori = t.value;
@@ -17418,6 +17723,50 @@ var NYHETER = [
       };
       klickaFil(input);
     },
+    'sie-valj': function () {
+      var input = document.createElement('input');
+      input.type = 'file';
+      input.multiple = true;
+      input.accept = '.se,.si,.sie,.txt';
+      input.onchange = async function () {
+        var filer = Array.prototype.slice.call(input.files);
+        if (!filer.length) return;
+        sieForhand = { filer: [], laser: 'Läser filerna…' };
+        render();
+        for (var i = 0; i < filer.length; i++) {
+          var post = { filnamn: filer[i].name, med: true };
+          try {
+            var a = K.sieAvkoda(new Uint8Array(await filer[i].arrayBuffer()));
+            post.kodning = a.kodning;
+            post.tolkning = K.tolkaSie(a.text, filer[i].name);
+          } catch (err) { post.fel = 'Filen kunde inte läsas: ' + (err.fel ? err.fel.join(' ') : err.message); }
+          sieForhand.filer.push(post);
+        }
+        sieForhand.filer.sort(function (a, b) { return String(a.tolkning && a.tolkning.start).localeCompare(String(b.tolkning && b.tolkning.start)); });
+        sieForhand.laser = null;
+        render();
+      };
+      klickaFil(input);
+    },
+    'sie-avbryt': function () { sieForhand = null; render(); },
+    'sie-las-in': function () {
+      var valda = sieForhand.filer.filter(function (x) { return x.med && !x.fel && !K.arkivKrock(store.ar, x.tolkning.start, x.tolkning.slut).krock; });
+      var ers = valda.filter(function (x) { return K.arkivKrock(store.ar, x.tolkning.start, x.tolkning.slut).ersatter; });
+      if (ers.length && !window.confirm('Ersätta arkivkopian för ' + ers.map(function (x) { return K.arkivKrock(store.ar, x.tolkning.start, x.tolkning.slut).id; }).join(', ') + '? Anteckningarna följer med.')) return;
+      var ids = [];
+      valda.forEach(function (x) {
+        var g = K.sieArkivAr(x.tolkning, { inlast: idag() }), id = K.arNamn(g), finns = store.ar[id];
+        if (finns && finns.grovkopia) g.grovkopia.anteckningar = finns.grovkopia.anteckningar || [];
+        store.ar[id] = g;
+        ids.push(id);
+      });
+      if (!ids.length) return;
+      if (!store.aktivt || !store.ar[store.aktivt]) store.aktivt = ids[ids.length - 1];
+      spara();
+      sieForhand = null;
+      visa('Inläst som ' + (ids.length === 1 ? 'arkivkopia' : 'arkivkopior') + ': ' + ids.join(', ') + '. Välj året i listan med år för att se rapporter och verifikationer' +
+        (Object.keys(store.ar).some(function (id) { return !store.ar[id].grovkopia; }) ? '.' : ', och skapa nästa räkenskapsår därifrån.'));
+    },
     'excel-avbryt': function () { excelForhand = null; render(); },
     'excel-las-in': function () {
       var ers = excelForhand.filer.filter(function (x) { return !x.fel && x.bokforing && store.ar[x.tolkning.ar] && store.ar[x.tolkning.ar].grovkopia; });
@@ -17448,7 +17797,7 @@ var NYHETER = [
       if (!a || !a.grovkopia) return;
       var betalningar = document.getElementById('bortBetalningar'), medlemmar = document.getElementById('bortMedlemmar');
       var medB = betalningar && betalningar.checked, medM = medB && medlemmar && medlemmar.checked;
-      if (!window.confirm('Ta bort arkivkopian av ' + arId + (medB ? ' och medlemsbetalningarna från samma år' : '') + (medM ? ', och medlemmarna utan andra betalningar' : '') + '? Excel-filen påverkas inte.')) return;
+      if (!window.confirm('Ta bort arkivkopian av ' + arId + (medB ? ' och medlemsbetalningarna från samma år' : '') + (medM ? ', och medlemmarna utan andra betalningar' : '') + '? Filen som lästes in påverkas inte.')) return;
       if (medB) store.medlemsregister = K.taBortHistorikFranAr(reg(), arId, { medlemmar: medM });
       delete store.ar[arId];
       store.aktivt = Object.keys(store.ar).filter(function (id) { return !store.ar[id].grovkopia; }).sort().pop() || Object.keys(store.ar).sort().pop() || null;

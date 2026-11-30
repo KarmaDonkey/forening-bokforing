@@ -269,6 +269,15 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## SIE-inläsning som arkivkopia (testversion 1.97-test.1)
+
+- Under Inställningar, År och arkiv: "Tidigare år från ett annat bokföringsprogram". En eller flera SIE-filer (typ 1–4) läses i webbläsaren och blir låsta arkivkopior (`grovkopia.kalla = 'sie'`).
+- Kärnan: `sieAvkoda` (PC8/CP437, Windows-1252 eller UTF-8), `sieFalt`, `sieOre` (belopp till ören utan flyttal), `tolkaSie`, `sieArkivAr`, `arkivKalla`, `arkivKrock`. Tester i `tester/sie.test.mjs`, bland annat att export och inläsning ger samma saldon.
+- Bara räkenskapsår 0 läses in. Verifikationer med flera serier numreras i datumordning med serie och nummer först i texten. #BTRANS och #RTRANS hoppas över. Kostnadsställen och projekt sparas på raden men visas inte.
+- Kontroller som avvikelser: verifikationer som inte går ihop, datum utanför året, ingående balans som inte går ihop, och filens UB/RES mot ingående balans plus verifikationerna.
+- SIE typ 1–3 (bara saldon) ger en verifikation för årets förändring, så att rapporterna stämmer.
+- Ett år som överlappar ett vanligt räkenskapsår läses inte in. Texterna om arkivkopior säger "från Excel" eller "från SIE-fil".
+
 ## Version 1.96 (släppt till alla 2026-11-30)
 
 - Samlar testversion 1.96-test.1: OneDrive-raden centrerad mellan årsrutan och flikarna.
