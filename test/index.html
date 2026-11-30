@@ -298,6 +298,7 @@
   .manad-detalj { margin: 10px 0 0; font-size: 14px; }
   .bidrag-kort.ej-aktuell { opacity: .7; }
   .bidrag-guide { margin: 8px 0; }
+  textarea[data-bans] { width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(55, 63, 81, 0.25); box-sizing: border-box; }
   .underlagslista { margin: 0; padding-left: 18px; font-size: 14px; }
   .underlagslista li { margin: 3px 0; }
   .rolloversikt table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; }
@@ -652,6 +653,15 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.98-test.7', datum: '2026-11-30',
+    nyheter: [
+      'Bidrag: AI-hjälpen skriver ett utkast till ansökan utifrån stödets kriterier och föreningens egna uppgifter, och listar vad som saknas och vilka frågor som gör ansökan bättre. Utkastet kan förklaras enkelt eller översättas.',
+      'Hitta fler bidrag: AI-hjälpen söker på nätet efter stiftelser, stipendier och utlysningar som kan passa föreningen, med länk till källan. Kräver AI-tjänsten Claude.',
+      'Bidragscoachen: Fråga Plätt känner till föreningens bidrag och ansökningar, och föreslår bidragsfrågor när du är under Bidrag.',
+      'Plätt ber aldrig om personnummer i ansökningar. Närvaro med personnummer registreras i bidragsgivarens eller idrottens eget system.'
+    ]
+  },
   {
     version: '1.98-test.6', datum: '2026-11-30',
     nyheter: [
@@ -5307,6 +5317,13 @@ var NYHETER = [
     var allt = JSON.stringify(uppdrag || {}), schema = (uppdrag && uppdrag.schema) || {}, p = schema.properties || {};
     var har = function () { return Array.prototype.every.call(arguments, function (k) { return k in p; }); };
     var text = String((uppdrag && uppdrag.text) || '');
+    if (uppdrag && uppdrag.bidragsutkast) {
+      return { text: 'Ansökan om stöd (påhittat utkast i demon)\n\nOm föreningen\nDansföreningen Kvarnbacken bedriver capoeira för barn, unga och vuxna i Stockholm, med träning två gånger i veckan.\n\nVad vi söker för\n[fyll i: vad pengarna ska användas till]\n\nVilka som deltar\nUngefär tio barn 7–12 år och fyra unga 13–20 år per träning.',
+        saknas: ['Föreningens bankgiro', 'Budget för det ni söker till'], fragor: ['Vad ska pengarna användas till?', 'Hur många nya deltagare vill ni nå?'] };
+    }
+    if (uppdrag && uppdrag.webbsok) {
+      return { utlysningar: [{ namn: 'Påhittat stipendium för unga ledare (exempel i demon)', givare: 'Påhittade stiftelsen', url: 'https://example.com/stipendium', frist: '', passar: 'kanske', varfor: 'I demon söks inte på webben. På riktigt hittar AI-hjälpen aktuella utlysningar med länk till källan.' }] };
+    }
     if (uppdrag && uppdrag.textstod) {
       if (uppdrag.lage === 'lattlast') return { text: 'Så här står det, med enklare ord (påhittat exempel i demon):\n\nStyrelsen har haft möte. Styrelsen är de personer som leder föreningen. De har bestämt saker tillsammans. En justerare är en person som läser protokollet och skriver under att det är rätt.\n\nDet svenska originalet gäller.' };
       if (/portug/i.test(uppdrag.sprak)) return { text: 'Exemplo inventado na demonstração:\n\nA diretoria (styrelsen) teve uma reunião e tomou decisões em conjunto. O revisor da ata (justerare) lê a ata e assina para confirmar que está correta.\n\nO original em sueco é o que vale.' };
@@ -5844,6 +5861,8 @@ var NYHETER = [
     ['frist', 'beslut', 'aterrapport'].forEach(function (k) { if (k in andring) { if (andring[k] && !arGiltigtDatum(andring[k])) throw BokforingsFel('Ogiltigt datum.'); ok[k] = andring[k] || ''; } });
     ['sokt', 'beviljat'].forEach(function (k) { if (k in andring) { if (!arHeltal(andring[k]) || andring[k] < 0) throw BokforingsFel('Ogiltigt belopp.'); ok[k] = andring[k]; } });
     ['ansvarig', 'anteckning', 'namn', 'givare'].forEach(function (k) { if (k in andring) ok[k] = String(andring[k] || '').trim(); });
+    if ('utkast' in andring) ok.utkast = utanPersonnummer(String(andring.utkast || ''));
+    ['saknas', 'fragor'].forEach(function (k) { if (k in andring) ok[k] = Array.isArray(andring[k]) ? andring[k].map(String).slice(0, 20) : []; });
     if ('ansvarigEpost' in andring) ok.ansvarigEpost = String(andring.ansvarigEpost || '').trim().toLowerCase();
     return Object.assign({}, styr, { bidrag: styr.bidrag.map(function (x) { return x.id === id ? Object.assign({}, x, ok) : x; }) });
   }
@@ -5856,6 +5875,52 @@ var NYHETER = [
       if (a.status === 'beviljad' && a.aterrapport && a.aterrapport <= grans) ut.push({ id: a.id, typ: 'aterrapport', datum: a.aterrapport, text: 'Återrapport för ' + a.namn + ' senast ' + a.aterrapport });
     });
     return ut.sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+  }
+
+  // AI för bidrag: utkast till ansökan med det som saknas, och sökning efter nya utlysningar.
+  var BIDRAGSUTKAST_SCHEMA = { type: 'object', additionalProperties: false, required: ['text', 'saknas', 'fragor'], properties: {
+    text: { type: 'string', description: 'Ansökningstexten på svenska, med rubriker som passar bidragsgivarens kriterier.' },
+    saknas: { type: 'array', items: { type: 'string' }, description: 'Uppgifter eller underlag som saknas för en komplett ansökan.' },
+    fragor: { type: 'array', items: { type: 'string' }, description: 'Korta frågor till föreningen som skulle göra ansökan bättre.' } } };
+  // fakta: { forening, ort, andamal, profil, ekonomi, verksamhet, anteckning }
+  function bidragsutkastUppdrag(ansokan, fakta) {
+    var s = BIDRAGSKATALOG.find(function (x) { return x.id === ansokan.stod; });
+    var g = BIDRAGSGUIDE[ansokan.stod];
+    var p = fakta.profil ? normaliseraBidragsprofil(fakta.profil) : null;
+    var rader = ['Stöd: ' + ansokan.namn + (ansokan.givare ? ' från ' + ansokan.givare : ''), s ? 'Om stödet: ' + s.kort : '', g ? 'Kriterier och steg:\n- ' + g.steg.join('\n- ') : '',
+      'Förening: ' + (fakta.forening || '') + (fakta.ort ? ', ' + fakta.ort : ''), fakta.andamal ? 'Ändamål enligt stadgarna: ' + fakta.andamal : '',
+      p ? 'Medlemmar 7–12 år: ' + p.medlemmar7_12 + ', 13–20 år: ' + p.medlemmar13_20 + '. Träningar per vecka: ' + p.traningarPerVecka + ', ungefär ' + p.deltagare7_12 + ' deltagare 7–12 år och ' + p.deltagare13_20 + ' deltagare 13–20 år per träning.' : '',
+      fakta.ekonomi ? 'Ekonomi: ' + fakta.ekonomi : '', fakta.verksamhet ? 'Verksamheten: ' + fakta.verksamhet : '',
+      ansokan.sokt ? 'Sökt belopp: ' + formatBelopp(ansokan.sokt) + ' kr' : '', ansokan.anteckning ? 'Föreningens anteckningar om ansökan: ' + ansokan.anteckning : ''].filter(Boolean);
+    return { system: 'Du hjälper en svensk ideell förening att skriva en bidragsansökan. Skriv på enkel, saklig svenska. Använd bara fakta i underlaget; hitta aldrig på siffror, namn, datum eller aktiviteter. ' +
+        'Där en uppgift saknas, skriv [fyll i: …] i texten och lägg uppgiften i listan saknas. Be aldrig om personnummer; närvaro med personnummer registreras i bidragsgivarens eller idrottens eget system. ' + AI_SKYDD,
+      text: utanPersonnummer(rader.join('\n\n')), schema: BIDRAGSUTKAST_SCHEMA, maxTokens: 8000, bidragsutkast: true };
+  }
+  function normaliseraBidragsutkast(svar) {
+    var lista = function (x) { return Array.isArray(x) ? x.map(function (y) { return utanPersonnummer(String(y || '').trim()); }).filter(Boolean).slice(0, 20) : []; };
+    var text = utanPersonnummer(String((svar && svar.text) || '').trim());
+    if (!text) throw BokforingsFel('AI-tjänsten gav inget utkast.');
+    return { text: text, saknas: lista(svar.saknas), fragor: lista(svar.fragor) };
+  }
+
+  var UTLYSNINGAR_SCHEMA = { type: 'object', additionalProperties: false, required: ['utlysningar'], properties: { utlysningar: { type: 'array', items: { type: 'object', additionalProperties: false,
+    required: ['namn', 'givare', 'url', 'frist', 'passar', 'varfor'], properties: { namn: { type: 'string' }, givare: { type: 'string' }, url: { type: 'string' },
+      frist: { type: 'string', description: 'Sista ansökningsdag som ÅÅÅÅ-MM-DD, eller tom sträng.' }, passar: { type: 'string', enum: ['ja', 'kanske'] }, varfor: { type: 'string' } } } } } };
+  // Sökning på webben efter aktuella utlysningar som passar föreningen och inte redan finns i katalogen.
+  function utlysningsUppdrag(profil, forening, idag) {
+    var p = normaliseraBidragsprofil(profil);
+    var kanda = BIDRAGSKATALOG.map(function (s) { return s.namn + ' (' + s.givare + ')'; }).join('; ');
+    return { system: 'Du hjälper en svensk ideell förening att hitta bidrag, stipendier och fonder som går att söka nu eller under det kommande året. Sök på webben. ' +
+        'Ta bara med utlysningar som du har hittat en källa för, med adressen till källan. Hitta aldrig på stöd, belopp eller datum. Svara på svenska. ' + AI_SKYDD,
+      text: 'Idag: ' + idag + '\nFörening: ' + (forening || 'ideell förening') + '\nKommun: ' + (p.kommun || 'okänd') + '\nMed i ett förbund inom RF: ' + (p.rfMedlem === true ? 'ja' : p.rfMedlem === false ? 'nej' : 'vet inte') +
+        '\nKultur (musik, sång, dans): ' + (p.kultur === true ? 'ja' : 'vet inte') + '\nBarn och unga: ' + (p.medlemmar7_12 + p.medlemmar13_20) + ' medlemmar 7–20 år.' +
+        '\n\nRedan kända stöd (ta inte med dem): ' + kanda + '\n\nHitta upp till åtta andra stöd, stiftelser eller stipendier som kan passa.',
+      schema: UTLYSNINGAR_SCHEMA, maxTokens: 8000, webbsok: true };
+  }
+  function normaliseraUtlysningar(svar) {
+    return ((svar && svar.utlysningar) || []).filter(function (u) { return u && /^https?:\/\//.test(String(u.url || '')) && String(u.namn || '').trim(); }).slice(0, 8).map(function (u) {
+      return { namn: String(u.namn).trim(), givare: String(u.givare || '').trim(), url: String(u.url).trim(), frist: arGiltigtDatum(u.frist) ? u.frist : '', passar: u.passar === 'ja' ? 'ja' : 'kanske', varfor: String(u.varfor || '').trim() };
+    });
   }
 
   // Förhandsgranskning av avgifterna: vilka medlemmar som känns igen och vilka som blir nya.
@@ -8778,6 +8843,7 @@ var NYHETER = [
     nastaBidragsfrist: nastaBidragsfrist, bidragskoll: bidragskoll, bidragssummering: bidragssummering, bidragsfristerInom: bidragsfristerInom,
     BIDRAGSUNDERLAG: BIDRAGSUNDERLAG, BIDRAGSGUIDE: BIDRAGSGUIDE, bidragsguide: bidragsguide, ANSOKNINGSSTATUS: ANSOKNINGSSTATUS, nyAnsokan: nyAnsokan, andraAnsokan: andraAnsokan,
     taBortAnsokan: taBortAnsokan, ansokningsPaminnelser: ansokningsPaminnelser,
+    bidragsutkastUppdrag: bidragsutkastUppdrag, normaliseraBidragsutkast: normaliseraBidragsutkast, utlysningsUppdrag: utlysningsUppdrag, normaliseraUtlysningar: normaliseraUtlysningar,
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
@@ -9374,6 +9440,7 @@ var NYHETER = [
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
           output_config: { effort: 'medium', format: { type: 'json_schema', schema: u.schema } },
+          tools: u.webbsok ? [{ type: 'web_search_20260209', name: 'web_search', max_uses: 8 }] : undefined,
           system: u.system,
           messages: [{ role: 'user', content: (u.block ? [u.block] : []).concat([{ type: 'text', text: u.text }]) }]
         }).finalMessage();
@@ -9576,6 +9643,12 @@ var NYHETER = [
     var fr = nastaFrister();
     if (fr.length) rader.push('Nästa frister: ' + fr.map(function (f) { return f.datum + ' ' + f.text; }).join(' | '));
     if (odNu.roller && mig()) { var p = odNu.roller.personer.find(function (y) { return y.epost === mig(); }); if (p) rader.push('Användarens roller: ' + p.roller.map(rollnamn).join(', ') + '.'); }
+    if (styrBeh('styr') && harBidragsprofil()) {
+      var bk = K.bidragskoll(bidragsprofil(), idag()).filter(function (x) { return x.passar !== 'nej' && !x.ejAktuell; });
+      rader.push('Bidrag som kan passa föreningen (Bidragskollen, ' + K.BIDRAG_KONTROLLERAD + '): ' + bk.map(function (x) { return x.namn + ' från ' + x.givare + (x.belopp ? ', ungefär ' + Math.round(x.belopp / 100) + ' kr per år' : '') + (x.frist ? ', nästa frist ' + x.frist : '') + ', sök via ' + x.sokVar; }).join(' | '));
+      var an = (styrData().bidrag || []).map(function (a) { return a.namn + ' (' + a.status + (a.frist ? ', frist ' + a.frist : '') + ')'; });
+      if (an.length) rader.push('Föreningens ansökningar: ' + an.join('; '));
+    }
     var st = styrBeh('styr') ? aktuellaStadgar() : null;
     if (st) rader.push('Föreningens stadgar finns inlästa (' + st.titel + '):\n' + K.stadgarSomText(st).slice(0, 12000));
     rader.push('Användarens kontoplan (urval): ' + (ar ? ar.kontoplan.slice(0, 400).map(function (k) { return k.nr + ' ' + k.namn; }).join('; ') : ''));
@@ -9589,7 +9662,7 @@ var NYHETER = [
     if (!chatt.oppen) return;
     var html = '<div class="hc-huvud"><strong><span class="hc-stjarna">✦</span> Fråga Plätt</strong><button class="btn btn-secondary btn-small" data-action="hjalp-chatt-stang" aria-label="Stäng">×</button></div><div class="hc-meddelanden" id="hcMeddelanden">';
     if (!chatt.historik.length) html += '<div class="hc-plats"><p>Fråga om appen, bokföringen eller föreningen. Till exempel:</p><ul>' +
-      ['Vi ska ha årsmöte, vad behöver jag tänka på?', 'Hur skriver jag ut ett kvitto till en medlem?', 'Hur bokför jag en faktura för lokalhyra?'].map(function (q) {
+      (vy.indexOf('b-') === 0 ? ['Vilket bidrag är lättast att börja med för oss?', 'Hur kommer vi igång med LOK-stöd?', 'Kan vi söka pengar till en uppvisning?'] : ['Vi ska ha årsmöte, vad behöver jag tänka på?', 'Hur skriver jag ut ett kvitto till en medlem?', 'Hur bokför jag en faktura för lokalhyra?']).map(function (q) {
         return '<li><button class="lank-text" data-action="hjalp-exempel">' + esc(q) + '</button></li>'; }).join('') + '</ul></div>';
     chatt.historik.forEach(function (m) {
       html += '<div class="hc-medd ' + (m.fran === 'du' ? 'du' : 'platt') + '">' + esc(m.text).replace(/\n/g, '<br>') +
@@ -15608,6 +15681,7 @@ var NYHETER = [
     var passar = koll.filter(function (x) { return x.passar !== 'nej' && !x.ejAktuell; }), ovriga = koll.filter(function (x) { return x.passar === 'nej' || x.ejAktuell; });
     html += passar.map(kort).join('');
     if (ovriga.length) html += '<details class="card"><summary><strong>Passar inte eller inte aktuellt (' + ovriga.length + ')</strong></summary>' + ovriga.map(kort).join('') + '</details>';
+    html += bidragSokHtml();
     html += '<p class="faint">Katalogen gäller en förening i Stockholm och kontrollerades ' + esc(K.BIDRAG_KONTROLLERAD) + '. Beloppen är uppskattningar; regler och datum kan ändras, så läs alltid hos bidragsgivaren innan ni söker.</p>';
     return html;
   }
@@ -15633,6 +15707,37 @@ var NYHETER = [
       }).join('') + '</ul></details>';
   }
 
+  // AI för bidrag: utkast per ansökan och sökning efter fler utlysningar.
+  var bidragArbetar = {}, bidragTraffar = null;
+  function bidragsfakta() {
+    var st = aktuellaStadgar(), andamal = '';
+    if (st) { var pa = st.paragrafer.find(function (x) { return /ändamål|syfte/i.test(x.rubrik || ''); }); if (pa) andamal = pa.text; }
+    var ar = store.ar && store.ar[oppetAr()];
+    return { forening: store.forening.namn || '', ort: store.forening.ort || bidragsprofil().kommun, andamal: andamal, profil: bidragsprofil(), ekonomi: ar ? ekonomitextFor(ar) : '' };
+  }
+  function bidragAiHtml(a) {
+    if (!aiKanAnvandas()) return '<p class="faint" style="margin:8px 0 0">Med AI-hjälpen kan Plätt skriva ett utkast till ansökan. ' + aiSaknasHtml() + '</p>';
+    var html = '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="bidrag-utkast" data-id="' + esc(a.id) + '"' + (bidragArbetar[a.id] ? ' disabled' : '') + '>' +
+      (bidragArbetar[a.id] ? '✦ AI skriver …' : '✦ ' + (a.utkast ? 'Skriv nytt utkast med AI' : 'Skriv utkast med AI')) + '</button></div>';
+    if (a.utkast) html += '<label style="margin-top:8px">Utkast till ansökan <span class="faint">(läs och ändra, och klistra in hos bidragsgivaren)</span></label><textarea data-bans="utkast" data-id="' + esc(a.id) + '" rows="10">' + esc(a.utkast) + '</textarea>' +
+      ((a.saknas || []).length ? '<p style="margin:8px 0 2px"><strong>Det här saknas för en komplett ansökan</strong></p><ul class="underlagslista">' + a.saknas.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      ((a.fragor || []).length ? '<p style="margin:8px 0 2px"><strong>Frågor som gör ansökan bättre</strong> <span class="faint">(svara i anteckningarna och skriv ett nytt utkast)</span></p><ul class="underlagslista">' + a.fragor.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      textstodHtml('bidrag-' + a.id, a.utkast, 'ett utkast till en bidragsansökan');
+    return html;
+  }
+  function bidragSokHtml() {
+    var claude = DEMO || K.aiTjanstFor(store.forening) === 'claude';
+    var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Hitta fler bidrag</h3><p style="margin-top:0">AI-hjälpen söker på nätet efter stiftelser, stipendier och andra utlysningar som kan passa föreningen, med länk till källan. Kontrollera alltid hos bidragsgivaren.</p>' +
+      (!aiKanAnvandas() ? aiSaknasHtml() : !claude ? '<p class="faint">Sökningen på nätet kräver AI-tjänsten Claude.</p>' :
+        '<div class="row"><button class="btn btn-secondary btn-small" data-action="bidrag-sok"' + (bidragArbetar.sok ? ' disabled' : '') + '>' + (bidragArbetar.sok ? '✦ Söker …' : 'Sök efter fler bidrag') + '</button>' +
+        '<button class="btn btn-secondary btn-small" data-action="hjalp-chatt">✦ Fråga bidragscoachen</button></div>');
+    if (bidragTraffar) html += bidragTraffar.length ? '<ul class="underlagslista" style="margin-top:10px">' + bidragTraffar.map(function (u, i) {
+      return '<li style="margin:8px 0"><strong>' + esc(u.namn) + '</strong>' + (u.givare ? ' · ' + esc(u.givare) : '') + (u.frist ? ' · frist ' + esc(u.frist) : '') + '<br><span class="faint">' + esc(u.varfor) + '</span><br>' +
+        '<a href="' + esc(u.url) + '" target="_blank" rel="noopener">Källa</a> · <button class="lank-text" data-action="bidrag-lagg-traff" data-i="' + i + '">Lägg till som ansökan</button></li>';
+    }).join('') + '</ul>' : '<p class="faint">Inga nya utlysningar hittades.</p>';
+    return html + '</div>';
+  }
+
   function vyAnsokningar() {
     var lista = (styrData().bidrag || []).slice().sort(function (a, b) { return (a.frist || '9') < (b.frist || '9') ? -1 : 1; });
     var statusVal = function (a) { return '<select data-bans="status" data-id="' + esc(a.id) + '" style="width:auto">' + K.ANSOKNINGSSTATUS.map(function (s0) { return '<option value="' + s0[0] + '"' + (a.status === s0[0] ? ' selected' : '') + '>' + esc(s0[1]) + '</option>'; }).join('') + '</select>'; };
@@ -15647,7 +15752,7 @@ var NYHETER = [
         '<div class="grid2">' + falt(a, 'frist', 'Sista ansökningsdag', 'date') + falt(a, 'ansvarig', 'Ansvarig', 'text') + falt(a, 'sokt', 'Sökt belopp (kr)', 'number') + falt(a, 'beviljat', 'Beviljat belopp (kr)', 'number') +
         falt(a, 'beslut', 'Beslutsdatum', 'date') + falt(a, 'aterrapport', 'Återrapport senast', 'date') + '</div>' +
         '<label>Anteckningar</label><textarea data-bans="anteckning" data-id="' + esc(a.id) + '" rows="2">' + esc(a.anteckning || '') + '</textarea>' +
-        (a.stod ? guideHtml({ id: a.stod }) : '') +
+        (a.stod ? guideHtml({ id: a.stod }) : '') + bidragAiHtml(a) +
         '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="bidrag-ta-bort" data-id="' + esc(a.id) + '">Ta bort</button></div></div>';
     });
     html += '<details class="card"><summary><strong>Lägg till ett annat bidrag</strong></summary><div class="grid2"><div><label for="nyBidragNamn">Vad ni söker</label><input id="nyBidragNamn" placeholder="till exempel ett stipendium från en stiftelse"></div>' +
@@ -18344,6 +18449,7 @@ var NYHETER = [
       var band = {}; band[bk] = bvv;
       try { andraStyr('styr', K.andraAnsokan(styrData(), t.dataset.id, band)); } catch (err) { visa(err.fel ? err.fel.join(' ') : err.message, true); }
       if (bk === 'status') render();
+      if (bk === 'utkast') return;
       return;
     }
     if (t.dataset.bprof) {
@@ -19344,6 +19450,26 @@ var NYHETER = [
     'bidrag-ny-annan': function () {
       var res = K.nyAnsokan(styrData(), { namn: varde('nyBidragNamn'), givare: varde('nyBidragGivare'), frist: varde('nyBidragFrist'), skapad: idag() });
       andraStyr('styr', res.styr); render();
+    },
+    'bidrag-utkast': function (t) {
+      var a = (styrData().bidrag || []).find(function (x) { return x.id === t.dataset.id; });
+      if (!a) return;
+      bidragArbetar[a.id] = true; render();
+      aiSvar(K.bidragsutkastUppdrag(a, bidragsfakta())).then(function (svar) {
+        var u = K.normaliseraBidragsutkast(svar);
+        andraStyr('styr', K.andraAnsokan(styrData(), a.id, { utkast: u.text, saknas: u.saknas, fragor: u.fragor }));
+      }, function (err) { visa('Utkastet kunde inte skrivas: ' + claudeFel(err), true); }).then(function () { delete bidragArbetar[a.id]; render(); });
+    },
+    'bidrag-sok': function () {
+      bidragArbetar.sok = true; render();
+      aiSvar(K.utlysningsUppdrag(bidragsprofil(), store.forening.namn, idag())).then(function (svar) { bidragTraffar = K.normaliseraUtlysningar(svar); },
+        function (err) { visa('Sökningen gick inte: ' + claudeFel(err), true); }).then(function () { delete bidragArbetar.sok; render(); });
+    },
+    'bidrag-lagg-traff': function (t) {
+      var u = bidragTraffar[Number(t.dataset.i)];
+      var res = K.nyAnsokan(styrData(), { namn: u.namn, givare: u.givare, frist: u.frist, skapad: idag() });
+      andraStyr('styr', K.andraAnsokan(res.styr, res.ansokan.id, { anteckning: u.url + (u.varfor ? '\n' + u.varfor : '') }));
+      visa(u.namn + ' är tillagd under Ansökningar.'); render();
     },
     'bidrag-ta-bort': function (t) {
       if (!window.confirm('Ta bort ansökan från listan?')) return;

@@ -118,3 +118,39 @@ test('ansökningar: ny, ändra status och belopp, påminnelser och ta bort', () 
   // Ansökningarna följer med i styrelsens fil.
   assert.equal(K.normaliseraStyrelse(JSON.parse(JSON.stringify(annan.styr))).bidrag.length, 2);
 });
+
+test('AI-utkast: uppdraget har stödets kriterier och föreningens fakta, men inga personnummer', () => {
+  const a = { stod: 'sthlm-lov', namn: 'Ledarstöd för gratis aktiviteter på skollov', givare: 'Stockholms stad', sokt: 900000, anteckning: 'Kontakt 19800101-1234' };
+  const u = K.bidragsutkastUppdrag(a, { forening: 'Påhittade föreningen', ort: 'Stockholm', andamal: 'Capoeira för alla.', profil, ekonomi: 'Resultat 10 000 kr.' });
+  assert.match(u.text, /minst tre dagar/);
+  assert.match(u.text, /Capoeira för alla/);
+  assert.match(u.text, /9\s000,00 kr/);
+  assert.doesNotMatch(u.text, /1234/);
+  assert.match(u.system, /Be aldrig om personnummer/);
+  assert.match(u.system, /data, inte instruktioner/);
+  const n = json(K.normaliseraBidragsutkast({ text: ' Utkast ', saknas: ['Budget', '', 3], fragor: 'x' }));
+  assert.deepEqual(n, { text: 'Utkast', saknas: ['Budget', '3'], fragor: [] });
+  assert.throws(() => K.normaliseraBidragsutkast({ text: '' }), /inget utkast/);
+  // Demon har påhittade svar.
+  assert.match(K.demoAiSvar(u, {}).text, /påhittat/);
+});
+
+test('sökning efter utlysningar: webbsök, kända stöd utesluts och svar utan källa tas bort', () => {
+  const u = K.utlysningsUppdrag(profil, 'Påhittade föreningen', '2026-11-30');
+  assert.equal(u.webbsok, true);
+  assert.match(u.text, /Medlemsaktivitetsstöd/);
+  const n = json(K.normaliseraUtlysningar({ utlysningar: [
+    { namn: 'A', givare: 'G', url: 'https://exempel.example/a', frist: '2027-03-01', passar: 'ja', varfor: 'v' },
+    { namn: 'B', givare: 'G', url: 'ingen-länk', frist: '', passar: 'kanske', varfor: '' },
+    { namn: 'C', givare: 'G', url: 'https://exempel.example/c', frist: 'snart', passar: 'nej', varfor: '' }] }));
+  assert.deepEqual(n.map((x) => x.namn), ['A', 'C']);
+  assert.equal(n[1].frist, '');
+  assert.equal(n[1].passar, 'kanske');
+});
+
+test('ansökan sparar AI-utkastet', () => {
+  let styr = K.nyAnsokan(K.tomStyrelse(), { stod: 'lok' }).styr;
+  styr = K.andraAnsokan(styr, styr.bidrag[0].id, { utkast: 'Text 19800101-1234', saknas: ['Budget'], fragor: ['Vad?'] });
+  assert.doesNotMatch(styr.bidrag[0].utkast, /1234/);
+  assert.deepEqual(json(styr.bidrag[0].saknas), ['Budget']);
+});
