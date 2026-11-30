@@ -154,3 +154,28 @@ test('ansökan sparar AI-utkastet', () => {
   assert.doesNotMatch(styr.bidrag[0].utkast, /1234/);
   assert.deepEqual(json(styr.bidrag[0].saknas), ['Budget']);
 });
+
+test('beviljat bidrag: kopplade verifikationer ger redovisning och vad som är kvar', () => {
+  let ar = K.skapaAr({ start: '2027-01-01', ingaendeBalans: { 1930: 1000000, 2069: -1000000 } });
+  ar = K.bokfor(ar, { datum: '2027-01-20', text: 'Ledarstöd från staden', rader: [{ konto: '1930', belopp: 480000 }, { konto: '3980', belopp: -480000 }] }).ar;
+  ar = K.bokfor(ar, { datum: '2027-02-20', text: 'Material till lovträningen', rader: [{ konto: '5400', belopp: 120000 }, { konto: '1930', belopp: -120000 }] }).ar;
+  let styr = K.nyAnsokan(K.tomStyrelse(), { stod: 'sthlm-lov' }).styr;
+  const id = styr.bidrag[0].id;
+  styr = K.andraAnsokan(styr, id, { status: 'beviljad', beviljat: 480000 });
+  styr = K.kopplaVerTillBidrag(styr, id, '2027', 1);
+  styr = K.kopplaVerTillBidrag(styr, id, '2027', 2);
+  styr = K.kopplaVerTillBidrag(styr, id, '2027', 2);
+  assert.equal(styr.bidrag[0].verifikationer.length, 2, 'samma verifikation kopplas bara en gång');
+  const red = json(K.bidragsredovisning(styr.bidrag[0], { 2027: ar }));
+  assert.equal(red.intakter, 480000);
+  assert.equal(red.kostnader, 120000);
+  assert.equal(red.kvar, 360000);
+  assert.deepEqual(red.poster.map((p) => p.nr), [1, 2]);
+  const slappt = K.slappVerFranBidrag(styr, id, '2027', 2);
+  assert.equal(K.bidragsredovisning(slappt.bidrag[0], { 2027: ar }).kostnader, 0);
+  assert.equal(K.bidragsredovisning(K.kopplaVerTillBidrag(styr, id, '2027', 99).bidrag[0], { 2027: ar }).poster.some((p) => p.saknas), true);
+  const u = K.aterrapportUppdrag(styr.bidrag[0], red, {});
+  assert.match(u.text, /Kvar av bidraget: 3\s600,00 kr/);
+  assert.match(u.system, /Be aldrig om personnummer/);
+  assert.match(K.demoAiSvar(u, {}).text, /Återrapport/);
+});

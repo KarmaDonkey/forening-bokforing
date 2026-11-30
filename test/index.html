@@ -654,6 +654,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.8', datum: '2026-11-30',
+    nyheter: [
+      'Bidrag: när ett bidrag är beviljat kopplar ni verifikationerna som hör till det, insättningen och kostnaderna. Plätt räknar ut kostnader, intäkter och hur mycket som är kvar av bidraget. Verifikationerna ändras inte.',
+      'AI-hjälpen skriver ett utkast till återrapporten ur bokföringen och ansökan, och listar vad som saknas, till exempel deltagare per ålder och kön.',
+      'Plätt påminner om att ett bidrag som inte är förbrukat vid årets slut bokförs som skuld vid bokslutet.'
+    ]
+  },
+  {
     version: '1.98-test.7', datum: '2026-11-30',
     nyheter: [
       'Bidrag: AI-hjälpen skriver ett utkast till ansökan utifrån stödets kriterier och föreningens egna uppgifter, och listar vad som saknas och vilka frågor som gör ansökan bättre. Utkastet kan förklaras enkelt eller översättas.',
@@ -5317,6 +5325,9 @@ var NYHETER = [
     var allt = JSON.stringify(uppdrag || {}), schema = (uppdrag && uppdrag.schema) || {}, p = schema.properties || {};
     var har = function () { return Array.prototype.every.call(arguments, function (k) { return k in p; }); };
     var text = String((uppdrag && uppdrag.text) || '');
+    if (uppdrag && uppdrag.aterrapport) {
+      return { text: 'Återrapport (påhittat utkast i demon)\n\nFöreningen har använt bidraget enligt ansökan. Kostnaderna framgår av bokföringen ovan.\n\nDeltagare: [fyll i: antal deltagare per ålder och kön]', saknas: ['Antal deltagare per ålder och kön'], fragor: ['Vad tyckte deltagarna?'] };
+    }
     if (uppdrag && uppdrag.bidragsutkast) {
       return { text: 'Ansökan om stöd (påhittat utkast i demon)\n\nOm föreningen\nDansföreningen Kvarnbacken bedriver capoeira för barn, unga och vuxna i Stockholm, med träning två gånger i veckan.\n\nVad vi söker för\n[fyll i: vad pengarna ska användas till]\n\nVilka som deltar\nUngefär tio barn 7–12 år och fyra unga 13–20 år per träning.',
         saknas: ['Föreningens bankgiro', 'Budget för det ni söker till'], fragor: ['Vad ska pengarna användas till?', 'Hur många nya deltagare vill ni nå?'] };
@@ -5862,6 +5873,7 @@ var NYHETER = [
     ['sokt', 'beviljat'].forEach(function (k) { if (k in andring) { if (!arHeltal(andring[k]) || andring[k] < 0) throw BokforingsFel('Ogiltigt belopp.'); ok[k] = andring[k]; } });
     ['ansvarig', 'anteckning', 'namn', 'givare'].forEach(function (k) { if (k in andring) ok[k] = String(andring[k] || '').trim(); });
     if ('utkast' in andring) ok.utkast = utanPersonnummer(String(andring.utkast || ''));
+    if ('rapport' in andring) ok.rapport = utanPersonnummer(String(andring.rapport || ''));
     ['saknas', 'fragor'].forEach(function (k) { if (k in andring) ok[k] = Array.isArray(andring[k]) ? andring[k].map(String).slice(0, 20) : []; });
     if ('ansvarigEpost' in andring) ok.ansvarigEpost = String(andring.ansvarigEpost || '').trim().toLowerCase();
     return Object.assign({}, styr, { bidrag: styr.bidrag.map(function (x) { return x.id === id ? Object.assign({}, x, ok) : x; }) });
@@ -5921,6 +5933,45 @@ var NYHETER = [
     return ((svar && svar.utlysningar) || []).filter(function (u) { return u && /^https?:\/\//.test(String(u.url || '')) && String(u.namn || '').trim(); }).slice(0, 8).map(function (u) {
       return { namn: String(u.namn).trim(), givare: String(u.givare || '').trim(), url: String(u.url).trim(), frist: arGiltigtDatum(u.frist) ? u.frist : '', passar: u.passar === 'ja' ? 'ja' : 'kanske', varfor: String(u.varfor || '').trim() };
     });
+  }
+
+  // Beviljade bidrag och bokföringen: verifikationer kopplas till ansökan (i styrelsens fil, verifikationerna ändras inte),
+  // och redovisningen räknas fram ur dem: intäkter (klass 3), kostnader (klass 4–7) och vad som är kvar av bidraget.
+  function kopplaVerTillBidrag(styr, id, arId, nr) {
+    var a = (styr.bidrag || []).find(function (x) { return x.id === id; });
+    if (!a) throw BokforingsFel('Ansökan finns inte.');
+    var lista = (a.verifikationer || []).filter(function (v) { return !(v.arId === arId && v.nr === nr); });
+    lista.push({ arId: String(arId), nr: Number(nr) });
+    return Object.assign({}, styr, { bidrag: styr.bidrag.map(function (x) { return x.id === id ? Object.assign({}, x, { verifikationer: lista }) : x; }) });
+  }
+  function slappVerFranBidrag(styr, id, arId, nr) {
+    return Object.assign({}, styr, { bidrag: (styr.bidrag || []).map(function (x) {
+      return x.id === id ? Object.assign({}, x, { verifikationer: (x.verifikationer || []).filter(function (v) { return !(v.arId === arId && v.nr === Number(nr)); }) }) : x;
+    }) });
+  }
+  function bidragsredovisning(ansokan, arMap) {
+    var intakter = 0, kostnader = 0, poster = [];
+    (ansokan.verifikationer || []).forEach(function (k) {
+      var ar = arMap && arMap[k.arId], v = ar && ar.verifikationer.find(function (x) { return x.nr === k.nr; });
+      if (!v) { poster.push({ arId: k.arId, nr: k.nr, saknas: true }); return; }
+      var i = 0, ko = 0;
+      v.rader.forEach(function (r) { var c = r.konto[0]; if (c === '3') i -= r.belopp; else if (c >= '4' && c <= '7') ko += r.belopp; });
+      intakter += i; kostnader += ko;
+      poster.push({ arId: k.arId, nr: v.nr, datum: v.datum, text: v.text, intakt: i, kostnad: ko });
+    });
+    poster.sort(function (a, b) { return (a.datum || '') < (b.datum || '') ? -1 : 1; });
+    var beviljat = ansokan.beviljat || 0;
+    return { intakter: intakter, kostnader: kostnader, kvar: beviljat - kostnader, beviljat: beviljat, poster: poster };
+  }
+  function aterrapportUppdrag(ansokan, red, fakta) {
+    var rader = ['Bidrag: ' + ansokan.namn + (ansokan.givare ? ' från ' + ansokan.givare : ''), 'Beviljat: ' + formatBelopp(red.beviljat) + ' kr' + (ansokan.beslut ? ', beslut ' + ansokan.beslut : ''),
+      'Bokförda kostnader för bidraget: ' + formatBelopp(red.kostnader) + ' kr. Kvar av bidraget: ' + formatBelopp(red.kvar) + ' kr.',
+      'Verifikationer:\n' + red.poster.filter(function (p) { return !p.saknas; }).map(function (p) { return '- ' + p.datum + ' ' + p.text + (p.kostnad ? ', kostnad ' + formatBelopp(p.kostnad) + ' kr' : '') + (p.intakt ? ', intäkt ' + formatBelopp(p.intakt) + ' kr' : ''); }).join('\n'),
+      ansokan.utkast ? 'Det som stod i ansökan:\n' + ansokan.utkast.slice(0, 6000) : '', ansokan.anteckning ? 'Anteckningar: ' + ansokan.anteckning : '',
+      fakta && fakta.verksamhet ? 'Verksamheten: ' + fakta.verksamhet : ''].filter(Boolean);
+    return { system: 'Du hjälper en svensk ideell förening att skriva en återrapport till en bidragsgivare. Skriv kort och sakligt på svenska: vad som gjordes, hur pengarna användes (med beloppen ur underlaget) och vad det gav. ' +
+        'Använd bara fakta i underlaget. Där uppgifter saknas, till exempel antal deltagare per ålder och kön, skriv [fyll i: …] och lägg uppgiften i saknas. Be aldrig om personnummer. ' + AI_SKYDD,
+      text: utanPersonnummer(rader.join('\n\n')), schema: BIDRAGSUTKAST_SCHEMA, maxTokens: 6000, aterrapport: true };
   }
 
   // Förhandsgranskning av avgifterna: vilka medlemmar som känns igen och vilka som blir nya.
@@ -8844,6 +8895,7 @@ var NYHETER = [
     BIDRAGSUNDERLAG: BIDRAGSUNDERLAG, BIDRAGSGUIDE: BIDRAGSGUIDE, bidragsguide: bidragsguide, ANSOKNINGSSTATUS: ANSOKNINGSSTATUS, nyAnsokan: nyAnsokan, andraAnsokan: andraAnsokan,
     taBortAnsokan: taBortAnsokan, ansokningsPaminnelser: ansokningsPaminnelser,
     bidragsutkastUppdrag: bidragsutkastUppdrag, normaliseraBidragsutkast: normaliseraBidragsutkast, utlysningsUppdrag: utlysningsUppdrag, normaliseraUtlysningar: normaliseraUtlysningar,
+    kopplaVerTillBidrag: kopplaVerTillBidrag, slappVerFranBidrag: slappVerFranBidrag, bidragsredovisning: bidragsredovisning, aterrapportUppdrag: aterrapportUppdrag,
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
@@ -15738,6 +15790,30 @@ var NYHETER = [
     return html + '</div>';
   }
 
+  // Beviljat bidrag: kopplade verifikationer, redovisning och återrapport.
+  function bidragBokforingHtml(a) {
+    if (a.status !== 'beviljad' && a.status !== 'klar') return '';
+    var red = K.bidragsredovisning(a, store.ar), kan = !lasLage() || styrBeh('styr') === 'write';
+    var kopplade = {}; (a.verifikationer || []).forEach(function (k) { kopplade[k.arId + '|' + k.nr] = true; });
+    var ar = store.ar[oppetAr()], val = ar ? ar.verifikationer.filter(function (v) { return !kopplade[oppetAr() + '|' + v.nr] && (!a.beslut || v.datum >= laggTillDagar(a.beslut, -60)); }).slice(-80).reverse() : [];
+    var html = '<div class="bidrag-bok"><p style="margin:10px 0 4px"><strong>Bidraget i bokföringen</strong></p>' +
+      '<p class="faint" style="margin:0 0 6px">Koppla verifikationerna som hör till bidraget: insättningen från bidragsgivaren och kostnaderna. Verifikationerna ändras inte. När pengarna kommer bokförs de normalt på konto 3980 Erhållna bidrag.</p>';
+    if (red.poster.length) html += '<div class="scroll"><table class="kortlista"><tbody>' + red.poster.map(function (p) {
+      return '<tr><td>' + (p.saknas ? 'Ver ' + p.nr + ' (' + esc(p.arId) + ') finns inte längre' : esc(p.datum) + ' · Ver ' + p.nr + ' ' + esc(p.text)) + '</td><td class="num">' + (p.kostnad ? '−' + kr(p.kostnad) : p.intakt ? '+' + kr(p.intakt) : '') + '</td>' +
+        '<td><button class="tag knapp-tag" data-action="bidrag-slapp-ver" data-id="' + esc(a.id) + '" data-ar="' + esc(p.arId) + '" data-nr="' + p.nr + '" aria-label="Ta bort kopplingen">×</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+    html += '<p style="margin:6px 0">Kostnader: <strong>' + kr(red.kostnader) + ' kr</strong> · Intäkter: ' + kr(red.intakter) + ' kr' + (red.beviljat ? ' · Kvar av bidraget: <strong>' + kr(red.kvar) + ' kr</strong>' : '') + '</p>';
+    if (red.beviljat && red.kvar > 0) html += '<p class="faint" style="margin:4px 0">Är bidraget inte förbrukat vid årets slut och ska användas nästa år eller betalas tillbaka, bokförs det som skuld vid bokslutet, till exempel på konto 2970 Förutbetalda intäkter. Fråga revisorn om ni är osäkra.</p>';
+    if (kan && val.length) html += '<div class="row" style="margin-top:6px"><select id="bidragVer-' + esc(a.id) + '" style="width:auto;max-width:100%"><option value="">Välj verifikation i ' + esc(oppetAr()) + '…</option>' +
+      val.map(function (v) { return '<option value="' + v.nr + '">' + esc(v.datum + ' · Ver ' + v.nr + ' ' + v.text) + '</option>'; }).join('') + '</select>' +
+      '<button class="btn btn-secondary btn-small" data-action="bidrag-koppla-ver" data-id="' + esc(a.id) + '">Koppla</button></div>';
+    if (aiKanAnvandas()) html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="bidrag-aterrapport" data-id="' + esc(a.id) + '"' + (bidragArbetar['r' + a.id] ? ' disabled' : '') + '>' +
+      (bidragArbetar['r' + a.id] ? '✦ AI skriver …' : '✦ Skriv återrapport med AI') + '</button></div>';
+    if (a.rapport) html += '<label style="margin-top:8px">Utkast till återrapport</label><textarea data-bans="rapport" data-id="' + esc(a.id) + '" rows="8">' + esc(a.rapport) + '</textarea>' +
+      ((a.rapportSaknas || []).length ? '<p style="margin:6px 0 2px"><strong>Det här saknas</strong></p><ul class="underlagslista">' + a.rapportSaknas.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
+    return html + '</div>';
+  }
+
   function vyAnsokningar() {
     var lista = (styrData().bidrag || []).slice().sort(function (a, b) { return (a.frist || '9') < (b.frist || '9') ? -1 : 1; });
     var statusVal = function (a) { return '<select data-bans="status" data-id="' + esc(a.id) + '" style="width:auto">' + K.ANSOKNINGSSTATUS.map(function (s0) { return '<option value="' + s0[0] + '"' + (a.status === s0[0] ? ' selected' : '') + '>' + esc(s0[1]) + '</option>'; }).join('') + '</select>'; };
@@ -15752,7 +15828,7 @@ var NYHETER = [
         '<div class="grid2">' + falt(a, 'frist', 'Sista ansökningsdag', 'date') + falt(a, 'ansvarig', 'Ansvarig', 'text') + falt(a, 'sokt', 'Sökt belopp (kr)', 'number') + falt(a, 'beviljat', 'Beviljat belopp (kr)', 'number') +
         falt(a, 'beslut', 'Beslutsdatum', 'date') + falt(a, 'aterrapport', 'Återrapport senast', 'date') + '</div>' +
         '<label>Anteckningar</label><textarea data-bans="anteckning" data-id="' + esc(a.id) + '" rows="2">' + esc(a.anteckning || '') + '</textarea>' +
-        (a.stod ? guideHtml({ id: a.stod }) : '') + bidragAiHtml(a) +
+        (a.stod ? guideHtml({ id: a.stod }) : '') + (a.status === 'beviljad' || a.status === 'klar' ? bidragBokforingHtml(a) : bidragAiHtml(a)) +
         '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="bidrag-ta-bort" data-id="' + esc(a.id) + '">Ta bort</button></div></div>';
     });
     html += '<details class="card"><summary><strong>Lägg till ett annat bidrag</strong></summary><div class="grid2"><div><label for="nyBidragNamn">Vad ni söker</label><input id="nyBidragNamn" placeholder="till exempel ett stipendium från en stiftelse"></div>' +
@@ -18449,7 +18525,7 @@ var NYHETER = [
       var band = {}; band[bk] = bvv;
       try { andraStyr('styr', K.andraAnsokan(styrData(), t.dataset.id, band)); } catch (err) { visa(err.fel ? err.fel.join(' ') : err.message, true); }
       if (bk === 'status') render();
-      if (bk === 'utkast') return;
+      if (bk === 'utkast' || bk === 'rapport') return;
       return;
     }
     if (t.dataset.bprof) {
@@ -19470,6 +19546,23 @@ var NYHETER = [
       var res = K.nyAnsokan(styrData(), { namn: u.namn, givare: u.givare, frist: u.frist, skapad: idag() });
       andraStyr('styr', K.andraAnsokan(res.styr, res.ansokan.id, { anteckning: u.url + (u.varfor ? '\n' + u.varfor : '') }));
       visa(u.namn + ' är tillagd under Ansökningar.'); render();
+    },
+    'bidrag-koppla-ver': function (t) {
+      var sel = document.getElementById('bidragVer-' + t.dataset.id);
+      if (!sel || !sel.value) throw new Error('Välj en verifikation.');
+      andraStyr('styr', K.kopplaVerTillBidrag(styrData(), t.dataset.id, oppetAr(), Number(sel.value))); render();
+    },
+    'bidrag-slapp-ver': function (t) { andraStyr('styr', K.slappVerFranBidrag(styrData(), t.dataset.id, t.dataset.ar, t.dataset.nr)); render(); },
+    'bidrag-aterrapport': function (t) {
+      var a = (styrData().bidrag || []).find(function (x) { return x.id === t.dataset.id; });
+      if (!a) return;
+      bidragArbetar['r' + a.id] = true; render();
+      aiSvar(K.aterrapportUppdrag(a, K.bidragsredovisning(a, store.ar), {})).then(function (svar) {
+        var u = K.normaliseraBidragsutkast(svar);
+        var s0 = K.andraAnsokan(styrData(), a.id, { rapport: u.text });
+        s0 = Object.assign({}, s0, { bidrag: s0.bidrag.map(function (x) { return x.id === a.id ? Object.assign({}, x, { rapportSaknas: u.saknas }) : x; }) });
+        andraStyr('styr', s0);
+      }, function (err) { visa('Återrapporten kunde inte skrivas: ' + claudeFel(err), true); }).then(function () { delete bidragArbetar['r' + a.id]; render(); });
     },
     'bidrag-ta-bort': function (t) {
       if (!window.confirm('Ta bort ansökan från listan?')) return;
