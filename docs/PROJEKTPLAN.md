@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Version 1.97 (släppt till alla 2026-11-30)
+
+- Samlar testversionerna 1.97-test.1 till test.9: SIE-inläsning som arkivkopia, demo med påhittad förening, rollbyte, påhittade AI-svar och påhittad OneDrive, hjälp att läsa texter på lättläst svenska och valfritt språk, och skala och belopp i månadsdiagrammet.
+
 ## Enklare skala i månadsdiagrammet (testversion 1.97-test.7)
 
 - `diagramSkala` ger bara baslinje, mitt och topp. Toppen är 1, 2, 4, 6, 8 eller 10 gånger en tiopotens i kronor, på eller över det största beloppet. Etiketterna (`diagramEtikett`) räknas i kronor, tusental, miljoner eller miljarder så att de har högst tre tecken, utan enhet (från 1.97-test.9).

@@ -635,6 +635,15 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.97', datum: '2026-11-30',
+    nyheter: [
+      'Tidigare år från ett annat bokföringsprogram: läs in SIE-filer (till exempel från Fortnox, Visma eller Bokio) under Inställningar, År och arkiv. Varje år blir en låst arkivkopia, Plätt kontrollerar att allt går ihop, och nästa räkenskapsår kan skapas med ingående balans från arkivkopian.',
+      'Hjälp att läsa texter: knappen Förklara enkelt vid protokoll, handlingar, stadgar och ärenden skriver om texten på lättläst svenska. Under Min sida kan du välja valfritt språk och få en knapp som översätter. Det svenska originalet gäller alltid.',
+      'Diagrammet med intäkter och kostnader per månad har en enkel skala, och när du trycker på en månad visas intäkter, kostnader och resultat i hela kronor.',
+      'Demo: öppna Plätt med ?demo i adressen för en påhittad förening, med rollbyte mellan kassör, ordförande, ledamot, revisor och valberedning, påhittade AI-svar och påhittad OneDrive. Bra för att visa Plätt för andra föreningar. Inget sparas i OneDrive.'
+    ]
+  },
+  {
     version: '1.97-test.9', datum: '2026-11-30',
     nyheter: [
       'Skalan i månadsdiagrammet har högst tre tecken: kronor, tusental, miljoner eller miljarder efter föreningens belopp, till exempel 0, 20 och 40 eller 0, 400 och 800. Diagrammet börjar längre till vänster.'
@@ -1766,6 +1775,9 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.97', rubrik: 'Tidigare år från andra bokföringsprogram', text: 'Läs in SIE-filer från till exempel Fortnox, Visma eller Bokio. Varje år blir en låst arkivkopia, och nästa år kan börja med ingående balans från den.', vy: 'arkiv', roller: BOK },
+  { version: '1.97', rubrik: 'Hjälp att läsa texter', text: 'Förklara enkelt skriver om protokoll, handlingar, stadgar och ärenden på lättläst svenska. Under Min sida kan du välja ett språk och få texterna översatta.', vy: 'min', roller: STYR.concat(['revisor']) },
+  { version: '1.97', rubrik: 'Belopp i månadsdiagrammet', text: 'Diagrammet i översikten har en skala, och när du trycker på en månad visas intäkter, kostnader och resultat.', vy: 'oversikt' },
   { version: '1.94', rubrik: 'Namn på underskriftssidan', text: 'Årsrapportens underskriftssida fylls i med styrelsens namn och roller från förtroendeuppdragen. Kryssa bort den som inte ska skriva under.', vy: 'rapporter', roller: BOK.concat(STYR) },
   { version: '1.93', rubrik: 'OneDrive med bock', text: 'Under året visar en liten bock att allt är sparat i OneDrive. Tryck på den för att se när det sparades och för att synka.', vy: 'oversikt' },
   { version: '1.92', rubrik: 'Visa PDF:er i appen', text: 'Tryck på Visa så öppnas fakturor, protokoll, årsrapporten och underlag direkt i Plätt, med zoom, Dela, Ladda ner och Skriv ut.', vy: 'dokument' },
