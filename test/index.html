@@ -135,6 +135,23 @@
   .synk-chip.sl-sparar .synk-m { width: 10px; height: 10px; border: 2px solid var(--hairline); border-top-color: var(--ink-soft); animation: synkSnurr .9s linear infinite; }
   @keyframes synkSnurr { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .synk-chip.sl-sparar .synk-m { animation: none; } }
+  /* Plätt steker: en plätt som vänds i pannan medan AI arbetar. Färgerna följer temat; vid minskad rörelse står den still. */
+  .stek-rad { display: inline-flex; align-items: center; gap: 6px; }
+  .stek-ikon { width: 22px; height: 22px; flex: none; overflow: visible; }
+  .stek-stor { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px 0; color: var(--ink-soft); font-size: 14px; }
+  .stek-stor .stek-ikon { width: 96px; height: 96px; }
+  .stek-panna { fill: var(--ink); }
+  .stek-platt { fill: var(--guld); }
+  .stek-bock { stroke: #2B2F3A; }
+  .stek-anga { stroke: var(--ink-faint); opacity: 0; animation: stek-anga 1.6s ease-in-out infinite; }
+  .stek-os { fill: var(--ink-faint); opacity: 0; transform-box: fill-box; transform-origin: center; animation: stek-os 2.4s ease-out infinite; }
+  .stek-flip { transform-origin: 60px 70px; animation: stek-flip 1.6s cubic-bezier(.45, 0, .55, 1) infinite; }
+  .stek-d1 { animation-delay: .4s; } .stek-d2 { animation-delay: .8s; } .stek-d3 { animation-delay: 1.2s; } .stek-d4 { animation-delay: 1.6s; }
+  @keyframes stek-flip { 0% { transform: translateY(0) scaleY(1); } 12% { transform: translateY(0) scaleY(.9); } 40% { transform: translateY(-38px) scaleY(-1); } 60% { transform: translateY(-38px) scaleY(1); } 88% { transform: translateY(0) scaleY(1); } 94% { transform: translateY(0) scaleY(.88); } 100% { transform: translateY(0) scaleY(1); } }
+  @keyframes stek-anga { 0% { opacity: 0; transform: translateY(6px); } 35% { opacity: .7; } 100% { opacity: 0; transform: translateY(-26px); } }
+  @keyframes stek-os { 0% { opacity: 0; transform: translateY(0) scale(.4); } 25% { opacity: .55; } 100% { opacity: 0; transform: translateY(-40px) scale(2); } }
+  @media (prefers-reduced-motion: reduce) { .stek-flip, .stek-anga, .stek-os { animation: none; } .stek-anga, .stek-os { opacity: .35; } }
+
   .synk-info { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 270px; max-width: calc(100vw - 32px); background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 12px 14px; text-align: left; font-size: 13.5px; }
   .synk-info b { display: block; }
   /* Cirklar för dem som har appen öppen, som i Word. */
@@ -653,6 +670,12 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.98-test.9', datum: '2026-11-30',
+    nyheter: [
+      'Plätt steker: medan AI arbetar vänds en plätt i en stekpanna, med ånga och os. Liten bredvid texten när kvitton läses, när utkast och sammanfattningar skrivs och när Fråga Plätt tänker, och stor när stadgarna granskas mot flera källor och när Plätt letar efter bidrag. Står still om enheten är inställd på minskad rörelse.'
+    ]
+  },
   {
     version: '1.98-test.8', datum: '2026-11-30',
     nyheter: [
@@ -9570,6 +9593,19 @@ var NYHETER = [
 
   // ---------- AI-utkast för styrelsen ----------
   var aiUtkast = { protokoll: null, verksamhet: null, kallelse: null, arbetar: null };
+  // Plätt steker: liten ikon bredvid en text, eller stor (för det som tar längst tid).
+  function stekSvg(stor) {
+    return '<svg class="stek-ikon" viewBox="0 0 120 120" aria-hidden="true" focusable="false">' +
+      (stor ? '<g fill="none" stroke-width="2.5" stroke-linecap="round"><path class="stek-anga" d="M34 66c-5-6 5-9 0-16"/><path class="stek-anga stek-d1" d="M48 64c-5-6 5-9 0-16"/>' +
+        '<path class="stek-anga stek-d2" d="M72 64c-5-6 5-9 0-16"/><path class="stek-anga stek-d3" d="M86 66c-5-6 5-9 0-16"/></g>' +
+        '<circle class="stek-os" cx="42" cy="58" r="7"/><circle class="stek-os stek-d2" cx="62" cy="56" r="7"/><circle class="stek-os stek-d4" cx="80" cy="58" r="5.5"/>'
+        : '<circle class="stek-os" cx="44" cy="58" r="8"/><circle class="stek-os stek-d2" cx="78" cy="58" r="8"/>') +
+      '<g class="stek-flip"><ellipse class="stek-platt" cx="60" cy="70" rx="26" ry="9"/><path class="stek-bock" d="M50 69l7 4 13-8" stroke-width="' + (stor ? 3.5 : 5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<path class="stek-panna" d="M22 76h76c0 12-12 20-24 20H46c-12 0-24-8-24-20z"/><rect class="stek-panna" x="96" y="76" width="22" height="6" rx="3"/></svg>';
+  }
+  function stek(text) { return '<span class="stek-rad" role="status">' + stekSvg(false) + '<span>' + esc(text) + '</span></span>'; }
+  function stekStor(text) { return '<div class="stek-stor" role="status">' + stekSvg(true) + '<span>' + esc(text) + '</span></div>'; }
+
   function aiKorFor(nyckel, uppgift) {
     aiUtkast.arbetar = nyckel; render();
     return uppgift().then(function () { aiUtkast.arbetar = null; render(); }, function (err) { aiUtkast.arbetar = null; render(); visa(claudeFel(err), true); });
@@ -9635,7 +9671,7 @@ var NYHETER = [
         'Anteckningarna skickas till AI-tjänsten; personnummer tas bort först.</p>' +
         '<textarea id="aiAnteckningar" data-at rows="5" placeholder="T.ex. Kassören redovisade. Beslut: höja terminsavgiften till 1 400 kr från HT. Anna kollar ny lokal till 1 dec.">' + esc(u ? u.anteckningar : '') + '</textarea>' +
         '<div class="row" style="margin-top:8px">' + (aiKanAnvandas()
-          ? '<button class="btn" data-action="ai-protokoll"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'protokoll' ? '✦ AI skriver …' : '✦ Skriv utkast') + '</button>'
+          ? '<button class="btn" data-action="ai-protokoll"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'protokoll' ? stek('Plätt steker fram ett utkast …') : '✦ Skriv utkast') + '</button>'
           : aiSaknasHtml()) + '</div>';
     } else {
       var x = u.utkast;
@@ -9720,7 +9756,7 @@ var NYHETER = [
       html += '<div class="hc-medd ' + (m.fran === 'du' ? 'du' : 'platt') + '">' + esc(m.text).replace(/\n/g, '<br>') +
         (m.vy ? '<div><button class="btn btn-small" data-vy="' + esc(m.vy) + '">' + esc(m.knapptext) + '</button></div>' : '') + '</div>';
     });
-    if (chatt.arbetar) html += '<div class="hc-medd platt faint">✦ Plätt tänker …</div>';
+    if (chatt.arbetar) html += '<div class="hc-medd platt faint">' + stek('Plätt tänker …') + '</div>';
     html += '</div>';
     if (chatt.bilaga) html += '<div class="hc-bilaga">Uppgifter om en medlem skickas med nästa fråga (kategori och betalningar, inte namn). <button class="lank-text" data-action="hjalp-bilaga-bort">Ta bort</button></div>';
     var kvot = hjalpKvotNu();
@@ -10474,7 +10510,8 @@ var NYHETER = [
         return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center"><input type="checkbox" data-samladlista="' + l.id + '" style="width:auto"' + (stadgeVal.samlade[l.id] ? ' checked' : '') + '> ' + esc(l.namn) + '</label>';
       }).join('') + '</fieldset>' +
       '<div class="row" style="margin-top:8px">' + (skriv && aiKanAnvandas() ? '<button class="btn" data-action="stadgar-samlad"' + (aiUtkast.arbetar || !valda.length ? ' disabled' : '') + '>' +
-        (aiUtkast.arbetar === 'samlad' ? '✦ AI granskar … det kan ta en minut' : g ? '✦ Granska igen' : '✦ Granska') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>' +
+        (aiUtkast.arbetar === 'samlad' ? stek('Plätt granskar …') : g ? '✦ Granska igen' : '✦ Granska') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>' +
+      (aiUtkast.arbetar === 'samlad' ? stekStor('Plätt granskar stadgarna mot källorna. Det kan ta några minuter.') : '') +
       (!valda.length ? '<p class="faint">Välj minst en källa.</p>' : '');
     if (!g) return html + '</div>';
     var kravNamn = {}; g.resultat.forEach(function (r) { kravNamn[r.krav] = r; });
@@ -10531,7 +10568,7 @@ var NYHETER = [
       return html + '<div class="card ai-kort"><h3 style="margin-top:0">✦ Läs in stadgarna</h3><p style="margin-top:0">Välj stadgarna som Word-fil (.docx), PDF eller text. Word ger renast text, men PDF fungerar också. ' +
         'AI delar upp stadgarna i paragrafer och återger texten ordagrant. Stadgarna sparas i styrelsens fil i OneDrive.</p>' + stadgeInlasningHtml() +
         '<div class="row">' + (!skriv ? '<span class="faint">Du kan läsa styrelsens material men inte ändra det.</span>' : aiKanAnvandas()
-          ? '<button class="btn" data-action="stadgar-valj"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'stadgar' ? '✦ AI läser stadgarna …' : 'Välj fil med stadgarna') + '</button>'
+          ? '<button class="btn" data-action="stadgar-valj"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'stadgar' ? stek('Plätt läser stadgarna …') : 'Välj fil med stadgarna') + '</button>'
           : aiSaknasHtml()) + '</div></div>';
     }
     html += '<div class="card"><h3 style="margin-top:0">' + esc(st.titel) + '</h3><p style="margin-top:0">' + antal(st.paragrafer.length, 'paragraf', 'paragrafer') +
@@ -10540,7 +10577,7 @@ var NYHETER = [
       '<details><summary>Visa stadgarna</summary><div class="stadgetext">' + st.paragrafer.map(function (p) {
         return '<p><strong>§ ' + esc(p.nr) + (p.rubrik ? ' ' + esc(p.rubrik) : '') + '</strong><br>' + esc(p.text).replace(/\n/g, '<br>') + '</p>';
       }).join('') + '</div></details>' + textstodHtml('stadgar', K.stadgarSomText(st), 'föreningens stadgar') +
-      (skriv ? '<div class="row" style="margin-top:10px">' + (aiKanAnvandas() ? '<button class="btn btn-secondary btn-small" data-action="stadgar-valj"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'stadgar' ? '✦ AI läser …' : 'Läs in nya stadgar') + '</button>' : '') +
+      (skriv ? '<div class="row" style="margin-top:10px">' + (aiKanAnvandas() ? '<button class="btn btn-secondary btn-small" data-action="stadgar-valj"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'stadgar' ? stek('Plätt läser stadgarna …') : 'Läs in nya stadgar') + '</button>' : '') +
         '<button class="btn btn-secondary btn-small" data-action="stadgar-bort">Ta bort stadgarna</button></div>' : '') + '</div>';
     var utkast = stadgeUtkast();
     if (skriv && !utkast) html = html.replace('<button class="btn btn-secondary btn-small" data-action="stadgar-bort">', '<button class="btn btn-small" data-action="su-skapa">Ta fram nya stadgar</button><button class="btn btn-secondary btn-small" data-action="stadgar-bort">');
@@ -10596,7 +10633,7 @@ var NYHETER = [
     if (styrBeh('styr') !== 'write' || !K.aiHjalpPa(store.forening)) return '';
     var a = arsmoteData(ar);
     var knapp = function (action, nyckel, text) {
-      return aiKanAnvandas() ? '<button class="btn btn-small" data-action="' + action + '"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === nyckel ? '✦ AI skriver …' : text) + '</button>' : aiSaknasHtml();
+      return aiKanAnvandas() ? '<button class="btn btn-small" data-action="' + action + '"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === nyckel ? stek('Plätt steker fram ett utkast …') : text) + '</button>' : aiSaknasHtml();
     };
     var resultat = function (nyckel, rubrik) {
       var r = aiUtkast[nyckel];
@@ -13805,7 +13842,7 @@ var NYHETER = [
       (!K.aiHjalpPa(store.forening) ? '<p class="faint">✦ AI-hjälpen är avstängd för föreningen. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>'
         : harNyckel ? '' : '<p class="fel">AI-hjälpen är inte inställd ännu. Fyll i uppgifterna för ' + esc(K.aiTjanstNamn(K.aiTjanstFor(store.forening))) + ' för att kunna läsa PDF:er och bilder. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>') +
       '</div>';
-    if (arbetar) html += '<p class="muted" id="arbetar" role="status">' + esc(arbetar) + '</p>';
+    if (arbetar) html += '<p class="muted" id="arbetar">' + stek(arbetar) + '</p>';
     if (logg.length) {
       html += '<ul class="logg">' + logg.map(function (l) { return '<li class="' + (l.fel ? 'fel' : '') + '">' + esc(l.text) + '</li>'; }).join('') + '</ul>' +
         '<button class="btn btn-secondary btn-small" data-action="rensa-logg">Dölj meddelanden</button>';
@@ -15277,7 +15314,7 @@ var NYHETER = [
     var html = '<div class="textstod ej-utskrift" style="margin-top:8px"><div class="row" style="gap:6px">' + lagen.map(function (l) {
       var arbetar = textstodArbetar[id + '|' + l];
       return '<button class="btn btn-secondary btn-small" data-action="textstod" data-id="' + esc(id) + '" data-lage="' + l + '" aria-pressed="' + (oppen === l) + '"' + (arbetar ? ' disabled' : '') + '>' +
-        (arbetar ? '✦ Skriver …' + (arbetar === true ? '' : ' ' + esc(arbetar)) : '✦ ' + esc(K.textstodEtikett(l, val.sprak))) + '</button>';
+        (arbetar ? stek('Plätt steker …' + (arbetar === true ? '' : ' ' + arbetar)) : '✦ ' + esc(K.textstodEtikett(l, val.sprak))) + '</button>';
     }).join('') + '</div>';
     if (oppen) {
       var s0 = sparade[K.textstodNyckel(text, oppen, val.sprak)];
@@ -15770,7 +15807,7 @@ var NYHETER = [
   function bidragAiHtml(a) {
     if (!aiKanAnvandas()) return '<p class="faint" style="margin:8px 0 0">Med AI-hjälpen kan Plätt skriva ett utkast till ansökan. ' + aiSaknasHtml() + '</p>';
     var html = '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="bidrag-utkast" data-id="' + esc(a.id) + '"' + (bidragArbetar[a.id] ? ' disabled' : '') + '>' +
-      (bidragArbetar[a.id] ? '✦ AI skriver …' : '✦ ' + (a.utkast ? 'Skriv nytt utkast med AI' : 'Skriv utkast med AI')) + '</button></div>';
+      (bidragArbetar[a.id] ? stek('Plätt steker fram ett utkast …') : '✦ ' + (a.utkast ? 'Skriv nytt utkast med AI' : 'Skriv utkast med AI')) + '</button></div>';
     if (a.utkast) html += '<label style="margin-top:8px">Utkast till ansökan <span class="faint">(läs och ändra, och klistra in hos bidragsgivaren)</span></label><textarea data-bans="utkast" data-id="' + esc(a.id) + '" rows="10">' + esc(a.utkast) + '</textarea>' +
       ((a.saknas || []).length ? '<p style="margin:8px 0 2px"><strong>Det här saknas för en komplett ansökan</strong></p><ul class="underlagslista">' + a.saknas.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       ((a.fragor || []).length ? '<p style="margin:8px 0 2px"><strong>Frågor som gör ansökan bättre</strong> <span class="faint">(svara i anteckningarna och skriv ett nytt utkast)</span></p><ul class="underlagslista">' + a.fragor.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
@@ -15781,8 +15818,8 @@ var NYHETER = [
     var claude = DEMO || K.aiTjanstFor(store.forening) === 'claude';
     var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Hitta fler bidrag</h3><p style="margin-top:0">AI-hjälpen söker på nätet efter stiftelser, stipendier och andra utlysningar som kan passa föreningen, med länk till källan. Kontrollera alltid hos bidragsgivaren.</p>' +
       (!aiKanAnvandas() ? aiSaknasHtml() : !claude ? '<p class="faint">Sökningen på nätet kräver AI-tjänsten Claude.</p>' :
-        '<div class="row"><button class="btn btn-secondary btn-small" data-action="bidrag-sok"' + (bidragArbetar.sok ? ' disabled' : '') + '>' + (bidragArbetar.sok ? '✦ Söker …' : 'Sök efter fler bidrag') + '</button>' +
-        '<button class="btn btn-secondary btn-small" data-action="hjalp-chatt">✦ Fråga bidragscoachen</button></div>');
+        '<div class="row"><button class="btn btn-secondary btn-small" data-action="bidrag-sok"' + (bidragArbetar.sok ? ' disabled' : '') + '>' + (bidragArbetar.sok ? stek('Plätt letar …') : 'Sök efter fler bidrag') + '</button>' +
+        '<button class="btn btn-secondary btn-small" data-action="hjalp-chatt">✦ Fråga bidragscoachen</button></div>' + (bidragArbetar.sok ? stekStor('Plätt letar efter bidrag på nätet. Det kan ta en minut.') : ''));
     if (bidragTraffar) html += bidragTraffar.length ? '<ul class="underlagslista" style="margin-top:10px">' + bidragTraffar.map(function (u, i) {
       return '<li style="margin:8px 0"><strong>' + esc(u.namn) + '</strong>' + (u.givare ? ' · ' + esc(u.givare) : '') + (u.frist ? ' · frist ' + esc(u.frist) : '') + '<br><span class="faint">' + esc(u.varfor) + '</span><br>' +
         '<a href="' + esc(u.url) + '" target="_blank" rel="noopener">Källa</a> · <button class="lank-text" data-action="bidrag-lagg-traff" data-i="' + i + '">Lägg till som ansökan</button></li>';
@@ -15808,7 +15845,7 @@ var NYHETER = [
       val.map(function (v) { return '<option value="' + v.nr + '">' + esc(v.datum + ' · Ver ' + v.nr + ' ' + v.text) + '</option>'; }).join('') + '</select>' +
       '<button class="btn btn-secondary btn-small" data-action="bidrag-koppla-ver" data-id="' + esc(a.id) + '">Koppla</button></div>';
     if (aiKanAnvandas()) html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="bidrag-aterrapport" data-id="' + esc(a.id) + '"' + (bidragArbetar['r' + a.id] ? ' disabled' : '') + '>' +
-      (bidragArbetar['r' + a.id] ? '✦ AI skriver …' : '✦ Skriv återrapport med AI') + '</button></div>';
+      (bidragArbetar['r' + a.id] ? stek('Plätt steker fram ett utkast …') : '✦ Skriv återrapport med AI') + '</button></div>';
     if (a.rapport) html += '<label style="margin-top:8px">Utkast till återrapport</label><textarea data-bans="rapport" data-id="' + esc(a.id) + '" rows="8">' + esc(a.rapport) + '</textarea>' +
       ((a.rapportSaknas || []).length ? '<p style="margin:6px 0 2px"><strong>Det här saknas</strong></p><ul class="underlagslista">' + a.rapportSaknas.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
     return html + '</div>';
@@ -16270,7 +16307,7 @@ var NYHETER = [
     if (redigera) {
       html += '<div class="card"><h3 style="margin-top:0">I korthet</h3><p class="faint" style="margin-top:0">Det viktigaste att läsa på, överst i handlingarna och i mejlet. Frivilligt.</p>' +
         '<textarea data-pks="sammanfattning" rows="4" aria-label="Sammanfattning av handlingarna">' + esc(pk.sammanfattning || '') + '</textarea>' +
-        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="styr-pk-ai"' + (paketArbetar ? ' disabled' : '') + '>' + (paketArbetar ? 'AI skriver…' : '✦ Föreslå med AI') + '</button></div>' +
+        '<div class="row" style="margin-top:6px"><button class="btn btn-secondary btn-small" data-action="styr-pk-ai"' + (paketArbetar ? ' disabled' : '') + '>' + (paketArbetar ? stek('Plätt steker fram en sammanfattning …') : '✦ Föreslå med AI') + '</button></div>' +
         '<p class="faint" style="margin-bottom:0">AI:s förslag hamnar i rutan. Läs och ändra innan du skickar ut.</p></div>';
     } else if (String(pk.sammanfattning || '').trim()) html += '<div class="card"><h3 style="margin-top:0">I korthet</h3><p style="white-space:pre-wrap;margin:0">' + esc(pk.sammanfattning) + '</p></div>';
     // Punkterna
