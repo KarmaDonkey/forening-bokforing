@@ -79,3 +79,12 @@ test('uppdraget säger vilken del det är och har plats för långa svar', () =>
   assert.ok(u.maxTokens >= 12000);
   assert.doesNotMatch(K.textstodUppdrag('§ 1 Namn', { lage: 'lattlast' }).system, /del \d av/);
 });
+
+test('tekniska fel på engelska känns igen, appens egna svenska meddelanden gör det inte', () => {
+  assert.equal(K.arEngelsktFel('Streaming is required for operations that may take longer than 10 minutes.'), true);
+  assert.equal(K.arEngelsktFel('Request failed with status 500'), true);
+  assert.equal(K.arEngelsktFel('Svaret blev för långt.'), false);
+  assert.equal(K.arEngelsktFel('Välj ett språk under Min sida.'), false);
+  assert.equal(K.arEngelsktFel(''), false);
+  assert.equal(K.arEngelsktFel(undefined), false);
+});
