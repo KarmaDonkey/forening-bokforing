@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Skala och belopp i månadsdiagrammet (testversion 1.97-test.6)
+
+- Översiktens diagram har vågräta linjer med belopp. `diagramSkala(max)` i kärnan ger jämna steg (1, 2 eller 5 gånger en tiopotens i hela kronor), högst fyra steg, och en topp på eller över det största beloppet. Tester i `tester/diagram.test.mjs`.
+- Varje månad är en knapp: intäkter, kostnader och resultat för vald månad visas under diagrammet (senaste månaden som standard). Fungerar på telefon, där den gamla rutan vid muspekaren inte syntes.
+
 ## Hjälp att läsa texter (testversion 1.97-test.5)
 
 - För styrelseledamöter och andra som inte har svenska som modersmål. Knappen "Förklara enkelt" (lättläst svenska) vid låsta protokoll, handlingar inför möten (läsläge), stadgar och ärenden. Under Min sida kan var och en skriva valfritt språk och får då också en knapp för det språket. Valet sparas bara på enheten.
