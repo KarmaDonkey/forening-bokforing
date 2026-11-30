@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Underskrifter i årsrapporten (testversion 1.94-test.1)
+
+- Underskriftssidan får namn och roll (`styrelseUndertecknare`: ordinarie styrelse med gällande mandat, sorterad efter roll, samma person en gång; annars `tolkaUnderskriftsrader` från Årsmötet eller rollerna). En ruta per person, ort och datum från Årsmötet. Den som inte ska skriva under kryssas bort (`arsrapportBort`).
+- I en liten ideell förening kräver lagen oftast inget; vanligt är att hela den ordinarie styrelsen skriver under, inte suppleanter eller revisorer.
+
 ## Version 1.93 (släppt till alla 2026-11-30)
 
 - Samlar testversion 1.93-test.1: OneDrive-status med symbol och tryck för detaljer.

@@ -79,3 +79,18 @@ test('lås upp innan någon har skrivit under', () => {
   assert.equal(K.hittaBerattelse(rev, '2026').kontrollsumma, undefined);
   assert.throws(() => K.lasBerattelse(rev, '2026', [], S1), /Välj/);
 });
+
+test('vilka som skriver under årsrapporten', () => {
+  const upp = { uppdrag: [
+    { roll: 'Ledamot', namn: 'Bo Ledamot', tillArsmote: '2027' },
+    { roll: 'Kassör', namn: 'Kim Kassör', tillArsmote: '2027' },
+    { roll: 'Ordförande', namn: 'Anna Ordf', tillArsmote: '2027' },
+    { roll: 'Sekreterare', namn: 'kim kassör', tillArsmote: '2027' },
+    { roll: 'Suppleant', namn: 'Sam Supp', tillArsmote: '2027' },
+    { roll: 'Revisor', namn: 'Rut Granskare', tillArsmote: '2027' },
+    { roll: 'Ledamot', namn: 'Gammal Ledamot', till: '2026-03-01' }] };
+  assert.deepEqual(json(K.styrelseUndertecknare(upp, '2026-11-30', { 2027: '2027-03-15' })), [
+    { namn: 'Anna Ordf', roll: 'ordförande' }, { namn: 'Kim Kassör', roll: 'kassör och sekreterare' }, { namn: 'Bo Ledamot', roll: 'ledamot' }]);
+  assert.deepEqual(json(K.styrelseUndertecknare({ uppdrag: [] }, '2026-11-30')), []);
+  assert.deepEqual(json(K.tolkaUnderskriftsrader('Anna Ordf, ordförande\n\nBo Ledamot\n')), [{ namn: 'Anna Ordf', roll: 'ordförande' }, { namn: 'Bo Ledamot', roll: '' }]);
+});
