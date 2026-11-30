@@ -297,6 +297,9 @@
   .skallinje span { position: absolute; right: calc(100% + 6px); top: -8px; font-size: 11px; line-height: 16px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .manad-detalj { margin: 10px 0 0; font-size: 14px; }
   .bidrag-kort.ej-aktuell { opacity: .7; }
+  .bidrag-guide { margin: 8px 0; }
+  .underlagslista { margin: 0; padding-left: 18px; font-size: 14px; }
+  .underlagslista li { margin: 3px 0; }
   .rolloversikt table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; }
   .rolloversikt th, .rolloversikt td { padding: 7px 8px; border-bottom: 1px solid var(--hairline); text-align: center; vertical-align: middle; }
   .rolloversikt thead th { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
@@ -649,6 +652,14 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.98-test.6', datum: '2026-11-30',
+    nyheter: [
+      'Bidrag: varje stöd har en guide, Så här söker ni, med stegen och vilka underlag som behövs. Plätt visar vilka underlag som redan finns i appen och vilka som saknas eller tas fram någon annanstans.',
+      'Ny flik Ansökningar: börja en ansökan från Bidragskollen eller lägg till ett annat bidrag. Följ status från planerad till återrapporterad, med ansvarig, sökt och beviljat belopp, beslutsdatum och sista dag för återrapport.',
+      'Att göra påminner om ansökningar som snart ska in och om återrapporter.'
+    ]
+  },
   {
     version: '1.98-test.5', datum: '2026-11-30',
     nyheter: [
@@ -5093,7 +5104,7 @@ var NYHETER = [
     verifikationer: 'Medlemsavgifter, hyra, bidrag och inköp', bokslut: 'Förra året är låst med bokslut', kontoplan: 'BAS med föreningens egna konton',
     'm-statistik': 'Medlemmar och betalningar per termin', 'st-moten': 'Protokoll som är underskrivna, ett som väntar och ett möte med handlingar',
     'st-uppgifter': 'Uppgifter med ansvariga och kommentarer', arsmote: 'Årsmötet med ärenden', 'st-arenden': 'Ärenden under Årsmötet', 'st-stadgar': 'Föreningens stadgar, redo att granskas',
-    'b-kollen': 'Bidragskollen med uppskattade belopp', 'b-profil': 'Frågorna om föreningen för bidragen',
+    'b-kollen': 'Bidragskollen med uppskattade belopp', 'b-ansokningar': 'Ansökningar med status och påminnelser', 'b-profil': 'Frågorna om föreningen för bidragen',
     'st-uppdrag': 'Förtroendeuppdrag med mandattider', 'st-kontakter': 'Kontakter hos kommun, lokal och bank', 'st-utskick': 'Utskick under Kontakter', 'in-forening': 'Föreningens uppgifter',
     arkiv: 'År och arkiv med SIE-inläsning', 'in-ai': 'AI-hjälp med påhittade svar', min: 'Min sida för rollen du valt', om: 'Om Plätt'
   };
@@ -5735,6 +5746,116 @@ var NYHETER = [
   function bidragsfristerInom(koll, idag, dagar) {
     var grans = laggTillDagar(idag, dagar);
     return koll.filter(function (x) { return x.passar !== 'nej' && !x.ejAktuell && x.frist && x.frist <= grans; });
+  }
+
+  // Guide per stöd: stegen och underlagen. Underlag med kalla 'platt' finns i Plätt; 'extern' tas fram någon annanstans.
+  var BIDRAGSUNDERLAG = {
+    stadgar: { namn: 'Stadgar', kalla: 'platt', vy: 'st-stadgar' },
+    verksamhetsberattelse: { namn: 'Senaste verksamhetsberättelsen', kalla: 'platt', vy: 'arsmote' },
+    arsrapport: { namn: 'Resultat- och balansräkning (årsrapporten)', kalla: 'platt', vy: 'rapporter' },
+    arsmotesprotokoll: { namn: 'Senaste årsmötesprotokollet', kalla: 'platt', vy: 'st-moten' },
+    medlemsstatistik: { namn: 'Medlemmar per ålder och kön', kalla: 'platt', vy: 'm-statistik' },
+    narvaro: { namn: 'Närvaro med personnummer, i idrottens system eller Idrottsportalen', kalla: 'extern' },
+    hyresavtal: { namn: 'Hyresavtal, senaste hyresavi och fakturor för el, värme och vatten', kalla: 'extern' },
+    schema: { namn: 'Schema för träningarna', kalla: 'extern' },
+    budget: { namn: 'Budget för det ni söker till', kalla: 'extern' },
+    projektplan: { namn: 'Beskrivning av projektet eller aktiviteten', kalla: 'extern' },
+    kontaktperson: { namn: 'Kontaktperson och firmatecknare', kalla: 'platt', vy: 'st-uppdrag' },
+    bankkonto: { namn: 'Föreningens bankgiro eller bankkonto', kalla: 'platt', vy: 'in-forening' },
+    orgnr: { namn: 'Organisationsnummer', kalla: 'platt', vy: 'in-forening' }
+  };
+  var BIDRAGSGUIDE = {
+    'sthlm-medlemsaktivitet': { underlag: ['orgnr', 'bankkonto', 'stadgar', 'verksamhetsberattelse', 'arsrapport', 'arsmotesprotokoll', 'narvaro'], steg: [
+      'Kontrollera att föreningen är registrerad hos Stockholms stad och har konto i Idrottsportalen. Annars: registrera föreningen hos Föreningsservice.',
+      'Registrera närvaron för varje träning med barn och unga 7–20 år, digitalt i Idrottsportalen eller i idrottens system. Ledaren ska vara minst 15 år och träningen minst 45 minuter.',
+      'Registrera medlemmarna per 31 december.',
+      'Sök senast 25 februari för förra året. En sen ansökan ger 25 % lägre stöd, och efter 31 mars ges inget stöd.'] },
+    'sthlm-laga-avgifter': { underlag: ['orgnr', 'bankkonto'], steg: [
+      'Ha medlemsaktivitetsstöd beviljat samma år.',
+      'Kontrollera att avgiften är högst 2 000 kr per år för 7–12 år och 2 500 kr för 13–20 år.',
+      'Skicka ansökan med e-post till idrottsförvaltningen. Uppgifterna om aktiviteterna hämtas från Idrottsportalen.'] },
+    'sthlm-lov': { underlag: ['orgnr', 'bankkonto', 'schema'], steg: [
+      'Planera gratis träningar öppna för alla 7–20 år, minst tre dagar under lovveckan, utanför den vanliga träningstiden.',
+      'Ledarna ska vara minst 14 år, och minst en ansvarig ledare över 18 år.',
+      'Sök i Idrottsportalen före lovet: sportlov 15 januari, påsklov 15 februari, sommarlov 15 april, höstlov 15 september, jullov 15 november.',
+      'Redovisa efteråt: aktiviteter, deltagare per ålder och kön, och ledare. Pengarna betalas ut efter redovisningen.'] },
+    'sthlm-lokal': { underlag: ['orgnr', 'bankkonto', 'hyresavtal', 'schema'], steg: [
+      'Ha medlemsaktivitetsstöd beviljat det senaste året.',
+      'Samla hyresavtalet, senaste hyresavin och fakturorna för el, värme och vatten från förra året.',
+      'Visa i schemat att lokalen används minst fyra dagar i veckan, tre timmar per tillfälle, varav minst tre vardagar efter kl. 15.',
+      'Sök i Idrottsportalen senast 25 februari.'] },
+    lok: { underlag: ['orgnr', 'bankkonto', 'narvaro'], steg: [
+      'Kontrollera att föreningen är med i ett specialförbund inom RF och har en behörig person (ordförande, kassör eller LOK-ansvarig) i idrottens system.',
+      'Registrera närvaro digitalt för varje sammankomst med deltagare 6–25 år: minst tre deltagare, minst 60 minuter, en ledare. Det kan göras i idrottens system eller i föreningssystem som Laget.se eller Sportadmin.',
+      'Sök senast 25 februari (för juli–december) och 25 augusti (för januari–juni). En sen ansökan ger 25 % lägre stöd.',
+      'Spara närvarolistor, protokoll och räkenskaper. RF kan begära dem vid en kontroll. Fråga RF-SISU Stockholm om ni kör fast.'] },
+    'rf-projekt': { underlag: ['orgnr', 'bankkonto', 'projektplan', 'budget', 'verksamhetsberattelse'], steg: [
+      'Beskriv projektet: vad ni vill göra, för vilka barn och unga, och vad som ska vara annorlunda efteråt.',
+      'Gör en enkel budget.',
+      'Kontakta RF-SISU Stockholm eller förbundet och fråga om projektet passar innan ni söker.',
+      'Sök i Idrottsarenan. Redovisa när projektet är klart.'] },
+    'sthlm-evenemang': { underlag: ['orgnr', 'bankkonto', 'projektplan', 'budget'], steg: [
+      'Evenemanget ska vara för barn och unga, inte ordinarie verksamhet och inte i första hand för att tjäna pengar.',
+      'Sök på stadens blankett senast en månad före evenemanget.',
+      'Redovisa senast tre månader efter: kostnader och intäkter, deltagare 7–20 år per kön, och om syftet uppnåddes. Spara fakturorna i fyra år.'] },
+    'sthlm-kultur-eget-skapande': { underlag: ['orgnr', 'bankkonto', 'projektplan', 'budget', 'stadgar', 'verksamhetsberattelse'], steg: [
+      'Beskriv en kulturaktivitet som är öppen för alla, till exempel musikworkshoppar eller en dans- och musikkväll.',
+      'Gör en budget och visa hur många som kan delta.',
+      'Sök i stadens e-tjänst för kulturstöd under ansökningsperioden. Kontrollera datum på stadens webbplats.'] },
+    'region-barn-kultur': { underlag: ['orgnr', 'bankkonto', 'projektplan', 'budget', 'stadgar', 'verksamhetsberattelse', 'arsrapport'], steg: [
+      'Kontrollera att verksamheten riktar sig till barn och unga 0–25 år på fritiden, inte inom skolan.',
+      'Beskriv verksamheten och gör en budget.',
+      'Sök i Region Stockholms e-tjänst under årets ansökningsperiod. Ange "Med stöd av Region Stockholm" när ni får stödet.'] },
+    arvsfonden: { underlag: ['orgnr', 'bankkonto', 'projektplan', 'budget', 'stadgar', 'verksamhetsberattelse', 'arsrapport', 'arsmotesprotokoll'], steg: [
+      'Börja med idén: något nytt som utvecklar verksamheten för barn, unga eller personer med funktionsnedsättning, och som målgruppen är med och formar.',
+      'Läs Arvsfondens projekthandbok och prata gärna med fonden innan ni söker.',
+      'Gör projektplan och budget för ett till tre år.',
+      'Sök på Arvsfondens blankett; firmatecknaren skriver under.'] },
+    fritidskortet: { underlag: ['orgnr', 'bankkonto', 'stadgar', 'arsrapport', 'arsmotesprotokoll'], steg: [
+      'Registrera föreningen på fritidskortet.se. Den som ansöker ska vara behörig företrädare, till exempel enligt ett styrelsebeslut.',
+      'Ange föreningens bankgiro eller bankkonto för utbetalningar.',
+      'Berätta för familjerna att avgiften kan betalas med fritidskortet.'] }
+  };
+  // Guiden för ett stöd, med vilka underlag som finns i Plätt. har: { underlagId: true } för det som finns.
+  function bidragsguide(id, har) {
+    var g = BIDRAGSGUIDE[id] || { underlag: [], steg: [] };
+    har = har || {};
+    return { steg: g.steg.slice(), underlag: g.underlag.map(function (u) {
+      var d = BIDRAGSUNDERLAG[u];
+      return { id: u, namn: d.namn, kalla: d.kalla, vy: d.vy || null, finns: d.kalla === 'platt' ? !!har[u] : null };
+    }) };
+  }
+
+  // Ansökningar i styrelsens fil (styr.bidrag).
+  var ANSOKNINGSSTATUS = [['planerad', 'Planerad'], ['skickad', 'Skickad'], ['beviljad', 'Beviljad'], ['avslag', 'Avslag'], ['klar', 'Återrapporterad']];
+  function nyAnsokan(styr, a) {
+    var s = BIDRAGSKATALOG.find(function (x) { return x.id === a.stod; });
+    if (!s && !String(a.namn || '').trim()) throw BokforingsFel('Välj ett stöd eller skriv vad ni söker.');
+    var x = { id: styrId('bi'), stod: s ? s.id : '', namn: s ? s.namn : String(a.namn).trim(), givare: s ? s.givare : String(a.givare || '').trim(), status: 'planerad',
+      frist: arGiltigtDatum(a.frist) ? a.frist : '', ansvarig: String(a.ansvarig || '').trim(), ansvarigEpost: String(a.ansvarigEpost || '').trim().toLowerCase(),
+      sokt: 0, beviljat: 0, beslut: '', aterrapport: '', anteckning: '', skapad: a.skapad || '' };
+    return { styr: Object.assign({}, styr, { bidrag: (styr.bidrag || []).concat([x]) }), ansokan: x };
+  }
+  function andraAnsokan(styr, id, andring) {
+    var finns = (styr.bidrag || []).some(function (x) { return x.id === id; });
+    if (!finns) throw BokforingsFel('Ansökan finns inte.');
+    var ok = {};
+    if ('status' in andring) { if (!ANSOKNINGSSTATUS.some(function (s) { return s[0] === andring.status; })) throw BokforingsFel('Okänd status.'); ok.status = andring.status; }
+    ['frist', 'beslut', 'aterrapport'].forEach(function (k) { if (k in andring) { if (andring[k] && !arGiltigtDatum(andring[k])) throw BokforingsFel('Ogiltigt datum.'); ok[k] = andring[k] || ''; } });
+    ['sokt', 'beviljat'].forEach(function (k) { if (k in andring) { if (!arHeltal(andring[k]) || andring[k] < 0) throw BokforingsFel('Ogiltigt belopp.'); ok[k] = andring[k]; } });
+    ['ansvarig', 'anteckning', 'namn', 'givare'].forEach(function (k) { if (k in andring) ok[k] = String(andring[k] || '').trim(); });
+    if ('ansvarigEpost' in andring) ok.ansvarigEpost = String(andring.ansvarigEpost || '').trim().toLowerCase();
+    return Object.assign({}, styr, { bidrag: styr.bidrag.map(function (x) { return x.id === id ? Object.assign({}, x, ok) : x; }) });
+  }
+  function taBortAnsokan(styr, id) { return Object.assign({}, styr, { bidrag: (styr.bidrag || []).filter(function (x) { return x.id !== id; }) }); }
+  // Påminnelser för ansökningar: planerade med frist inom 30 dagar och återrapporter inom 30 dagar.
+  function ansokningsPaminnelser(styr, idag) {
+    var grans = laggTillDagar(idag, 30), ut = [];
+    (styr.bidrag || []).forEach(function (a) {
+      if (a.status === 'planerad' && a.frist && a.frist <= grans) ut.push({ id: a.id, typ: 'frist', datum: a.frist, text: 'Sista dag att söka ' + a.namn + ': ' + a.frist + (a.ansvarig ? ' (' + a.ansvarig + ')' : '') });
+      if (a.status === 'beviljad' && a.aterrapport && a.aterrapport <= grans) ut.push({ id: a.id, typ: 'aterrapport', datum: a.aterrapport, text: 'Återrapport för ' + a.namn + ' senast ' + a.aterrapport });
+    });
+    return ut.sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
   }
 
   // Förhandsgranskning av avgifterna: vilka medlemmar som känns igen och vilka som blir nya.
@@ -8655,6 +8776,8 @@ var NYHETER = [
     normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, delaText: delaText, arEngelsktFel: arEngelsktFel, normaliseraTextstod: normaliseraTextstod,
     BIDRAGSKATALOG: BIDRAGSKATALOG, BIDRAG_KONTROLLERAD: BIDRAG_KONTROLLERAD, bidragsprofilTom: bidragsprofilTom, normaliseraBidragsprofil: normaliseraBidragsprofil,
     nastaBidragsfrist: nastaBidragsfrist, bidragskoll: bidragskoll, bidragssummering: bidragssummering, bidragsfristerInom: bidragsfristerInom,
+    BIDRAGSUNDERLAG: BIDRAGSUNDERLAG, BIDRAGSGUIDE: BIDRAGSGUIDE, bidragsguide: bidragsguide, ANSOKNINGSSTATUS: ANSOKNINGSSTATUS, nyAnsokan: nyAnsokan, andraAnsokan: andraAnsokan,
+    taBortAnsokan: taBortAnsokan, ansokningsPaminnelser: ansokningsPaminnelser,
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
@@ -13272,6 +13395,7 @@ var NYHETER = [
     ['bokslut', 'Bokslut'],
     ['kontoplan', 'Kontoplan'],
     ['b-kollen', 'Bidragskollen'],
+    ['b-ansokningar', 'Ansökningar'],
     ['b-profil', 'Om föreningen'],
     ['st-moten', 'Möten'],
     ['st-beslut', 'Beslut'],
@@ -13295,7 +13419,7 @@ var NYHETER = [
     ['oversikt', 'Översikt', ['oversikt']],
     ['bokforing', 'Bokföring', ['inlasning', 'verifikationer', 'ny', 'dokument', 'huvudbok', 'rapporter', 'bokslut', 'kontoplan']],
     ['medlemmar', 'Medlemsregister', ['m-statistik', 'm-koppla', 'm-lista', 'm-betalare', 'm-avgifter', 'm-personuppgifter']],
-    ['bidrag', 'Bidrag', ['b-kollen', 'b-profil']],
+    ['bidrag', 'Bidrag', ['b-kollen', 'b-ansokningar', 'b-profil']],
     ['styrelsen', 'Styrelsen', ['st-moten', 'st-uppgifter', 'arsmote', 'st-stadgar', 'st-uppdrag', 'st-kontakter']],
     ['installningar', 'Inställningar', ['in-forening', 'arkiv', 'in-ai', 'min', 'om']]
   ];
@@ -13383,7 +13507,7 @@ var NYHETER = [
     var html = {
       oversikt: vyOversikt,
       arsmote: function (a) { return vyArsmoteSida(a); },
-      'b-kollen': vyBidragskollen, 'b-profil': vyBidragsprofil,
+      'b-kollen': vyBidragskollen, 'b-ansokningar': vyAnsokningar, 'b-profil': vyBidragsprofil,
       'st-moten': vyStyrelsen, 'st-beslut': vyStyrelsen, 'st-uppgifter': vyStyrelsen, 'st-uppdrag': vyStyrelsen, 'st-arenden': vyStyrelsen, 'st-stadgar': vyStyrelsen, 'st-kontakter': vyStyrelsen, 'st-utskick': vyStyrelsen,
       staden: function (a) { return vyStaden(a); },
       inlasning: vyInlasning,
@@ -15476,13 +15600,59 @@ var NYHETER = [
         (x.belopp != null && x.passar !== 'nej' ? '<p style="margin:4px 0"><strong>Ungefär ' + krHela(x.belopp) + ' kr per år</strong>' + (x.hur ? ' <span class="faint">(' + esc(x.hur) + ')</span>' : '') + '</p>' : x.hur && x.passar !== 'nej' ? '<p class="faint" style="margin:4px 0">' + esc(x.hur) + '</p>' : '') +
         '<p class="faint" style="margin:4px 0">' + esc(x.skal) + '</p>' +
         '<p style="margin:4px 0;font-size:14px">' + (x.frist ? 'Nästa frist: <strong>' + esc(x.frist) + '</strong> · ' : '') + 'Sök via ' + esc(x.sokVar) + ' · ' + esc(INSATS_TEXT[x.insats]) + '</p>' +
-        '<div class="row" style="margin-top:6px"><a class="btn btn-secondary btn-small" href="' + esc(x.kalla) + '" target="_blank" rel="noopener">Läs mer hos bidragsgivaren</a>' +
+        (x.passar !== 'nej' ? guideHtml(x) : '') +
+        '<div class="row" style="margin-top:6px">' + (x.passar !== 'nej' && !x.ejAktuell ? '<button class="btn btn-small" data-action="bidrag-borja" data-id="' + esc(x.id) + '" data-frist="' + esc(x.frist || '') + '">Börja en ansökan</button>' : '') +
+        '<a class="btn btn-secondary btn-small" href="' + esc(x.kalla) + '" target="_blank" rel="noopener">Läs mer hos bidragsgivaren</a>' +
         '<button class="btn btn-secondary btn-small" data-action="bidrag-aktuell" data-id="' + esc(x.id) + '">' + (x.ejAktuell ? 'Aktuellt igen' : 'Inte aktuellt för oss') + '</button></div></div>';
     };
     var passar = koll.filter(function (x) { return x.passar !== 'nej' && !x.ejAktuell; }), ovriga = koll.filter(function (x) { return x.passar === 'nej' || x.ejAktuell; });
     html += passar.map(kort).join('');
     if (ovriga.length) html += '<details class="card"><summary><strong>Passar inte eller inte aktuellt (' + ovriga.length + ')</strong></summary>' + ovriga.map(kort).join('') + '</details>';
     html += '<p class="faint">Katalogen gäller en förening i Stockholm och kontrollerades ' + esc(K.BIDRAG_KONTROLLERAD) + '. Beloppen är uppskattningar; regler och datum kan ändras, så läs alltid hos bidragsgivaren innan ni söker.</p>';
+    return html;
+  }
+
+  // Vilka underlag som finns i Plätt, för guiden.
+  function harBidragsunderlag() {
+    var s = styrData();
+    return {
+      orgnr: !!(store.forening && store.forening.orgnr), bankkonto: !!(store.forening && store.forening.bankgiro) || bankkonton().some(function (b) { return b.nummer; }),
+      stadgar: !!aktuellaStadgar(), arsrapport: Object.keys(store.ar || {}).some(function (id) { var a = store.ar[id]; return !a.grovkopia && a.lastTom === a.slut; }),
+      arsmotesprotokoll: (s.moten || []).some(function (m) { return m.typ === 'arsmote' && m.status !== 'utkast'; }),
+      verksamhetsberattelse: (s.moten || []).some(function (m) { return m.typ === 'arsmote' && m.status !== 'utkast'; }),
+      medlemsstatistik: K.registerHarData(reg()), kontaktperson: (uppData().uppdrag || []).length > 0
+    };
+  }
+  function guideHtml(x) {
+    var g = K.bidragsguide(x.id, harBidragsunderlag());
+    if (!g.steg.length) return '';
+    return '<details class="bidrag-guide"><summary><strong>Så här söker ni</strong></summary><ol style="margin:8px 0;padding-left:20px">' + g.steg.map(function (st) { return '<li style="margin:4px 0">' + esc(st) + '</li>'; }).join('') + '</ol>' +
+      '<p style="margin:8px 0 4px"><strong>Underlag</strong></p><ul class="underlagslista">' + g.underlag.map(function (u) {
+        var tecken = u.kalla === 'extern' ? '<span class="faint">tas fram utanför Plätt</span>' : u.finns ? '<span class="ok">✓ finns i Plätt</span>' : '<span class="fel">saknas i Plätt</span>';
+        return '<li>' + esc(u.namn) + ' · ' + tecken + (u.vy ? ' <button class="lank-text" data-vy="' + esc(u.vy) + '">Visa</button>' : '') + '</li>';
+      }).join('') + '</ul></details>';
+  }
+
+  function vyAnsokningar() {
+    var lista = (styrData().bidrag || []).slice().sort(function (a, b) { return (a.frist || '9') < (b.frist || '9') ? -1 : 1; });
+    var statusVal = function (a) { return '<select data-bans="status" data-id="' + esc(a.id) + '" style="width:auto">' + K.ANSOKNINGSSTATUS.map(function (s0) { return '<option value="' + s0[0] + '"' + (a.status === s0[0] ? ' selected' : '') + '>' + esc(s0[1]) + '</option>'; }).join('') + '</select>'; };
+    var falt = function (a, k, etikett, typ) {
+      var v = k === 'sokt' || k === 'beviljat' ? (a[k] ? Math.round(a[k] / 100) : '') : a[k] || '';
+      return '<div><label>' + esc(etikett) + '</label><input type="' + typ + '" data-bans="' + k + '" data-id="' + esc(a.id) + '" value="' + esc(v) + '"' + (typ === 'number' ? ' min="0" inputmode="numeric"' : '') + '></div>';
+    };
+    var html = '<h2>Ansökningar</h2><p class="faint" style="margin-top:0">Följ varje ansökan från planerad till återrapporterad. Plätt påminner om fristen och om återrapporten under Att göra.</p>';
+    if (!lista.length) html += '<div class="card"><p style="margin-top:0">Inga ansökningar ännu. Börja från ett stöd i Bidragskollen, eller lägg till ett annat bidrag här.</p><button class="btn btn-small" data-vy="b-kollen">Till Bidragskollen</button></div>';
+    lista.forEach(function (a) {
+      html += '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><strong>' + esc(a.namn) + '</strong><div class="faint">' + esc(a.givare || '') + '</div></div>' + statusVal(a) + '</div>' +
+        '<div class="grid2">' + falt(a, 'frist', 'Sista ansökningsdag', 'date') + falt(a, 'ansvarig', 'Ansvarig', 'text') + falt(a, 'sokt', 'Sökt belopp (kr)', 'number') + falt(a, 'beviljat', 'Beviljat belopp (kr)', 'number') +
+        falt(a, 'beslut', 'Beslutsdatum', 'date') + falt(a, 'aterrapport', 'Återrapport senast', 'date') + '</div>' +
+        '<label>Anteckningar</label><textarea data-bans="anteckning" data-id="' + esc(a.id) + '" rows="2">' + esc(a.anteckning || '') + '</textarea>' +
+        (a.stod ? guideHtml({ id: a.stod }) : '') +
+        '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="bidrag-ta-bort" data-id="' + esc(a.id) + '">Ta bort</button></div></div>';
+    });
+    html += '<details class="card"><summary><strong>Lägg till ett annat bidrag</strong></summary><div class="grid2"><div><label for="nyBidragNamn">Vad ni söker</label><input id="nyBidragNamn" placeholder="till exempel ett stipendium från en stiftelse"></div>' +
+      '<div><label for="nyBidragGivare">Bidragsgivare</label><input id="nyBidragGivare"></div><div><label for="nyBidragFrist">Sista ansökningsdag</label><input id="nyBidragFrist" type="date"></div></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="bidrag-ny-annan">Lägg till</button></div></details>';
     return html;
   }
 
@@ -16381,7 +16551,9 @@ var NYHETER = [
   // Påminnelser på översikten.
   function styrPaminnelser(rad) {
     var s = styrData(), jag = mig(), nu0 = idag(), ut = '';
-    if (harBidragsprofil() && styrBeh('styr') === 'write') K.bidragsfristerInom(K.bidragskoll(bidragsprofil(), nu0), nu0, 30).forEach(function (x) {
+    var ansokta = {}; (s.bidrag || []).forEach(function (a) { if (a.stod) ansokta[a.stod + '|' + a.frist] = true; });
+    if (styrBeh('styr') === 'write') K.ansokningsPaminnelser(s, nu0).forEach(function (x) { ut += rad(esc(x.text) + '.', '<button class="btn btn-secondary btn-small" data-vy="b-ansokningar">Ansökningar</button>'); });
+    if (harBidragsprofil() && styrBeh('styr') === 'write') K.bidragsfristerInom(K.bidragskoll(bidragsprofil(), nu0), nu0, 30).filter(function (x) { return !ansokta[x.id + '|' + x.frist]; }).forEach(function (x) {
       ut += rad('Bidrag: sista dag att söka ' + esc(x.namn.charAt(0).toLowerCase() + x.namn.slice(1)) + ' är ' + esc(x.frist) + '.', '<button class="btn btn-secondary btn-small" data-vy="b-kollen">Visa</button>');
     });
     var oppna = function (m, txt) { return '<button class="btn btn-secondary btn-small" data-action="styr-oppna" data-id="' + esc(m.id) + '">' + txt + '</button>'; };
@@ -18167,6 +18339,13 @@ var NYHETER = [
       else { x[t.dataset.excel] = t.checked; render(); }
       return;
     }
+    if (t.dataset.bans) {
+      var bk = t.dataset.bans, bvv = bk === 'sokt' || bk === 'beviljat' ? Math.round(Number(t.value || 0)) * 100 : t.value;
+      var band = {}; band[bk] = bvv;
+      try { andraStyr('styr', K.andraAnsokan(styrData(), t.dataset.id, band)); } catch (err) { visa(err.fel ? err.fel.join(' ') : err.message, true); }
+      if (bk === 'status') render();
+      return;
+    }
     if (t.dataset.bprof) {
       var bf = t.dataset.bprof, bv = t.type === 'checkbox' ? t.checked : t.dataset.jn ? (t.value === 'ja' ? true : t.value === 'nej' ? false : null) : t.dataset.kr ? Math.round(Number(t.value || 0)) * 100 : t.type === 'number' ? Number(t.value || 0) : t.value;
       var ba = {}; ba[bf] = bv;
@@ -19156,6 +19335,19 @@ var NYHETER = [
       sparaReg(K.andraFordelning(reg(), fordelning.betalning, fordelningPoster(), fordelning.termin));
       fordelning = null;
       visa('Fördelningen är sparad.');
+    },
+    'bidrag-borja': function (t) {
+      var res = K.nyAnsokan(styrData(), { stod: t.dataset.id, frist: t.dataset.frist, ansvarig: odNu.roller && mig() ? K.visaPerson(odNu.roller, mig()) : '', ansvarigEpost: mig(), skapad: idag() });
+      andraStyr('styr', res.styr); vy = 'b-ansokningar'; render();
+      visa(res.ansokan.namn + ' är tillagd under Ansökningar. Guiden och underlagen finns på kortet.');
+    },
+    'bidrag-ny-annan': function () {
+      var res = K.nyAnsokan(styrData(), { namn: varde('nyBidragNamn'), givare: varde('nyBidragGivare'), frist: varde('nyBidragFrist'), skapad: idag() });
+      andraStyr('styr', res.styr); render();
+    },
+    'bidrag-ta-bort': function (t) {
+      if (!window.confirm('Ta bort ansökan från listan?')) return;
+      andraStyr('styr', K.taBortAnsokan(styrData(), t.dataset.id)); render();
     },
     'bidrag-aktuell': function (t) {
       var p = bidragsprofil(), id = t.dataset.id;
