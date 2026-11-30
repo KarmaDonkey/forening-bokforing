@@ -37,3 +37,15 @@ test('PDF-visarens zoom och skala', () => {
   assert.equal(K.pdfSkala(400, 595, 2), 800 / 595);
   assert.equal(K.pdfSkala(0, 595, 1), 1);
 });
+
+test('läget för OneDrive-statusen', () => {
+  assert.equal(K.synkLage('Synkad med OneDrive', false, true, false), 'ok');
+  assert.equal(K.synkLage('', false, true, false), 'ok');
+  assert.equal(K.synkLage('', false, true, true), 'vantar', 'osparade ändringar');
+  assert.equal(K.synkLage('Ej sparat i OneDrive ännu…', false, true, true), 'vantar');
+  assert.equal(K.synkLage('Sparar i OneDrive…', false, true, true), 'sparar');
+  assert.equal(K.synkLage('Hämtar från OneDrive…', false, true, false), 'sparar');
+  assert.equal(K.synkLage('Krock med OneDrive', true, true, true), 'fel');
+  assert.equal(K.synkLage('Kunde inte spara i OneDrive: nätverksfel', false, true, true), 'fel');
+  assert.equal(K.synkLage('Synkad med OneDrive', false, false, false), 'lokal', 'inte kopplad');
+});
