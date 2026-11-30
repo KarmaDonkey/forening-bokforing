@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Hjälp att läsa texter (testversion 1.97-test.5)
+
+- För styrelseledamöter och andra som inte har svenska som modersmål. Knappen "Förklara enkelt" (lättläst svenska) vid låsta protokoll, handlingar inför möten (läsläge), stadgar och ärenden. Under Min sida kan var och en skriva valfritt språk och får då också en knapp för det språket. Valet sparas bara på enheten.
+- Kärnan: `normaliseraTextstodVal`, `textstodNyckel`, `textstodEtikett`, `textstodUppdrag` (AI-skydd, personnummer tas bort, belopp, datum och namn behålls), `normaliseraTextstod`. Tester i `tester/textstod.test.mjs`.
+- Svaren märks som hjälp ("Det svenska originalet gäller") och sparas i webbläsaren (högst 40), så att samma text inte skickas igen. Demon har påhittade svar på lättläst svenska och portugisiska.
+- Senare: Fråga Plätt svarar på det valda språket, och lättlästa versioner av appens egna hjälptexter.
+
 ## Påhittad OneDrive i demon (testversion 1.97-test.4)
 
 - Synkstatusen visar OneDrive med grön bock och förklarar att allt sparas i webbläsaren. `sparaOd` gör inget i demon.
