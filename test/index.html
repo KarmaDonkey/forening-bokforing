@@ -626,6 +626,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.97-test.3', datum: '2026-11-30',
+    nyheter: [
+      'Demo: AI-hjälpen ger påhittade svar, så att du kan prova Fråga Plätt, tolkning av kvitton, protokollutkast, verksamhetsberättelse, kallelse, sammanfattning av handlingar och granskning av stadgarna utan nyckel. Inget skickas till någon AI-tjänst.',
+      'Demoföreningen har stadgar som går att granska.'
+    ]
+  },
+  {
     version: '1.97-test.2', datum: '2026-11-30',
     nyheter: [
       'Demo: öppna Plätt med ?demo i adressen för en påhittad förening, Dansföreningen Kvarnbacken, med ett arkivår inläst från SIE, ett år med bokslut, ett öppet år, medlemmar, möten med protokoll och handlingar, uppgifter, ärenden och förtroendeuppdrag.',
@@ -4952,7 +4959,7 @@ var NYHETER = [
     oversikt: 'Att göra, väntar på dig och siffror för året', rapporter: 'Tre år: arkivkopia från SIE, bokslut och ett öppet år', dokument: 'Underlag och utlägg',
     verifikationer: 'Medlemsavgifter, hyra, bidrag och inköp', bokslut: 'Förra året är låst med bokslut', kontoplan: 'BAS med föreningens egna konton',
     'm-statistik': 'Medlemmar och betalningar per termin', 'st-moten': 'Protokoll som är underskrivna, ett som väntar och ett möte med handlingar',
-    'st-uppgifter': 'Uppgifter med ansvariga och kommentarer', arsmote: 'Årsmötet med ärenden', 'st-arenden': 'Ärenden under Årsmötet', 'st-stadgar': 'Stadgar kan läsas in i demon',
+    'st-uppgifter': 'Uppgifter med ansvariga och kommentarer', arsmote: 'Årsmötet med ärenden', 'st-arenden': 'Ärenden under Årsmötet', 'st-stadgar': 'Föreningens stadgar, redo att granskas',
     'st-uppdrag': 'Förtroendeuppdrag med mandattider', 'st-kontakter': 'Kontakter hos kommun, lokal och bank', 'st-utskick': 'Utskick under Kontakter', 'in-forening': 'Föreningens uppgifter',
     arkiv: 'År och arkiv med SIE-inläsning', 'in-ai': 'AI-hjälp med påhittade svar', min: 'Min sida för rollen du valt', om: 'Om Plätt'
   };
@@ -5122,12 +5129,85 @@ var NYHETER = [
       { organisation: 'Exempelbanken', namn: 'Föreningsservice', grupp: 'bank' },
       { organisation: 'Svenska Exempeldansförbundet', namn: 'Medlemsservice', epost: 'info@forbund.example', grupp: 'forbund' }].forEach(function (k) { styr = laggTillStyrKontakt(styr, k); });
 
+    styr = Object.assign({}, styr, { stadgar: [normaliseraStadgar(JSON.parse(JSON.stringify(DEMO_STADGAR)), { filnamn: 'Stadgar Kvarnbacken.docx', inlast: y1 + '-04-02' })] });
+
     // Förtroendeuppdragen och rollerna.
     var upp = tomaUppdrag();
     DEMO_PERSONER.forEach(function (x) { upp = laggTillUppdrag(upp, { roll: x.uppdrag, namn: x.namn, vald: am, tillArsmote: String(x.uppdrag === 'Ordförande' || x.uppdrag === 'Kassör' ? Y + 2 : Y + 1) }); });
     var roller = { format: ROLLFORMAT, personer: DEMO_PERSONER.map(function (x) { return { epost: x.epost, roller: x.roller.slice(), apelido: x.namn }; }), skrivratt: p('jonas').epost, logg: [] };
 
     return { format: 'foreningsbokforing-helkopia', demo: true, bokforing: bokforing, medlemsregister: reg, styrelsen: styr, uppdrag: upp, roller: roller, signera: signera };
+  }
+
+  // Påhittade AI-svar i demon. Svaret byggs efter uppdragets schema, så att varje AI-funktion i appen går att prova
+  // utan nyckel och utan att något skickas till en AI-tjänst. opt: { idag }.
+  var DEMO_STADGAR = { titel: 'Stadgar för Dansföreningen Kvarnbacken', andringsregel: 'Ändring av stadgarna kräver beslut med två tredjedelars majoritet på ett årsmöte.', paragrafer: [
+    { nr: '1', rubrik: 'Namn och säte', text: 'Föreningens namn är Dansföreningen Kvarnbacken. Föreningen har sitt säte i Kvarnbacken.' },
+    { nr: '2', rubrik: 'Ändamål', text: 'Föreningen ska erbjuda dansträning för barn, ungdomar och vuxna och verka för gemenskap och hälsa.' },
+    { nr: '3', rubrik: 'Medlemskap', text: 'Medlem är den som har betalat årsavgiften. Medlemskapet upphör om avgiften inte betalas.' },
+    { nr: '4', rubrik: 'Avgifter', text: 'Årsavgift och terminsavgifter bestäms av årsmötet.' },
+    { nr: '5', rubrik: 'Årsmöte', text: 'Årsmötet hålls före utgången av mars. Kallelse skickas senast tre veckor före mötet.' },
+    { nr: '6', rubrik: 'Rösträtt', text: 'Varje medlem som har fyllt 15 år har en röst.' },
+    { nr: '7', rubrik: 'Styrelse', text: 'Styrelsen består av ordförande, kassör, sekreterare och minst en ledamot, valda av årsmötet.' },
+    { nr: '8', rubrik: 'Revision', text: 'Årsmötet väljer en revisor som granskar räkenskaperna och styrelsens förvaltning.' },
+    { nr: '9', rubrik: 'Räkenskapsår', text: 'Räkenskapsåret är kalenderår.' },
+    { nr: '10', rubrik: 'Upplösning', text: 'Beslut om upplösning kräver beslut på två årsmöten i följd. Tillgångarna går till ett ändamål i linje med föreningens.' }] };
+
+  function demoAiSvar(uppdrag, opt) {
+    opt = opt || {};
+    var dag = opt.idag || '2026-01-01';
+    var allt = JSON.stringify(uppdrag || {}), schema = (uppdrag && uppdrag.schema) || {}, p = schema.properties || {};
+    var har = function () { return Array.prototype.every.call(arguments, function (k) { return k in p; }); };
+    var text = String((uppdrag && uppdrag.text) || '');
+    if (har('dokumenttyp', 'motpart')) {
+      return { dokumenttyp: 'kvitto', motpart: 'Musikaffären i stan', datum: dag, forfallodatum: '', belopp: '349.00', valuta: 'SEK', belopp_sek: '', moms: '69.80', fakturanummer: '', ocr: '',
+        beskrivning: 'Musik till uppvisningen', riktning: 'utgift', foreslaget_konto: '6990', stalld_till_foreningen: 'ja', osakerhet: 'Påhittad tolkning i demon: ingen riktig AI har läst filen.',
+        transaktioner: [], insattningar: [] };
+    }
+    if (har('inomAmne', 'svar')) {
+      var fraga = (text.split('## Fråga').pop() || '').toLowerCase();
+      var vy = /medlem|avgift|termin/.test(fraga) ? 'm-lista' : /protokoll|möte/.test(fraga) ? 'st-moten' : /faktura|kvitto|underlag/.test(fraga) ? 'dokument' : /bokför|verifikation/.test(fraga) ? 'ny' : /årsmöte/.test(fraga) ? 'arsmote' : 'oversikt';
+      return { inomAmne: true, vy: vy, knapptext: 'Visa mig', svar: 'I demon svarar Plätt med förberedda svar, så här får du ett exempel. På riktigt läser AI-hjälpen din fråga, Plätts hjälptexter och läget i föreningen, och svarar med steg att följa. Knappen nedan tar dig till rätt sida.' };
+    }
+    if (har('paragrafer', 'beslut', 'uppgifter')) {
+      return { paragrafer: [{ rubrik: 'Ekonomi', text: 'Kassören redovisade resultatet hittills i år. Ekonomin är god och följer budgeten.' }, { rubrik: 'Verksamheten', text: 'Träningarna har i snitt 18 deltagare. Uppvisningen i december planeras.' }],
+        beslut: [{ text: 'Styrelsen beslutade att köpa nya speglar till danssalen.', belopp: '6000' }],
+        uppgifter: [{ text: 'Begära offert på speglar', ansvarig: 'Omar Nilsson', datum: laggTillDagar(dag, 14) }] };
+    }
+    if (har('titel', 'andringsregel', 'paragrafer')) return JSON.parse(JSON.stringify(DEMO_STADGAR));
+    if (har('svar', 'paragrafer')) return { svar: 'Enligt stadgarna väljer årsmötet en revisor (§ 8). Det här är ett påhittat svar i demon.', paragrafer: ['8'] };
+    if (har('sammanfattning', 'resultat')) {
+      var krav = [];
+      text.replace(/^- (\S+): /gm, function (m0, k) { if (krav.indexOf(k) < 0) krav.push(k); return m0; });
+      var statusar = ['uppfylls', 'uppfylls', 'delvis', 'saknas'];
+      var res = krav.map(function (k, i) {
+        var s = statusar[i % statusar.length];
+        var r = { krav: k, status: s, paragraf: s === 'saknas' ? '' : String((i % 10) + 1), citat: '', kommentar: s === 'uppfylls' ? 'Står tydligt i stadgarna.' : s === 'delvis' ? 'Finns, men är otydligt formulerat.' : 'Saknas i stadgarna.' };
+        if ('utanStadgeandring' in ((p.resultat && p.resultat.items && p.resultat.items.properties) || {})) r.utanStadgeandring = '';
+        else r.forslag = s === 'uppfylls' ? '' : 'Lägg till en mening om detta i stadgarna.';
+        return r;
+      });
+      var ut = { sammanfattning: 'Påhittad granskning i demon: de flesta kraven uppfylls, några behöver förtydligas.', resultat: res };
+      if ('forslag' in p) ut.forslag = [{ paragraf: '5', rubrik: 'Årsmöte', text: 'Årsmötet hålls före utgången av mars. Kallelse skickas med e-post senast tre veckor före mötet.', krav: krav.slice(0, 1), kommentar: 'Gör det tydligt hur kallelsen skickas.', krock: '', niva: 'minimal', omNiAvstar: 'Kallelsen kan ifrågasättas om den bara skickas med e-post.' }];
+      return ut;
+    }
+    if (har('text') && Object.keys(p).length === 1) {
+      if (/svara med ordet ok/i.test(text)) return { text: 'ok' };
+      if (/Föredragningslista/.test(text)) return { text: 'Kallelse till årsmöte i Dansföreningen Kvarnbacken\n\nVälkommen till årsmötet. Handlingarna finns hos styrelsen två veckor före mötet.\n\n(Påhittat utkast i demon.)' };
+      if (/^Handlingarna:/.test(text)) return { text: 'Sammanfattning av handlingarna: styrelsen föreslår att terminsavgiften för vuxna höjs från 900 kr till 950 kr, och hyran för danssalen höjs med 5 procent. (Påhittad sammanfattning i demon.)' };
+      return { text: 'Verksamhetsberättelse för Dansföreningen Kvarnbacken\n\nFöreningen har haft träningar varje vecka under vår- och hösttermin och avslutade året med en uppvisning. Styrelsen har haft sju möten.\n\n(Påhittat utkast i demon.)' };
+    }
+    // Annat: ett svar som följer schemat.
+    var fyll = function (s, namn) {
+      if (!s) return '';
+      if (s.type === 'object') { var o = {}; Object.keys(s.properties || {}).forEach(function (k) { o[k] = fyll(s.properties[k], k); }); return o; }
+      if (s.type === 'array') return [fyll(s.items, namn)];
+      if (s.enum) return s.enum[0];
+      if (s.type === 'boolean') return true;
+      if (s.type === 'number' || s.type === 'integer') return 0;
+      return 'Påhittat svar i demon (' + namn + ').';
+    };
+    return fyll(schema, 'svar');
   }
 
   // Förhandsgranskning av avgifterna: vilka medlemmar som känns igen och vilka som blir nya.
@@ -8003,7 +8083,7 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
-    demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
+    demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
     tolkaUnderskriftsrader: tolkaUnderskriftsrader,
@@ -8607,6 +8687,7 @@ var NYHETER = [
   function aiKonfig() { try { return JSON.parse(localStorage.getItem(AI_KONFIG) || '{}') || {}; } catch (e) { return {}; } }
   function sparaAiKonfig(k) { try { localStorage.setItem(AI_KONFIG, JSON.stringify(k)); } catch (e) { throw new Error('Uppgifterna kunde inte sparas i webbläsaren.'); } }
   function aiKonfigurerad(t) {
+    if (DEMO) return true;
     t = t || K.aiTjanstFor(store.forening);
     var k = aiUppgifter(t) || {};
     if (t === 'claude') return !!k.nyckel;
@@ -8656,6 +8737,8 @@ var NYHETER = [
   } };
   function aiTjanst() { return AI_TJANSTER[K.aiTjanstFor(store.forening)] || AI_TJANSTER.claude; }
   async function aiSvar(uppdrag) {
+    // Demon har påhittade svar och skickar aldrig något till en AI-tjänst.
+    if (DEMO) { await new Promise(function (ok) { setTimeout(ok, 700); }); return JSON.parse(JSON.stringify(K.demoAiSvar(uppdrag, { idag: idag() }))); }
     if (!K.aiHjalpPa(store.forening)) throw new Error('AI-hjälpen är avstängd för föreningen. Den kan slås på under Inställningar, AI-hjälp.');
     if (!aiKonfigurerad()) throw new Error('AI-tjänsten ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' är inte inställd. Fyll i uppgifterna under Inställningar, AI-hjälp.');
     return aiTjanst().svar(uppdrag);
@@ -12622,7 +12705,7 @@ var NYHETER = [
     ritaRundtur();
     var aiEl = document.getElementById('aiStatus');
     aiEl.hidden = !store.ar || !Object.keys(store.ar).length;
-    aiEl.textContent = K.aiHjalpPa(store.forening) ? '✦ AI-hjälp: ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + (aiKonfigurerad() ? '' : ', inte inställd') : '✦ AI-hjälp av';
+    aiEl.textContent = DEMO ? '✦ AI-hjälp: påhittade svar i demon' : K.aiHjalpPa(store.forening) ? '✦ AI-hjälp: ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + (aiKonfigurerad() ? '' : ', inte inställd') : '✦ AI-hjälp av';
     aiEl.classList.toggle('av', !K.aiHjalpPa(store.forening));
     sattStatus(odNu.status, !!odNu.fel);
     document.getElementById('rubrik').textContent = store.forening.namn || 'Plätt';
@@ -13781,7 +13864,7 @@ var NYHETER = [
   }
 
   function vyAiInst(ar) {
-    var html = '';
+    var html = DEMO ? '<div class="card" style="border-left:4px solid var(--guld)"><strong>I demon</strong> ger AI-hjälpen påhittade svar, så att du kan prova tolkning av kvitton, protokollutkast, stadgegranskning och Fråga Plätt utan nyckel. Inget skickas till någon AI-tjänst. Lägg inte in en riktig nyckel här.</div>' : '';
     var aiPa = K.aiHjalpPa(store.forening);
     html += '<h2 id="claude-installning">✦ AI-hjälp</h2><div class="card">' +
       '<label class="vaxel"><input type="checkbox" data-aihjalp' + (aiPa ? ' checked' : '') + (lasLage() ? ' disabled' : '') + '> <span><strong>Använd AI-hjälp</strong> ' + (aiPa ? 'på' : 'av') + '</span></label>' +
