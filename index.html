@@ -123,7 +123,19 @@
   #arvaljare select { padding: 2px 6px; font-size: 12.5px; border-radius: 999px; }
   #arvaljare select { max-width: 8.5em; }
   #arvaljare select.arkiv { background-color: var(--guld-ljus); border-color: var(--guld); }
-  #synkstatus { font-size: 12px; color: var(--ink-faint); min-height: 1em; }
+  #synkstatus { font-size: 12px; color: var(--ink-faint); min-height: 1em; position: relative; }
+  .synk-chip { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 2px 0; font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2; color: var(--ink-faint); cursor: pointer; }
+  .synk-chip.sl-fel { color: var(--over); }
+  .synk-m { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 9.5px; font-weight: 800; color: #fff; line-height: 1; flex: none; }
+  .synk-chip.sl-ok .synk-m { background: var(--good); }
+  .synk-chip.sl-fel .synk-m { background: var(--over); }
+  .synk-chip.sl-vantar .synk-m { background: var(--guld); width: 8px; height: 8px; }
+  .synk-chip.sl-lokal .synk-m { background: var(--ink-faint); width: 8px; height: 8px; }
+  .synk-chip.sl-sparar .synk-m { width: 10px; height: 10px; border: 2px solid var(--hairline); border-top-color: var(--ink-soft); animation: synkSnurr .9s linear infinite; }
+  @keyframes synkSnurr { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .synk-chip.sl-sparar .synk-m { animation: none; } }
+  .synk-info { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 270px; max-width: calc(100vw - 32px); background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 12px 14px; text-align: left; font-size: 13.5px; }
+  .synk-info b { display: block; }
   /* Cirklar för dem som har appen öppen, som i Word. */
   /* Övre högra hörnet, som i Word och Teams, så att sidhuvudet inte blir högre. */
   .narvaro { display: flex; align-items: center; z-index: 45; margin: 0 -4px 6px; }
@@ -459,6 +471,7 @@
     #versionLank, #aiStatus { display: none; }
     #synkstatus:empty { display: none; }
     #synkstatus { text-align: center; }
+    .synk-info { position: fixed; top: calc(var(--synkinfo-y, 120px)); left: 50%; transform: translateX(-50%); }
     /* Undermenyn högst upp när man skrollar, huvudmenyn som flikrad längst ner. */
     #navbar { margin: 0; }
     h2 { font-size: 19px; margin: 18px 0 8px; }
@@ -607,6 +620,19 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.93', datum: '2026-11-30',
+    nyheter: [
+      'Statusraden heter "OneDrive" med en liten symbol: bock när allt är sparat, ring när Plätt sparar, gul prick när ändringar väntar och utropstecken vid fel. Tryck på den för tidpunkt, mapp och Synka nu.'
+    ]
+  },
+  {
+    version: '1.93-test.1', datum: '2026-11-30',
+    nyheter: [
+      'Statusraden heter nu "OneDrive" med en liten symbol: grön bock när allt är sparat, en ring när Plätt sparar, en gul prick när ändringar väntar och ett rött utropstecken när något gick fel. Utan OneDrive står det "Bara här".',
+      'Tryck på raden för att se när det sparades senast, i vilken mapp, och knappen Synka nu.'
+    ]
+  },
   {
     version: '1.92', datum: '2026-11-29',
     nyheter: [
@@ -1613,6 +1639,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.93', rubrik: 'OneDrive med bock', text: 'Under året visar en liten bock att allt är sparat i OneDrive. Tryck på den för att se när det sparades och för att synka.', vy: 'oversikt' },
   { version: '1.92', rubrik: 'Visa PDF:er i appen', text: 'Tryck på Visa så öppnas fakturor, protokoll, årsrapporten och underlag direkt i Plätt, med zoom, Dela, Ladda ner och Skriv ut.', vy: 'dokument' },
   { version: '1.92', rubrik: 'Ny rubrik på telefon', text: 'Föreningens namn och år står centrerat, och åren i listan är grupperade i räkenskapsår och arkivkopior.', vy: 'oversikt' },
   { version: '1.90', rubrik: 'Ny ordning i Styrelsen', text: 'Sex flikar i stället för tio. Årsmötet är indelat i steg, ärenden och revision ligger under Årsmötet, och Utskick under Kontakter.', vy: 'arsmote', roller: STYR },
@@ -5857,6 +5884,16 @@ var NYHETER = [
     return Math.max(0.1, (ytbredd / sidbredd) * (zoom || 1));
   }
 
+  // Läget för statusraden "OneDrive" och en symbol: ok (bock), sparar (ring), vantar (gul prick), fel (utropstecken) eller lokal.
+  function synkLage(text, fel, ansluten, smutsig) {
+    if (!ansluten) return 'lokal';
+    var t = String(text || '');
+    if (fel || /^Krock|^Kunde inte|^Inte inloggad|kunde inte verifieras|avbröts/i.test(t)) return 'fel';
+    if (/^Ej sparat/i.test(t)) return 'vantar';
+    if (/…$|\.\.\.$/.test(t)) return 'sparar';
+    return smutsig ? 'vantar' : 'ok';
+  }
+
   // ---------- Säker skrivning till OneDrive ----------
   // Villkoret för att skriva en fil: med eTag bara om filen inte har ändrats sedan den lästes,
   // utan eTag bara om filen inte finns. Då skrivs en befintlig fil aldrig över utan att den först har lästs.
@@ -7412,6 +7449,7 @@ var NYHETER = [
     skrivVillkor: skrivVillkor,
     logoPdfStorlek: logoPdfStorlek,
     pdfZoomSteg: pdfZoomSteg,
+    synkLage: synkLage,
     pdfSkala: pdfSkala,
     farSkrivaRegister: farSkrivaRegister,
     dokumentMoms: dokumentMoms,
@@ -9156,12 +9194,38 @@ var NYHETER = [
   function lasLage() { return !!revision || (odAnslutet() && !kanSkriva()); }
   function omdirigering() { return location.origin + location.pathname; }
 
+  // Statusraden: "OneDrive" och en symbol för läget. Trycker man visas tidpunkt, mapp och Synka nu.
+  var synkInfoOppen = false;
   function sattStatus(text, fel) {
     odNu.status = text;
     odNu.fel = fel ? text : null;
-    var el = document.getElementById('synkstatus');
-    if (el) { el.textContent = text; el.className = fel ? 'fel' : ''; }
+    ritaSynkstatus();
   }
+  function ritaSynkstatus() {
+    var el = document.getElementById('synkstatus');
+    if (!el) return;
+    var ansluten = odAnslutet();
+    if (!ansluten && !(store.ar && Object.keys(store.ar).length)) { el.innerHTML = ''; el.className = ''; return; }
+    var lage = K.synkLage(odNu.status, !!odNu.fel, ansluten, !!(od.smutsig || od.regSmutsig));
+    var mark = { ok: '✓', fel: '!', sparar: '', vantar: '', lokal: '' }[lage];
+    var namn = lage === 'lokal' ? 'Bara här' : 'OneDrive';
+    var beskr = { ok: 'Allt är sparat i OneDrive', sparar: odNu.status || 'Sparar', vantar: 'Ändringar väntar på att sparas', fel: odNu.status || 'Något gick fel', lokal: 'Bokföringen finns bara i den här webbläsaren' }[lage];
+    var info = '';
+    if (synkInfoOppen) {
+      var tid = od.senast ? new Date(od.senast).toLocaleString('sv-SE', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '';
+      var mapp = od.rot ? od.rot.sokvag || od.rot.namn : od.mapp ? od.mapp.sokvag || od.mapp.namn : '';
+      info = '<div class="synk-info" role="dialog" aria-label="Lagring"><b>' + esc(lage === 'ok' && tid ? 'Sparat i OneDrive ' + tid : beskr) + '</b>' +
+        (mapp ? '<span class="faint">Mappen ' + esc(mapp) + '</span>' : '') +
+        (lage === 'lokal' ? '<p style="margin:6px 0 0">Koppla Plätt till föreningens OneDrive, så finns allt säkert och på alla enheter.</p>' : '') +
+        '<div class="row" style="margin-top:8px">' + (ansluten ? '<button class="btn btn-small" data-action="od-synka">Synka nu</button>' : '<button class="btn btn-small" data-vy="arkiv">Koppla OneDrive</button>') + '</div></div>';
+    }
+    el.className = '';
+    el.innerHTML = '<button type="button" class="synk-chip sl-' + lage + '" data-action="synk-info" aria-expanded="' + synkInfoOppen + '" title="' + esc(beskr) + '" aria-label="' + esc(namn + ': ' + beskr) + '">' + esc(namn) + ' <span class="synk-m" aria-hidden="true">' + mark + '</span></button>' + info;
+    if (synkInfoOppen) { var r0 = el.getBoundingClientRect(); document.documentElement.style.setProperty('--synkinfo-y', Math.round(r0.bottom + 6) + 'px'); }
+  }
+  document.addEventListener('click', function (e) {
+    if (synkInfoOppen && !(e.target.closest && e.target.closest('#synkstatus'))) { synkInfoOppen = false; ritaSynkstatus(); }
+  });
 
   function b64url(buf) {
     var b = new Uint8Array(buf), s = '';
@@ -16250,7 +16314,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -18331,7 +18395,9 @@ var NYHETER = [
         visa('Mappen är öppnad för läsning. Du kan se rapporter, verifikationer och underlag men inte ändra något.');
       }).catch(function (err) { od.mapp = null; od.lage = null; sparaOd(); visa(err.message, true); });
     },
+    'synk-info': function () { synkInfoOppen = !synkInfoOppen; ritaSynkstatus(); },
     'od-synka': function () {
+      synkInfoOppen = false;
       var steg = lasLage() || !od.smutsig ? hamtaFranOneDrive() : synkaUpp();
       steg.then(function () { render(); }).catch(function (err) { visa(err.message, true); });
     },
