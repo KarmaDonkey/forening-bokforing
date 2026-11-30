@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Pannan bredvid knappen (testversion 1.98-test.12)
+
+- `stek` visar åter texten i knappen. `stekStor` ligger i knappraden till höger om knappen, utan synlig text (dold text för skärmläsare och `title`).
+
 ## Bara pannan (testversion 1.98-test.11)
 
 - `stek` och `stekStor` visar bara stekpannan. Texten ligger kvar dold för skärmläsare (`visually-hidden`) och som `title`.

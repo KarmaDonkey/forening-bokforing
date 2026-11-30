@@ -140,6 +140,8 @@
   .stek-ikon { width: 22px; height: 22px; flex: none; overflow: visible; }
   .stek-stor { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px 0; color: var(--ink-soft); font-size: 14px; }
   .stek-stor .stek-ikon { width: 96px; height: 96px; }
+  .row .stek-stor { margin: 0 0 0 12px; }
+  .row .stek-stor .stek-ikon { width: 80px; height: 80px; }
   .stek-panna { fill: var(--ink); }
   .stek-platt { fill: var(--guld); }
   .stek-bock { stroke: #2B2F3A; }
@@ -671,6 +673,11 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.12', datum: '2026-11-30',
+    nyheter: [
+      'Knapparna visar åter vad Plätt gör, till exempel "Plätt granskar …". Den stora stekpannan ligger bredvid knappen, utan text.'
+    ]
+  }, {
     version: '1.98-test.11', datum: '2026-11-30',
     nyheter: [
       'När Plätt arbetar visas bara stekpannan, utan text, både i knapparna och den stora pannan. Håll musen över pannan för att se vad Plätt gör.'
@@ -9635,7 +9642,7 @@ var NYHETER = [
       '<g class="stek-flip"><ellipse class="stek-platt" cx="60" cy="70" rx="26" ry="9"/><path class="stek-bock" d="M50 69l7 4 13-8" stroke-width="' + (stor ? 3.5 : 5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
       '<path class="stek-panna" d="M22 76h76c0 12-12 20-24 20H46c-12 0-24-8-24-20z"/><rect class="stek-panna" x="96" y="76" width="22" height="6" rx="3"/></svg>';
   }
-  function stek(text) { return '<span class="stek-rad" role="status" title="' + esc(text) + '">' + stekSvg(false) + '<span class="visually-hidden">' + esc(text) + '</span></span>'; }
+  function stek(text) { return '<span class="stek-rad" role="status">' + stekSvg(false) + '<span>' + esc(text) + '</span></span>'; }
   function stekStor(text) { return '<div class="stek-stor" role="status" title="' + esc(text) + '">' + stekSvg(true) + '<span class="visually-hidden">' + esc(text) + '</span></div>'; }
 
   function aiKorFor(nyckel, uppgift) {
@@ -10542,8 +10549,8 @@ var NYHETER = [
         return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center"><input type="checkbox" data-samladlista="' + l.id + '" style="width:auto"' + (stadgeVal.samlade[l.id] ? ' checked' : '') + '> ' + esc(l.namn) + '</label>';
       }).join('') + '</fieldset>' +
       '<div class="row" style="margin-top:8px">' + (skriv && aiKanAnvandas() ? '<button class="btn" data-action="stadgar-samlad"' + (aiUtkast.arbetar || !valda.length ? ' disabled' : '') + '>' +
-        (aiUtkast.arbetar === 'samlad' ? stek('Plätt granskar …') : g ? '✦ Granska igen' : '✦ Granska') + '</button>' : skriv ? aiSaknasHtml() : '') + '</div>' +
-      (aiUtkast.arbetar === 'samlad' ? stekStor('Plätt granskar stadgarna mot källorna. Det kan ta några minuter.') : '') +
+        (aiUtkast.arbetar === 'samlad' ? stek('Plätt granskar …') : g ? '✦ Granska igen' : '✦ Granska') + '</button>' : skriv ? aiSaknasHtml() : '') +
+      (aiUtkast.arbetar === 'samlad' ? stekStor('Plätt granskar stadgarna mot källorna. Det kan ta några minuter.') : '') + '</div>' +
       (!valda.length ? '<p class="faint">Välj minst en källa.</p>' : '');
     if (!g) return html + '</div>';
     var kravNamn = {}; g.resultat.forEach(function (r) { kravNamn[r.krav] = r; });
@@ -15868,7 +15875,7 @@ var NYHETER = [
     var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Hitta fler bidrag</h3><p style="margin-top:0">AI-hjälpen söker på nätet efter stiftelser, stipendier och andra utlysningar som kan passa föreningen, med länk till källan. Kontrollera alltid hos bidragsgivaren.</p>' +
       (!aiKanAnvandas() ? aiSaknasHtml() : !claude ? '<p class="faint">Sökningen på nätet kräver AI-tjänsten Claude.</p>' :
         '<div class="row"><button class="btn btn-secondary btn-small" data-action="bidrag-sok"' + (bidragArbetar.sok ? ' disabled' : '') + '>' + (bidragArbetar.sok ? stek('Plätt letar …') : 'Sök efter fler bidrag') + '</button>' +
-        '<button class="btn btn-secondary btn-small" data-action="hjalp-chatt">✦ Fråga bidragscoachen</button></div>' + (bidragArbetar.sok ? stekStor('Plätt letar efter bidrag på nätet. Det kan ta en minut.') : ''));
+        '<button class="btn btn-secondary btn-small" data-action="hjalp-chatt">✦ Fråga bidragscoachen</button>' + (bidragArbetar.sok ? stekStor('Plätt letar efter bidrag på nätet. Det kan ta en minut.') : '') + '</div>');
     if (bidragTraffar) html += bidragTraffar.length ? '<ul class="underlagslista" style="margin-top:10px">' + bidragTraffar.map(function (u, i) {
       return '<li style="margin:8px 0"><strong>' + esc(u.namn) + '</strong>' + (u.givare ? ' · ' + esc(u.givare) : '') + (u.frist ? ' · frist ' + esc(u.frist) : '') + '<br><span class="faint">' + esc(u.varfor) + '</span><br>' +
         '<a href="' + esc(u.url) + '" target="_blank" rel="noopener">Källa</a> · <button class="lank-text" data-action="bidrag-lagg-traff" data-i="' + i + '">Lägg till som ansökan</button></li>';
