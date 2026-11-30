@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## OneDrive-status med symbol (testversion 1.93-test.1)
+
+- Statusraden visar "OneDrive" och en symbol för läget (`synkLage`: ok, sparar, vantar, fel, lokal), utan bakgrund, under året på telefon. Tryck visar tidpunkt, mapp och Synka nu (`ritaSynkstatus`, `synkInfoOppen`). Klasserna har prefixet `sl-` för att inte krocka med appens `ok` och `fel`.
+
 ## Version 1.92 (släppt till alla 2026-11-29)
 
 - Samlar testversionerna 1.92-test.1 till test.4: ny rubrik på telefon med grupperade år, logotypen i PDF:er mot vit bakgrund, synkstatus centrerad och PDF-visare i appen.
