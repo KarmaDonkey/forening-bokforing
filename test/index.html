@@ -285,13 +285,22 @@
   .tal-not .lank-text { font-size: 12.5px; }
   .tal-stapel { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
   .tal-stapel span { display: block; height: 100%; background: var(--guld); border-radius: 3px; }
-  .manadsdiagram { display: flex; align-items: flex-end; gap: 10px; padding-top: 6px; }
-  .manadsdiagram .manad { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+  /* Staplarna står på en baslinje 22 px ovanför underkanten (månadens namn är 16 px högt, plus 6 px mellanrum). */
+  .manadsdiagram { position: relative; display: flex; align-items: flex-end; gap: 10px; padding: 10px 0 0 56px; }
+  .manadsdiagram .manad { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; font-size: 12px; color: var(--ink-soft);
+    background: none; border: 0; padding: 0; cursor: pointer; position: relative; z-index: 1; }
+  .manadsdiagram .manad > span:last-child { height: 16px; line-height: 16px; border-bottom: 2px solid transparent; }
+  .manadsdiagram .manad[aria-pressed="true"] > span:last-child { color: var(--ink); font-weight: 600; border-bottom-color: var(--guld); }
+  .skallinje { position: absolute; left: 56px; right: 0; border-top: 1px solid var(--hairline); }
+  .skallinje.noll { border-top-color: var(--ink-soft); opacity: .5; }
+  .skallinje span { position: absolute; right: calc(100% + 6px); top: -8px; font-size: 11px; line-height: 16px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .manad-detalj { margin: 10px 0 0; font-size: 14px; }
   .manadsdiagram .staplar { display: flex; align-items: flex-end; gap: 3px; height: 110px; }
   .manadsdiagram .staplar span { width: 20px; border-radius: 4px 4px 0 0; }
   .intakt { background: var(--guld); }
   .kostnad { background: #8B93A7; }
-  .diagramforklaring { display: flex; gap: 16px; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); }
+  .diagramforklaring { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); }
+  .diagramforklaring span { white-space: nowrap; }
   .diagramforklaring i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
   .logg { margin: 8px 0; padding-left: 18px; font-size: 14px; }
   a { color: var(--lank); }
@@ -514,7 +523,8 @@
     .tal-kort { padding: 12px; border-radius: 12px; }
     .tal-varde { font-size: 20px; }
     .tal-not { font-size: 12px; }
-    .manadsdiagram { gap: 4px; }
+    .manadsdiagram { gap: 4px; padding-left: 48px; }
+    .skallinje { left: 48px; }
     .manadsdiagram .staplar span { width: 12px; }
     .wrap { padding-top: 10px; }
     /* 16 px förhindrar att iPhone zoomar in när man trycker i ett fält. */
@@ -625,6 +635,13 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.97-test.6', datum: '2026-11-30',
+    nyheter: [
+      'Diagrammet med intäkter och kostnader per månad har en skala med belopp, till exempel 0, 10 000, 20 000 och 30 000 kr.',
+      'Tryck på en månad i diagrammet för att se intäkter, kostnader och resultat för månaden. Utan tryck visas den senaste månaden.'
+    ]
+  },
   {
     version: '1.97-test.5', datum: '2026-11-30',
     nyheter: [
@@ -2175,6 +2192,20 @@ var NYHETER = [
 
   // Nyckeltal till översikten: likvida medel (1900–1999), årets intäkter och kostnader och samma sak per månad.
   // Intäkter är konto 3000–3999 (positivt belopp), kostnader 4000–8989. opt.tom: räkna t.o.m. det datumet.
+  // Beloppsskala för diagram: jämna steg (1, 2 eller 5 gånger en tiopotens i hela kronor), högst fyra steg upp till toppen,
+  // som ligger på eller över det största beloppet. Ger { topp, steg, linjer } i ören.
+  function diagramSkala(maxOre) {
+    var maxKr = Math.max(1, Math.ceil(Math.max(0, maxOre || 0) / 100));
+    var steg = 1;
+    for (var p = 1; ; p *= 10) {
+      var hit = [1, 2, 5].map(function (f) { return f * p; }).find(function (x) { return Math.ceil(maxKr / x) <= 4; });
+      if (hit) { steg = hit; break; }
+    }
+    var n = Math.ceil(maxKr / steg), linjer = [];
+    for (var i = 0; i <= n; i++) linjer.push(i * steg * 100);
+    return { topp: n * steg * 100, steg: steg * 100, linjer: linjer };
+  }
+
   function oversiktstal(ar, opt) {
     opt = opt || {};
     var tom = opt.tom && opt.tom < ar.slut ? opt.tom : ar.slut;
@@ -7951,6 +7982,7 @@ var NYHETER = [
     huvudbok: huvudbok,
     aretsResultat: aretsResultat,
     oversiktstal: oversiktstal,
+    diagramSkala: diagramSkala,
     resultatrakning: resultatrakning,
     balansrakning: balansrakning,
     nastaAr: nastaAr,
@@ -14746,6 +14778,7 @@ var NYHETER = [
   }
 
   // Nyckeltal överst i översikten: pengar, årets resultat, medlemmar som betalat och verifikationer utan underlag.
+  var valdManad = null;
   function oversiktNyckeltal(ar) {
     var t = K.oversiktstal(ar, { tom: idag() });
     // Hela kronor räcker i nyckeltalen.
@@ -14771,16 +14804,26 @@ var NYHETER = [
     html += kort('Saknar underlag', utan ? utan + ' <small>' + (utan === 1 ? 'verifikation' : 'verifikationer') + '</small>' : '0',
       utan ? '<button class="lank-text" data-vy="verifikationer">Visa verifikationerna</button>' : 'Alla verifikationer har underlag');
     var manader = t.perManad.slice(-6);
-    var max = Math.max(1, Math.max.apply(null, manader.map(function (x) { return Math.max(x.intakter, x.kostnader); })));
-    var hojd = function (b) { return Math.max(b > 0 ? 3 : 0, Math.round(110 * Math.max(0, b) / max)); };
+    var skala = K.diagramSkala(Math.max.apply(null, [0].concat(manader.map(function (x) { return Math.max(x.intakter, x.kostnader); }))));
+    var hojd = function (b) { return Math.max(b > 0 ? 3 : 0, Math.round(110 * Math.max(0, b) / skala.topp)); };
+    var skalText = function (ore) { return kr(ore).replace(/,00$/, ''); };
+    var vald = manader.find(function (x) { return x.manad === valdManad; }) || manader[manader.length - 1];
+    var MAN_LANG = ['Januari', 'Februari', 'Mars', 'April', 'Maj', 'Juni', 'Juli', 'Augusti', 'September', 'Oktober', 'November', 'December'];
     var MAN = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
     var tomt = !manader.some(function (x) { return x.intakter || x.kostnader; });
     var diagram = manader.length && !tomt ? '<div class="card manadskort"><h3 style="margin-top:0">Intäkter och kostnader per månad</h3>' +
-      '<div class="manadsdiagram" role="img" aria-label="' + esc(manader.map(function (x) { return MAN[Number(x.manad.slice(5, 7)) - 1] + ': intäkter ' + kr(x.intakter) + ' kr, kostnader ' + kr(x.kostnader) + ' kr'; }).join('; ')) + '">' +
+      '<div class="manadsdiagram" role="group" aria-label="' + esc(manader.map(function (x) { return MAN[Number(x.manad.slice(5, 7)) - 1] + ': intäkter ' + kr(x.intakter) + ' kr, kostnader ' + kr(x.kostnader) + ' kr'; }).join('; ')) + '">' +
+      skala.linjer.map(function (l, i) {
+        return '<div class="skallinje' + (l ? '' : ' noll') + '" aria-hidden="true" style="bottom:' + (22 + Math.round(110 * l / skala.topp)) + 'px"><span>' + skalText(l) + (i === skala.linjer.length - 1 ? ' kr' : '') + '</span></div>';
+      }).join('') +
       manader.map(function (x) {
-        return '<div class="manad"><div class="staplar"><span class="intakt" style="height:' + hojd(x.intakter) + 'px" title="Intäkter ' + kr(x.intakter) + ' kr"></span>' +
-          '<span class="kostnad" style="height:' + hojd(x.kostnader) + 'px" title="Kostnader ' + kr(x.kostnader) + ' kr"></span></div><span>' + MAN[Number(x.manad.slice(5, 7)) - 1] + '</span></div>';
-      }).join('') + '</div><div class="diagramforklaring"><span><i class="intakt"></i>Intäkter</span><span><i class="kostnad"></i>Kostnader</span></div></div>' : '';
+        return '<button type="button" class="manad" data-action="manad-visa" data-manad="' + esc(x.manad) + '" aria-pressed="' + (x === vald) + '" aria-label="' + esc(MAN_LANG[Number(x.manad.slice(5, 7)) - 1]) + '">' +
+          '<span class="staplar"><span class="intakt" style="height:' + hojd(x.intakter) + 'px"></span>' +
+          '<span class="kostnad" style="height:' + hojd(x.kostnader) + 'px"></span></span><span>' + MAN[Number(x.manad.slice(5, 7)) - 1] + '</span></button>';
+      }).join('') + '</div>' +
+      '<p class="manad-detalj" aria-live="polite"><strong>' + esc(MAN_LANG[Number(vald.manad.slice(5, 7)) - 1]) + ':</strong> intäkter ' + skalText(vald.intakter) + '&nbsp;kr · kostnader ' + skalText(vald.kostnader) + '&nbsp;kr · resultat ' +
+        (vald.intakter - vald.kostnader > 0 ? '+' : '') + skalText(vald.intakter - vald.kostnader) + '&nbsp;kr</p>' +
+      '<div class="diagramforklaring"><span><i class="intakt"></i>Intäkter</span><span><i class="kostnad"></i>Kostnader</span><span class="faint">Tryck på en månad för beloppen.</span></div></div>' : '';
     return '<div class="nyckeltal-rad">' + html + '</div>' + diagram;
   }
 
@@ -17288,7 +17331,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -18197,6 +18240,7 @@ var NYHETER = [
       vy = 'rapporter'; rapportVy = 'br';
       visa('Räkenskapsåret ' + K.arNamn(nytt) + ' är skapat med ingående balans från arkivkopian. Kontrollera den ingående balansen i balansräkningen nedan.');
     },
+    'manad-visa': function (t) { valdManad = t.dataset.manad; render(); },
     'textstod': function (t) { textstodKor(t.dataset.id, t.dataset.lage); },
     'textstod-dolj': function (t) { delete textstodOppen[t.dataset.id]; render(); },
     'demo-synka': function () { synkInfoOppen = false; visa('Allt är sparat. I demon sparas allt bara i den här webbläsaren.'); },
