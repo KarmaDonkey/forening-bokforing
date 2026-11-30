@@ -269,6 +269,12 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Påhittad OneDrive i demon (testversion 1.97-test.4)
+
+- Synkstatusen visar OneDrive med grön bock och förklarar att allt sparas i webbläsaren. `sparaOd` gör inget i demon.
+- `vyDemoOneDrive` under År och arkiv: mapparna, personerna med roller och skrivrätt, och för kassören en inbjudan som bara läggs till i demons rollfil.
+- Elektronisk underskrift av protokoll fungerar som på riktigt: den inloggade rollen skriver under för sig själv.
+
 ## Påhittade AI-svar i demon (testversion 1.97-test.3)
 
 - `demoAiSvar(uppdrag, { idag })` i kärnan ger svar efter uppdragets schema: tolkning av kvitton, Fråga Plätt (med en sida att gå till), protokollutkast, stadgar, frågor om stadgarna, granskning (ett svar per krav i listan), samlad granskning, kallelse, verksamhetsberättelse och sammanfattning av handlingar. Okända scheman får ett svar som följer schemat.
@@ -280,7 +286,6 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - `demoForening(idag)` i kärnan bygger allt med appens egna funktioner: arkivår från en påhittad SIE-fil (`demoSie`), förra året med bokslut, i år fram till dagens datum, medlemsregister med betalningar kopplade till verifikationer, möten (protokoll som skrivs under när demon startas, ett som väntar på justeraren, nästa möte med utskickade handlingar), uppgifter, kommentarer, ärenden, kontakter, förtroendeuppdrag och en rollfil.
 - Visa som: kassör, ordförande, ledamot, revisor och valberedning (`DEMO_ROLLER`). Behörigheten kommer från `behorighet` i kärnan, samma som i den riktiga appen.
 - Tester i `tester/demo.test.mjs`: åren går ihop, UB blir IB, inget efter dagens datum, betalningarna pekar på verifikationer, bara påhittade adresser, och `DEMO_VYER` täcker varje vy i nyhetslistan, så att testet larmar när en ny funktion saknas i demon.
-- Kvar: påhittade AI-svar (1.97-test.3) och påhittad OneDrive med delning och e-underskrift (1.97-test.4).
 
 ## SIE-inläsning som arkivkopia (testversion 1.97-test.1)
 

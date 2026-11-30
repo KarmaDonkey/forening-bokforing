@@ -626,6 +626,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.97-test.4', datum: '2026-11-30',
+    nyheter: [
+      'Demo: OneDrive visas som kopplat med grön bock. Under År och arkiv syns mapparna och personerna med sina roller, och som kassör kan du bjuda in en person (inget mejl skickas).',
+      'Demo: protokoll skrivs under som på riktigt. Byt till Ledamot och skriv under protokollet som väntar på justeraren.'
+    ]
+  },
+  {
     version: '1.97-test.3', datum: '2026-11-30',
     nyheter: [
       'Demo: AI-hjälpen ger påhittade svar, så att du kan prova Fråga Plätt, tolkning av kvitton, protokollutkast, verksamhetsberättelse, kallelse, sammanfattning av handlingar och granskning av stadgarna utan nyckel. Inget skickas till någon AI-tjänst.',
@@ -9855,20 +9862,22 @@ var NYHETER = [
   function ritaSynkstatus() {
     var el = document.getElementById('synkstatus');
     if (!el) return;
-    var ansluten = odAnslutet();
+    var ansluten = odAnslutet() || DEMO;
     if (!ansluten && !(store.ar && Object.keys(store.ar).length)) { el.innerHTML = ''; el.className = ''; return; }
-    var lage = K.synkLage(odNu.status, !!odNu.fel, ansluten, !!(od.smutsig || od.regSmutsig));
+    // Demon visar OneDrive som sparat; allt finns bara i webbläsaren.
+    var lage = DEMO ? 'ok' : K.synkLage(odNu.status, !!odNu.fel, ansluten, !!(od.smutsig || od.regSmutsig));
     var mark = { ok: '✓', fel: '!', sparar: '', vantar: '', lokal: '' }[lage];
     var namn = lage === 'lokal' ? 'Bara här' : 'OneDrive';
     var beskr = { ok: 'Allt är sparat i OneDrive', sparar: odNu.status || 'Sparar', vantar: 'Ändringar väntar på att sparas', fel: odNu.status || 'Något gick fel', lokal: 'Bokföringen finns bara i den här webbläsaren' }[lage];
     var info = '';
     if (synkInfoOppen) {
-      var tid = od.senast ? new Date(od.senast).toLocaleString('sv-SE', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '';
-      var mapp = od.rot ? od.rot.sokvag || od.rot.namn : od.mapp ? od.mapp.sokvag || od.mapp.namn : '';
+      var tid = DEMO ? new Date().toLocaleString('sv-SE', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : od.senast ? new Date(od.senast).toLocaleString('sv-SE', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '';
+      var mapp = DEMO ? 'Föreningsadministration (påhittad i demon)' : od.rot ? od.rot.sokvag || od.rot.namn : od.mapp ? od.mapp.sokvag || od.mapp.namn : '';
       info = '<div class="synk-info" role="dialog" aria-label="Lagring"><b>' + esc(lage === 'ok' && tid ? 'Sparat i OneDrive ' + tid : beskr) + '</b>' +
         (mapp ? '<span class="faint">Mappen ' + esc(mapp) + '</span>' : '') +
         (lage === 'lokal' ? '<p style="margin:6px 0 0">Koppla Plätt till föreningens OneDrive, så finns allt säkert och på alla enheter.</p>' : '') +
-        '<div class="row" style="margin-top:8px">' + (ansluten ? '<button class="btn btn-small" data-action="od-synka">Synka nu</button>' : '<button class="btn btn-small" data-vy="arkiv">Koppla OneDrive</button>') + '</div></div>';
+        (DEMO ? '<p style="margin:6px 0 0">I demon sparas allt bara i den här webbläsaren. På riktigt sparar Plätt i föreningens OneDrive.</p>' : '') +
+        '<div class="row" style="margin-top:8px">' + (DEMO ? '<button class="btn btn-small" data-action="demo-synka">Synka nu</button>' : ansluten ? '<button class="btn btn-small" data-action="od-synka">Synka nu</button>' : '<button class="btn btn-small" data-vy="arkiv">Koppla OneDrive</button>') + '</div></div>';
     }
     el.className = '';
     el.innerHTML = '<button type="button" class="synk-chip sl-' + lage + '" data-action="synk-info" aria-expanded="' + synkInfoOppen + '" title="' + esc(beskr) + '" aria-label="' + esc(namn + ': ' + beskr) + '">' + esc(namn) + ' <span class="synk-m" aria-hidden="true">' + mark + '</span></button>' + info;
@@ -13843,10 +13852,10 @@ var NYHETER = [
 
   function vyArkiv(ar) {
     if (revision) return vyRevisionInfo();
-    if (lasLage()) return vyOneDrive() + vyRoller();
+    if (lasLage()) return DEMO ? vyDemoOneDrive() : vyOneDrive() + vyRoller();
     var varningar = ar.grovkopia ? [] : K.kontroller(ar);
     var arLast = ar.lastTom === ar.slut;
-    var html = (OVNING ? '' : vyOneDrive() + vyRoller()) + vyOvning() + vyRevisionspaket(ar) + vyExcelHistorik() + vySieArkiv();
+    var html = (DEMO ? vyDemoOneDrive() : OVNING ? '' : vyOneDrive() + vyRoller()) + vyOvning() + vyRevisionspaket(ar) + vyExcelHistorik() + vySieArkiv();
     if (ar.grovkopia) return html + vyArkivRest(ar);
     html += '<h2>Kontroller</h2><div class="card">' + (varningar.length
       ? '<ul>' + varningar.map(function (w) { return '<li>' + esc(w.meddelande) + '</li>'; }).join('') + '</ul>'
@@ -15258,7 +15267,7 @@ var NYHETER = [
         return '<li>' + esc(x.roll) + ': ' + esc(x.namn || x.epost) + ' – ' + (sig ? '<span class="ok">underskrivet ' + esc(klockslag(sig.tid)) + '</span>' : '<span class="faint">väntar</span>') + '</li>';
       }).join('') + '</ul>';
       var vantar = u.undertecknare.filter(function (x) { return !u.signaturer.some(function (y) { return y.epost === x.epost; }); });
-      if (skriv && OVNING) {
+      if (skriv && OVNING && !DEMO) {
         html += vantar.map(function (x) { return '<button class="btn btn-small" data-action="styr-signera" data-epost="' + esc(x.epost) + '">Skriv under som ' + esc(x.namn || x.epost) + ' (övning)</button> '; }).join('');
       } else if (skriv && vantar.some(function (x) { return x.epost === mig(); })) {
         html += '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal"><input type="checkbox" id="styrGodkann" style="width:auto"><span>Jag har läst protokollet och godkänner det.</span></label>' +
@@ -15902,6 +15911,28 @@ var NYHETER = [
     try { localStorage.removeItem(LS + OVN + 'signera'); } catch (e) { /* tomt */ }
     render();
   }
+  // OneDrive i demon: mapparna och personerna med roller. Inbjudningar sparas bara i webbläsaren och skickas inte.
+  function vyDemoOneDrive() {
+    var f = odNu.roller || { personer: [] }, admin = demoRoll() === 'kassor';
+    var rollnamn = function (r) { var x = K.ROLLER.find(function (y) { return y[0] === r; }); return x ? x[1] : r; };
+    var html = '<h2>OneDrive</h2><div class="card"><p style="margin-top:0"><strong>Kopplad till föreningens OneDrive</strong> (påhittat i demon). På riktigt ligger allt i en mapp som föreningen äger:</p>' +
+      '<ul style="margin:4px 0 10px"><li><strong>Bokföring</strong>: verifikationer och underlag. Delas med kassören, styrelsen och revisorn.</li><li><strong>Medlemsregister</strong>: namn och betalningar. Delas inte med revisorn.</li>' +
+      '<li><strong>Styrelsearbete</strong>: möten, protokoll, uppgifter och förtroendeuppdrag.</li></ul>' +
+      '<p class="faint" style="margin:0">Varje person får tillgång efter sin roll, och bara en person i taget har skrivrätt till bokföringen.</p></div>';
+    html += '<h2>Personer och roller</h2><div class="card"><div class="scroll"><table class="kortlista"><thead><tr><th>Namn</th><th>E-post</th><th>Roller</th></tr></thead><tbody>' +
+      f.personer.map(function (p) {
+        return '<tr><td data-etikett="Namn">' + esc(p.apelido || p.epost) + (p.epost === f.skrivratt ? ' <span class="tag">skrivrätt</span>' : '') + (p.epost === mig() ? ' <span class="tag">du</span>' : '') + '</td>' +
+          '<td data-etikett="E-post">' + esc(p.epost) + '</td><td data-etikett="Roller">' + esc(p.roller.map(rollnamn).join(', ')) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    if (admin) {
+      html += '<h3>Bjud in en person</h3><div class="row"><input id="demoEpost" type="email" placeholder="e-post" style="max-width:260px"><select id="demoNyRoll" style="width:auto">' +
+        K.ROLLER.filter(function (r) { return r[0] !== 'admin'; }).map(function (r) { return '<option value="' + r[0] + '">' + esc(r[1]) + '</option>'; }).join('') + '</select>' +
+        '<button class="btn btn-small" data-action="demo-bjud-in">Bjud in</button></div>' +
+        '<p class="faint">På riktigt delar Plätt mapparna i OneDrive efter rollen, och Microsoft skickar en inbjudan med länk till appen. I demon skickas inget.</p>';
+    } else html += '<p class="faint">Kassören eller systemadministratören bjuder in personer och ger dem roller. Byt till Kassör överst för att prova.</p>';
+    return html + '</div>';
+  }
+
   function demoBanner() {
     var roll = demoRoll();
     var vad = { kassor: 'Kassören bokför, har hand om medlemsregistret och kan ändra allt.', ordforande: 'Ordföranden läser bokföringen och medlemsregistret men ändrar dem inte, och arbetar i styrelsens material.',
@@ -17138,7 +17169,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['demo-borja-om', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -17772,8 +17803,8 @@ var NYHETER = [
     },
     'styr-signera': function (t) {
       var m = oppetMoteObj();
-      var vem = OVNING ? t.dataset.epost : mig();
-      if (!OVNING && !(document.getElementById('styrGodkann') || {}).checked) throw new Error('Kryssa i att du har läst protokollet och godkänner det.');
+      var vem = OVNING && !DEMO ? t.dataset.epost : mig();
+      if (!(OVNING && !DEMO) && !(document.getElementById('styrGodkann') || {}).checked) throw new Error('Kryssa i att du har läst protokollet och godkänner det.');
       var u = m.underskrift.undertecknare.find(function (x) { return x.epost === vem; }) || {};
       var namn = u.namn || (odNu.roller ? K.visaPerson(odNu.roller, vem) : vem);
       sha256(K.protokolltext(m)).then(function (summa) {
@@ -18040,6 +18071,15 @@ var NYHETER = [
       laggTillAr(nytt);
       vy = 'rapporter'; rapportVy = 'br';
       visa('Räkenskapsåret ' + K.arNamn(nytt) + ' är skapat med ingående balans från arkivkopian. Kontrollera den ingående balansen i balansräkningen nedan.');
+    },
+    'demo-synka': function () { synkInfoOppen = false; visa('Allt är sparat. I demon sparas allt bara i den här webbläsaren.'); },
+    'demo-bjud-in': function () {
+      var epost = String(varde('demoEpost') || '').trim().toLowerCase(), roll = varde('demoNyRoll');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(epost)) throw new Error('Skriv en e-postadress.');
+      if (odNu.roller.personer.some(function (p) { return p.epost === epost; })) throw new Error(epost + ' finns redan.');
+      odNu.roller = Object.assign({}, odNu.roller, { personer: odNu.roller.personer.concat([{ epost: epost, roller: [roll], apelido: epost.split('@')[0] }]) });
+      try { localStorage.setItem(LS + OVN + 'roller', JSON.stringify(odNu.roller)); } catch (e) { /* tomt */ }
+      visa(epost + ' är tillagd som ' + K.ROLLER.find(function (x) { return x[0] === roll; })[1].toLowerCase() + '. I demon skickas ingen inbjudan; på riktigt får personen ett mejl från Microsoft med länk till Plätt.');
     },
     'demo-borja-om': function () {
       if (!window.confirm('Börja om med demon från början? Allt du har ändrat i demon försvinner.')) return;
