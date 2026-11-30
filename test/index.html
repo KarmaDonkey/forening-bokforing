@@ -140,7 +140,8 @@
   .stek-ikon { width: 22px; height: 22px; flex: none; overflow: visible; }
   .stek-stor { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px 0; color: var(--ink-soft); font-size: 14px; }
   .stek-stor .stek-ikon { width: 96px; height: 96px; }
-  .row .stek-stor { margin: 0 0 0 12px; }
+  .row:has(> .stek-stor) { align-items: flex-end; }
+  .row .stek-stor { margin: 0 0 -12px -6px; }
   .row .stek-stor .stek-ikon { width: 80px; height: 80px; }
   .stek-panna { fill: var(--ink); }
   .stek-platt { fill: var(--guld); }
@@ -673,6 +674,11 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.14', datum: '2026-11-30',
+    nyheter: [
+      'Stekpannan lutar lite, både i knapparna och den stora pannan bredvid knappen. Den stora pannan ligger tätt intill knappen, i jämnhöjd med knappens nederkant.'
+    ]
+  }, {
     version: '1.98-test.13', datum: '2026-11-30',
     nyheter: [
       'Under Bidrag ligger stekpannan direkt efter knappen Sök efter fler bidrag.'
@@ -9644,8 +9650,8 @@ var NYHETER = [
         '<path class="stek-anga stek-d2" d="M72 64c-5-6 5-9 0-16"/><path class="stek-anga stek-d3" d="M86 66c-5-6 5-9 0-16"/></g>' +
         '<circle class="stek-os" cx="42" cy="58" r="7"/><circle class="stek-os stek-d2" cx="62" cy="56" r="7"/><circle class="stek-os stek-d4" cx="80" cy="58" r="5.5"/>'
         : '<circle class="stek-os" cx="44" cy="58" r="8"/><circle class="stek-os stek-d2" cx="78" cy="58" r="8"/>') +
-      '<g class="stek-flip"><ellipse class="stek-platt" cx="60" cy="70" rx="26" ry="9"/><path class="stek-bock" d="M50 69l7 4 13-8" stroke-width="' + (stor ? 3.5 : 5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
-      '<path class="stek-panna" d="M22 76h76c0 12-12 20-24 20H46c-12 0-24-8-24-20z"/><rect class="stek-panna" x="96" y="76" width="22" height="6" rx="3"/></svg>';
+      '<g transform="rotate(-20 60 82)"><g class="stek-flip"><ellipse class="stek-platt" cx="60" cy="70" rx="26" ry="9"/><path class="stek-bock" d="M50 69l7 4 13-8" stroke-width="' + (stor ? 3.5 : 5) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<path class="stek-panna" d="M22 76h76c0 12-12 20-24 20H46c-12 0-24-8-24-20z"/><rect class="stek-panna" x="96" y="76" width="22" height="6" rx="3"/></g></svg>';
   }
   function stek(text) { return '<span class="stek-rad" role="status">' + stekSvg(false) + '<span>' + esc(text) + '</span></span>'; }
   function stekStor(text) { return '<div class="stek-stor" role="status" title="' + esc(text) + '">' + stekSvg(true) + '<span class="visually-hidden">' + esc(text) + '</span></div>'; }
