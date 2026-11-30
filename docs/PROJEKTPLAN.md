@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Plätt steker (testversion 1.98-test.9)
+
+- `stek(text)` och `stekStor(text)` visar en SVG med CSS-animation (plätten vänds, ånga och os) i stället för texten "AI skriver …". Färgerna följer temat; `prefers-reduced-motion` stoppar rörelsen.
+
 ## Bidrag, steg 4: bokföringen och återrapporten (testversion 1.98-test.8)
 
 - `kopplaVerTillBidrag` och `slappVerFranBidrag` sparar kopplingen i ansökan i styrelsens fil (verifikationerna ändras inte). `bidragsredovisning(ansokan, arMap)` ger intäkter (klass 3), kostnader (klass 4–7), kvar av bidraget och posterna. `aterrapportUppdrag` ger ett AI-utkast till återrapporten.
