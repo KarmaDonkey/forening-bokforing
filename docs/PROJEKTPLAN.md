@@ -437,6 +437,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 
 - Ordning efter beslut 2026-11-29: mötespaket (1.89-test.1), samlad stadgegranskning mot flera källor, revisorer (flera revisorer i texterna, revisionsberättelse som alla revisorer skriver under, kontroll mot stadgarna, mall för att fråga en revisor), deklarationshjälp och moms i bokföringen.
 - Valberedning (senare, när en förening behöver den): uppdrag som går ut, kandidater med status, valberedningens förslag till ÅM-mappen, i en egen fil som bara valberedningen läser.
+- Demoversion (när det blir aktuellt att visa Plätt för andra föreningar). En påhittad förening som visar alla viktiga funktioner, till exempel på adressen `…/forening-bokforing/demo/` eller med `?demo`. Den kan ligga i repot, eftersom allt är påhittat. Idéer:
+  - Bygg demon när den behövs. Låt en funktion i kärnan skapa demoföreningen med appens egna funktioner, i stället för att spara en färdig datafil. Då följer demon med när appen ändras och blir inte gammal.
+  - Ett test kontrollerar att demon har innehåll för varje vy i nyhetslistan. Då märks det när en ny funktion saknas i demon.
+  - Demon bygger vidare på övningsläget: data bara i webbläsaren, inget sparas i OneDrive och den kan börja om. Funktioner som kräver inloggning, som AI, delning och e-underskrift, visas med förklaring eller med påhittade svar.
+  - Namn, organisationsnummer, bankkonton och Swish-nummer är påhittade och får inte likna någon riktig förening eller person.
 
 - Moms och deklaration för föreningar, i tre steg (reglerna kontrolleras mot Skatteverket innan de byggs):
   1. Momskoll: klar i testversion 1.88-test.5 (`momskoll`, `MOMSGRANS`). Letar efter intäkter på konton 3000–3999 (utom bidrag 3980–3989) med nyckelord för sponsring, reklam, försäljning och uthyrning (försäljningskontona 3000–3099 alltid), jämför med omsättningsgränsen 120 000 kr och visar det i Att göra och under Bokslut.
