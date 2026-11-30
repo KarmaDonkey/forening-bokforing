@@ -635,6 +635,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.2', datum: '2026-11-30',
+    nyheter: [
+      'Rättat: samlad granskning av stadgarna mot alla källor stoppades med ett felmeddelande på engelska. Svaren från Claude tas nu emot i delar, så att även långa granskningar går igenom. Kostnaden är densamma.',
+      'Tekniska fel från AI-tjänsten förklaras på svenska, med den tekniska texten inom parentes.'
+    ]
+  },
+  {
     version: '1.98-test.1', datum: '2026-11-30',
     nyheter: [
       'Rättat: Förklara enkelt och översättning av långa texter, som hela stadgar, gav felet "Svaret blev för långt". Plätt delar nu upp långa texter vid paragraferna och sätter ihop svaren. Knappen visar hur långt det har kommit, till exempel "del 2 av 4".'
@@ -5325,6 +5332,13 @@ var NYHETER = [
     return lage === 'sprak' ? 'På ' + String(sprak || '').toLowerCase() : 'Förklara enkelt';
   }
 
+  // Ser ut som ett tekniskt felmeddelande på engelska (inte ett av appens egna på svenska)?
+  function arEngelsktFel(t) {
+    t = String(t || '');
+    if (!t || /[åäöÅÄÖ]/.test(t)) return false;
+    return /\b(the|is|are|for|to|of|not|required|error|failed|invalid|request|please|see)\b/i.test(t);
+  }
+
   // Delar en lång text i bitar på högst max tecken, helst vid tomma rader (stadgarnas paragrafer), annars vid rader
   // som börjar en paragraf eller punkt (§ 3, 4.), annars vid radbrytningar och meningar. Inget av texten faller bort.
   function delaText(text, max) {
@@ -8254,7 +8268,7 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
-    normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, delaText: delaText, normaliseraTextstod: normaliseraTextstod,
+    normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, delaText: delaText, arEngelsktFel: arEngelsktFel, normaliseraTextstod: normaliseraTextstod,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
@@ -8828,8 +8842,10 @@ var NYHETER = [
     }
     if (sdkModul && err instanceof sdkModul.RateLimitError) return 'Claude har för många anrop just nu. Vänta en stund och försök igen.';
     if (sdkModul && err instanceof sdkModul.APIConnectionError) return 'Kunde inte nå Claude. Kontrollera internetanslutningen.';
-    if (sdkModul && err instanceof sdkModul.APIError) return 'Claude svarade med ett fel: ' + err.message;
-    return err.message;
+    if (sdkModul && err instanceof sdkModul.APIError) return 'Claude svarade med ett fel. Försök igen om en stund. (Teknisk information: ' + err.message + ')';
+    // Tekniska fel på engelska från AI-tjänsten eller biblioteket: en svensk förklaring först.
+    if (K.arEngelsktFel(err && err.message)) return 'AI-tjänsten kunde inte göra klart uppdraget. Försök igen om en stund. (Teknisk information: ' + err.message + ')';
+    return err && err.message ? err.message : String(err);
   }
 
   // Mellanlager för AI-tjänsterna. Ett uppdrag är { system, text, schema, block (PDF eller bild), maxTokens } och svaret är JSON enligt schemat.
@@ -8839,7 +8855,9 @@ var NYHETER = [
       namn: 'Claude',
       svar: async function (u) {
         var client = await claudeKlient();
-        var svar = await client.beta.messages.create({
+        // Svaret tas emot i delar (streaming). Då stoppar inte programbiblioteket uppdrag som får ge långa svar,
+        // som samlad granskning av stadgarna. Kostnaden är densamma.
+        var svar = await client.beta.messages.stream({
           model: MODELL,
           max_tokens: u.maxTokens || 8000,
           betas: ['server-side-fallback-2026-07-01'],
@@ -8847,7 +8865,7 @@ var NYHETER = [
           output_config: { effort: 'medium', format: { type: 'json_schema', schema: u.schema } },
           system: u.system,
           messages: [{ role: 'user', content: (u.block ? [u.block] : []).concat([{ type: 'text', text: u.text }]) }]
-        });
+        }).finalMessage();
         if (svar.stop_reason === 'refusal') throw new Error('AI-tjänsten avböjde uppdraget.');
         if (svar.stop_reason === 'max_tokens') throw new Error('Svaret blev för långt. Dela upp underlaget i mindre delar.');
         return JSON.parse(svar.content.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join(''));
@@ -8896,9 +8914,9 @@ var NYHETER = [
     var client = new sdkModul.default({ apiKey: k.nyckel, baseURL: K.aiAdress('foundry', k.resurs), dangerouslyAllowBrowser: true });
     var svar;
     try {
-      svar = await client.messages.create({ model: k.modell, max_tokens: u.maxTokens || 8000, system: u.system,
+      svar = await client.messages.stream({ model: k.modell, max_tokens: u.maxTokens || 8000, system: u.system,
         output_config: { format: { type: 'json_schema', schema: u.schema } },
-        messages: [{ role: 'user', content: (u.block ? [u.block] : []).concat([{ type: 'text', text: u.text }]) }] });
+        messages: [{ role: 'user', content: (u.block ? [u.block] : []).concat([{ type: 'text', text: u.text }]) }] }).finalMessage();
     } catch (e) {
       if (sdkModul && e instanceof sdkModul.APIConnectionError) throw new Error('Foundry gick inte att nå från webbläsaren. Antingen är resursens namn fel, eller så tillåter tjänsten inte anrop direkt från en webbsida (CORS).');
       throw e;

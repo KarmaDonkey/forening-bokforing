@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Svar i delar från Claude (testversion 1.98-test.2)
+
+- Rättat: Anthropics bibliotek stoppar anrop utan streaming när taket för svaret är högt ("Streaming is required…"), vilket drabbade samlad granskning (taket 24 000). Claude och Claude i Microsoft Foundry anropas nu med `messages.stream(…).finalMessage()`. Kostnaden beror bara på hur mycket som faktiskt skrivs.
+- Tekniska fel på engelska (`arEngelsktFel` i kärnan) visas med en svensk förklaring först och den tekniska texten inom parentes.
+
 ## Långa texter i hjälpen att läsa (testversion 1.98-test.1)
 
 - Rättat: hela stadgar och andra långa texter gav "Svaret blev för långt". `delaText` i kärnan delar texten i delar på högst 4 000 tecken, helst vid tomma rader (paragrafer), annars vid § och numrerade punkter, radbrytningar och meningar. Varje del skickas för sig (`textstodUppdrag` med del och antal delar, högre gräns för svaret) och svaren sätts ihop i ordning. Knappen visar "del 2 av 4". Ett begripligt felmeddelande om något ändå går fel.
