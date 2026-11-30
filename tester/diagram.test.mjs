@@ -23,13 +23,13 @@ test('toppen täcker alltid det största beloppet', () => {
   });
 });
 
-test('etiketter i tusental från 2 000 kr, annars kronor, med enhet överst', () => {
+test('etiketter i tusental från 2 000 kr, annars kronor, utan enhet', () => {
   const s = K.diagramSkala(1700000);
-  assert.deepEqual(json(s.linjer.map((l, i) => K.diagramEtikett(l, s, i === 2))), ['0', '10', '20 tkr']);
+  assert.deepEqual(json(s.linjer.map((l) => K.diagramEtikett(l, s))), ['0', '10', '20']);
   const stor = K.diagramSkala(150000000);
-  assert.equal(K.diagramEtikett(stor.topp, stor, true), '2 000 tkr');
+  assert.equal(K.diagramEtikett(stor.topp, stor), '2\u00a0000');
   const liten = K.diagramSkala(80000);
-  assert.deepEqual(json(liten.linjer.map((l, i) => K.diagramEtikett(l, liten, i === 2))), ['0', '400', '800 kr']);
+  assert.deepEqual(json(liten.linjer.map((l) => K.diagramEtikett(l, liten))), ['0', '400', '800']);
 });
 
 test('inget eller negativt belopp ger en minsta skala', () => {

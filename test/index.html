@@ -636,9 +636,15 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.97-test.8', datum: '2026-11-30',
+    nyheter: [
+      'Skalan i månadsdiagrammet visar bara talen, till exempel 0, 20 och 40, utan tkr.'
+    ]
+  },
+  {
     version: '1.97-test.7', datum: '2026-11-30',
     nyheter: [
-      'Skalan i månadsdiagrammet är enklare: bara en linje i mitten och en överst, i tusental, till exempel 10 och 20 tkr.',
+      'Skalan i månadsdiagrammet är enklare: bara en linje i mitten och en överst, i tusental utan enhet, till exempel 0, 10 och 20.',
       'Beloppen under diagrammet visas i hela kronor.'
     ]
   },
@@ -2208,10 +2214,10 @@ var NYHETER = [
     return { topp: topp * 100, linjer: [0, topp * 50, topp * 100], tusental: topp >= 2000 };
   }
 
-  // Etiketten vid en linje: '10' (tusental) eller '500' (kronor). Den översta får enheten, 'tkr' eller 'kr'.
-  function diagramEtikett(ore, skala, overst) {
+  // Etiketten vid en linje: '10' (tusental) eller '500' (kronor), utan enhet. De som läser diagrammet lär sig vad talen står för.
+  function diagramEtikett(ore, skala) {
     var tal = skala.tusental ? Math.round(ore / 100000) : Math.round(ore / 100);
-    return String(tal).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (overst ? (skala.tusental ? ' tkr' : ' kr') : '');
+    return String(tal).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   }
 
   function oversiktstal(ar, opt) {
@@ -14824,7 +14830,7 @@ var NYHETER = [
     var diagram = manader.length && !tomt ? '<div class="card manadskort"><h3 style="margin-top:0">Intäkter och kostnader per månad</h3>' +
       '<div class="manadsdiagram" role="group" aria-label="' + esc(manader.map(function (x) { return MAN[Number(x.manad.slice(5, 7)) - 1] + ': intäkter ' + kr(x.intakter) + ' kr, kostnader ' + kr(x.kostnader) + ' kr'; }).join('; ')) + '">' +
       skala.linjer.map(function (l, i) {
-        return '<div class="skallinje' + (l ? '' : ' noll') + '" aria-hidden="true" style="bottom:' + (22 + Math.round(110 * l / skala.topp)) + 'px"><span>' + esc(K.diagramEtikett(l, skala, i === skala.linjer.length - 1)) + '</span></div>';
+        return '<div class="skallinje' + (l ? '' : ' noll') + '" aria-hidden="true" style="bottom:' + (22 + Math.round(110 * l / skala.topp)) + 'px"><span>' + esc(K.diagramEtikett(l, skala)) + '</span></div>';
       }).join('') +
       manader.map(function (x) {
         return '<button type="button" class="manad" data-action="manad-visa" data-manad="' + esc(x.manad) + '" aria-pressed="' + (x === vald) + '" aria-label="' + esc(MAN_LANG[Number(x.manad.slice(5, 7)) - 1]) + '">' +
