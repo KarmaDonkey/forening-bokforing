@@ -441,7 +441,7 @@
   @media (max-width: 700px) {
     /* Kompakt toppfält: Plätts plätt, föreningen och året på en rad. */
     .app { display: block; }
-    .sidomeny { position: sticky; top: calc(-1 * var(--topphojd, 0px)); z-index: 40; height: auto; width: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--hairline); padding: calc(10px + env(safe-area-inset-top)) 14px 8px; }
+    .sidomeny { position: sticky; top: calc(-1 * var(--topphojd, 0px)); z-index: 40; height: auto; width: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--hairline); padding: calc(4px + env(safe-area-inset-top)) 14px 8px; }
     /* Plätts märke till vänster, föreningen centrerad, bilden till höger (i .narvaro, som ligger ovanpå den tredje kolumnen). */
     header { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 4px; }
     header::after { content: ''; }
@@ -471,6 +471,11 @@
     #versionLank, #aiStatus { display: none; }
     #synkstatus:empty { display: none; }
     #synkstatus { text-align: center; }
+    /* Statusraden hör till rubriken: den ligger direkt under året och ovanför flikarna. */
+    .sidomeny { display: flex; flex-direction: column; }
+    .sidomeny > header { order: 1; }
+    .sidomeny > .sidofot { order: 2; }
+    .sidomeny > #navbar { order: 3; }
     .synk-info { position: fixed; top: calc(var(--synkinfo-y, 120px)); left: 50%; transform: translateX(-50%); }
     /* Undermenyn högst upp när man skrollar, huvudmenyn som flikrad längst ner. */
     #navbar { margin: 0; }
@@ -620,6 +625,34 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.94', datum: '2026-11-30',
+    nyheter: [
+      'Årsrapportens underskriftssida fylls i med namn och roll för den ordinarie styrelsen enligt förtroendeuppdragen, en ruta per person, med ort och datum från Årsmötet. Den som inte ska skriva under kan kryssas bort.',
+      'Rubriken på telefon är i balans: Plätts cirkel och din bild har samma mittpunkt, i mitten av föreningens namn, året och OneDrive.',
+      'Rättelse: "OneDrive ✓" kunde hamna över flikraden på sidor med flikar. Nu ligger den alltid i rubriken.'
+    ]
+  },
+  {
+    version: '1.94-test.3', datum: '2026-11-30',
+    nyheter: [
+      'Rubriken på telefon: föreningens namn, året och OneDrive ligger lite högre, och Plätts cirkel och din bild ligger i mitten av dem, med samma mittpunkt.'
+    ]
+  },
+  {
+    version: '1.94-test.2', datum: '2026-11-30',
+    nyheter: [
+      'På telefon ligger din bild till höger i samma höjd som Plätts gula cirkel till vänster.',
+      'Rättelse: "OneDrive ✓" kunde hamna över flikraden på sidor med flikar, till exempel under Bokföring. Nu ligger den alltid i rubriken, under året och ovanför flikarna.'
+    ]
+  },
+  {
+    version: '1.94-test.1', datum: '2026-11-30',
+    nyheter: [
+      'Årsrapportens underskriftssida fylls i: namn och roll för den ordinarie styrelsen enligt förtroendeuppdragen (inte suppleanter, revisorer eller valberedning), en ruta per person. Ort och datum hämtas från Årsmötet.',
+      'Under "Ta med en sida för underskrifter" kan du kryssa bort den som inte ska skriva under. Utan förtroendeuppdrag används listan Styrelsen under Årsmötet eller rollerna i Plätt, och annars blir det tomma rader som förut.'
+    ]
+  },
   {
     version: '1.93', datum: '2026-11-30',
     nyheter: [
@@ -1639,6 +1672,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.94', rubrik: 'Namn på underskriftssidan', text: 'Årsrapportens underskriftssida fylls i med styrelsens namn och roller från förtroendeuppdragen. Kryssa bort den som inte ska skriva under.', vy: 'rapporter', roller: BOK.concat(STYR) },
   { version: '1.93', rubrik: 'OneDrive med bock', text: 'Under året visar en liten bock att allt är sparat i OneDrive. Tryck på den för att se när det sparades och för att synka.', vy: 'oversikt' },
   { version: '1.92', rubrik: 'Visa PDF:er i appen', text: 'Tryck på Visa så öppnas fakturor, protokoll, årsrapporten och underlag direkt i Plätt, med zoom, Dela, Ladda ner och Skriv ut.', vy: 'dokument' },
   { version: '1.92', rubrik: 'Ny rubrik på telefon', text: 'Föreningens namn och år står centrerat, och åren i listan är grupperade i räkenskapsår och arkivkopior.', vy: 'oversikt' },
@@ -5412,6 +5446,30 @@ var NYHETER = [
     return ut;
   }
   var STYRELSEUPPDRAG = /^(ordförande|vice ordförande|kassör|sekreterare|ledamot|styrelseledamot|suppleant|styrelsesuppleant)$/i;
+  // De som skriver under årsrapporten: den ordinarie styrelsen enligt förtroendeuppdragen (inte suppleanter, revisorer eller valberedning),
+  // med mandat som gäller datumet. Ordförande först, sedan vice ordförande, kassör, sekreterare och ledamöter. Samma person med flera uppdrag en gång.
+  var STYRELSEORDNING = ['ordförande', 'vice ordförande', 'kassör', 'sekreterare', 'ledamot', 'styrelseledamot'];
+  function styrelseUndertecknare(upp, datum, arsmoten) {
+    var giltig = function (u) { var sl = mandatSlut(u, arsmoten); return (!sl || !datum || sl >= datum) && (!u.vald || !datum || u.vald <= datum); };
+    var per = {};
+    ((upp && upp.uppdrag) || []).forEach(function (u) {
+      var roll = String(u.roll || '').trim().toLowerCase(), namn = String(u.namn || '').trim();
+      if (!namn || STYRELSEORDNING.indexOf(roll) < 0 || !giltig(u)) return;
+      var k = namn.toLowerCase();
+      if (!per[k]) per[k] = { namn: namn, roller: [] };
+      if (per[k].roller.indexOf(roll) < 0) per[k].roller.push(roll === 'styrelseledamot' ? 'ledamot' : roll);
+    });
+    var forsta = function (x) { return Math.min.apply(null, x.roller.map(function (r) { return STYRELSEORDNING.indexOf(r); })); };
+    return Object.keys(per).map(function (k) { return per[k]; })
+      .sort(function (a, b) { return forsta(a) - forsta(b) || a.namn.localeCompare(b.namn, 'sv'); })
+      .map(function (x) { x.roller.sort(function (a, b) { return STYRELSEORDNING.indexOf(a) - STYRELSEORDNING.indexOf(b); }); return { namn: x.namn, roll: x.roller.join(' och ') }; });
+  }
+  // Raderna i listan Styrelsen under Årsmötet: "Förnamn Efternamn, ordförande".
+  function tolkaUnderskriftsrader(text) {
+    return String(text || '').split('\n').map(function (r) { return r.trim(); }).filter(Boolean).map(function (r) {
+      var i = r.indexOf(','); return i < 0 ? { namn: r, roll: '' } : { namn: r.slice(0, i).trim(), roll: r.slice(i + 1).trim() };
+    });
+  }
   // Valda revisorer och suppleanter med mandat som gäller i dag, jämfört med stadgarna, och den som både är revisor och sitter i styrelsen.
   function revisorKontroll(upp, krav, idag, arsmoten) {
     var giltig = function (u) { var s = mandatSlut(u, arsmoten); return !s || !idag || s >= idag; };
@@ -7446,6 +7504,8 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    styrelseUndertecknare: styrelseUndertecknare,
+    tolkaUnderskriftsrader: tolkaUnderskriftsrader,
     skrivVillkor: skrivVillkor,
     logoPdfStorlek: logoPdfStorlek,
     pdfZoomSteg: pdfZoomSteg,
@@ -9222,6 +9282,7 @@ var NYHETER = [
     el.className = '';
     el.innerHTML = '<button type="button" class="synk-chip sl-' + lage + '" data-action="synk-info" aria-expanded="' + synkInfoOppen + '" title="' + esc(beskr) + '" aria-label="' + esc(namn + ': ' + beskr) + '">' + esc(namn) + ' <span class="synk-m" aria-hidden="true">' + mark + '</span></button>' + info;
     if (synkInfoOppen) { var r0 = el.getBoundingClientRect(); document.documentElement.style.setProperty('--synkinfo-y', Math.round(r0.bottom + 6) + 'px'); }
+    justeraBild();
   }
   document.addEventListener('click', function (e) {
     if (synkInfoOppen && !(e.target.closest && e.target.closest('#synkstatus'))) { synkInfoOppen = false; ritaSynkstatus(); }
@@ -11408,7 +11469,7 @@ var NYHETER = [
     for (var i = 0; i < delar.length; i++) {
       var del = delar[i];
       del.sida = doc.getNumberOfPages() + 1;
-      if (del.typ === 'underskrifter') ritaUnderskrifter(doc, ar);
+      if (del.typ === 'underskrifter') ritaUnderskrifter(doc, ar, opt);
       else if (del.typ === 'esign') ritaElektroniska(doc, opt.elektroniska);
       else await skapaRapportPdf(ar, del.typ, null, { doc: doc });
     }
@@ -11457,7 +11518,9 @@ var NYHETER = [
   }
 
   // Sida för styrelsens underskrifter, med ort och datum och plats för sex namn.
-  function ritaUnderskrifter(doc, ar) {
+  function ritaUnderskrifter(doc, ar, opt) {
+    opt = opt || {};
+    var namn = opt.namn || [];
     doc.addPage('a4', 'p');
     var f = store.forening;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor.apply(doc, SKIFFER);
@@ -11468,17 +11531,32 @@ var NYHETER = [
       .forEach(function (r) { doc.text(r, 15, y); y += 5.5; });
     y += 14;
     doc.setDrawColor(26, 26, 26); doc.setLineWidth(0.3);
+    if (opt.ort || opt.datum) {
+      doc.setFontSize(10.5); doc.setTextColor(26, 26, 26);
+      if (opt.ort) doc.text(pt(opt.ort), 15, y - 1.5);
+      if (opt.datum) doc.text(pt(opt.datum), 110, y - 1.5);
+    }
     doc.line(15, y, 100, y); doc.line(110, y, 195, y);
     doc.setFontSize(8.5); doc.setTextColor.apply(doc, GRA);
     doc.text('Ort', 15, y + 4.5); doc.text('Datum', 110, y + 4.5);
     y += 26;
-    for (var i = 0; i < 6; i++) {
-      var x = i % 2 ? 110 : 15;
+    // En ruta per person som skriver under; utan namn sex tomma rutor att fylla i för hand.
+    var antalRutor = namn.length || 6;
+    for (var i = 0; i < antalRutor; i++) {
+      var x = i % 2 ? 110 : 15, p = namn[i];
+      if (i % 2 === 0 && y + 24 > 280) { doc.addPage('a4', 'p'); y = 30; }
       doc.setDrawColor(26, 26, 26); doc.line(x, y, x + 85, y);
+      doc.setFontSize(8.5); doc.setTextColor.apply(doc, GRA);
       doc.text('Underskrift', x, y + 4.5);
-      doc.line(x, y + 16, x + 85, y + 16);
-      doc.text(pt('Namnförtydligande och roll'), x, y + 20.5);
-      if (i % 2) y += 40;
+      if (p) {
+        doc.setFontSize(10.5); doc.setTextColor(26, 26, 26);
+        doc.text(pt(p.namn), x, y + 14);
+        if (p.roll) { doc.setFontSize(9); doc.setTextColor.apply(doc, GRA); doc.text(pt(p.roll.charAt(0).toUpperCase() + p.roll.slice(1)), x, y + 19); }
+      } else {
+        doc.line(x, y + 16, x + 85, y + 16);
+        doc.text(pt('Namnförtydligande och roll'), x, y + 20.5);
+      }
+      if (i % 2 || i === antalRutor - 1) y += 40;
     }
     doc.setTextColor(26, 26, 26);
   }
@@ -11709,8 +11787,23 @@ var NYHETER = [
     return (h >>> 0).toString(36);
   }
 
-  var arsrapportOppen = false, arsrapportHuvudbok = false, arsrapportPapper = null;
-  function arsrapportOpt(ar) { return { huvudbok: arsrapportHuvudbok, underskrifter: arsrapportPapper != null ? arsrapportPapper : ar.lastTom === ar.slut }; }
+  var arsrapportOppen = false, arsrapportHuvudbok = false, arsrapportPapper = null, arsrapportBort = {};
+  // Vilka som skriver under: förtroendeuppdragen, annars listan Styrelsen under Årsmötet, annars rollerna i Plätt.
+  function arsrapportUndertecknare(ar) {
+    var lista = styrBeh('upp') ? K.styrelseUndertecknare(uppData(), idag(), arsmotesdatum()) : [];
+    var kalla = 'uppdrag';
+    if (!lista.length) { lista = K.tolkaUnderskriftsrader(arsmoteData(ar).underskrifter); kalla = 'arsmote'; }
+    if (!lista.length) {
+      lista = styrPersoner().filter(function (p) { return (p.roller || []).some(function (r) { return STYRELSEROLLER.indexOf(r) >= 0 && r !== 'suppleant'; }); })
+        .map(function (p) { return { namn: p.namn, roll: p.roller.filter(function (r) { return STYRELSEROLLER.indexOf(r) >= 0 && r !== 'suppleant'; }).map(function (r) { return rollnamn(r).toLowerCase(); }).join(' och ') }; });
+      kalla = 'roller';
+    }
+    return { kalla: lista.length ? kalla : '', alla: lista, valda: lista.filter(function (x) { return !arsrapportBort[x.namn]; }) };
+  }
+  function arsrapportOpt(ar) {
+    var u = arsrapportUndertecknare(ar), a = arsmoteData(ar);
+    return { huvudbok: arsrapportHuvudbok, underskrifter: arsrapportPapper != null ? arsrapportPapper : ar.lastTom === ar.slut, namn: u.valda, ort: a.ort || '', datum: a.datum || '' };
+  }
   function aktuellArsrapport(arId) { return (styrData().rapporter || []).filter(function (r) { return r.arId === arId && !r.ersatt; }).pop() || null; }
   function vyArsrapport(ar) {
     if (!arsrapportOppen) return '<div class="row ej-utskrift" style="margin:4px 0 10px"><button class="btn btn-secondary btn-small" data-action="arsrapport-visa">Årsrapport (PDF)…</button>' +
@@ -11718,16 +11811,28 @@ var NYHETER = [
     var namn = K.sakertNamn('Årsrapport ' + (store.forening.namn ? store.forening.namn + ' ' : '') + K.arNamn(ar).replace('/', '-') + '.pdf');
     var fg = foregaende(ar);
     var opt = arsrapportOpt(ar);
-    var nyckel = 'arsrapport-' + store.aktivt + '-' + (opt.huvudbok ? 'hb' : '') + (opt.underskrifter ? 'u' : '') + '-' + datastampel(ar, (fg ? datastampel(fg) : '') + (store.forening.namn || '') + (logoUrl ? logoUrl.length : 0)) + '|' + namn;
+    var nyckel = 'arsrapport-' + store.aktivt + '-' + (opt.huvudbok ? 'hb' : '') + (opt.underskrifter ? 'u' : '') + '-' + datastampel(ar, (fg ? datastampel(fg) : '') + (store.forening.namn || '') + (logoUrl ? logoUrl.length : 0) +
+      (opt.underskrifter ? JSON.stringify([opt.namn, opt.ort, opt.datum]) : '')) + '|' + namn;
     forbered(nyckel, function () { return skapaArsrapportPdf(ar, opt); });
     var delar = K.arsrapportInnehall(ar, opt).map(function (d) { return d.titel; });
     return '<div class="card ej-utskrift"><h3 style="margin-top:0">Årsrapport ' + esc(K.arNamn(ar)) + ' <span class="tag">' + esc(K.arsrapportStatus(ar)) + '</span></h3>' +
       '<p class="faint" style="margin-top:0">Försättsida och innehållsförteckning, följt av ' + esc(delar.join(', ').toLowerCase()) + '.</p>' +
       '<label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:0 0 4px"><input type="checkbox" data-action="arsrapport-huvudbok" style="width:auto"' + (opt.huvudbok ? ' checked' : '') + '> Ta med huvudboken för alla konton</label>' +
       '<label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:0 0 8px"><input type="checkbox" data-action="arsrapport-papper" style="width:auto"' + (opt.underskrifter ? ' checked' : '') + '> Ta med en sida för underskrifter på papper' +
-      (ar.lastTom === ar.slut ? '' : ' <span class="faint">(förvalt först när året är låst)</span>') + '</label>' +
+      (ar.lastTom === ar.slut ? '' : ' <span class="faint">(förvalt först när året är låst)</span>') + '</label>' + arsrapportNamnval(ar, opt) +
       '<div class="row">' + pdfKnappar(nyckel, 'arsrapport-skriv-ut', nyckel) + '<button class="btn btn-secondary btn-small" data-action="arsrapport-stang">Stäng</button></div>' +
       vyArsrapportUnderskrift(ar) + '</div>';
+  }
+
+  function arsrapportNamnval(ar, opt) {
+    if (!opt.underskrifter) return '';
+    var u = arsrapportUndertecknare(ar);
+    var kalla = { uppdrag: 'Från förtroendeuppdragen (den ordinarie styrelsen).', arsmote: 'Från listan Styrelsen under Årsmötet.', roller: 'Från rollerna i Plätt.' }[u.kalla];
+    if (!u.alla.length) return '<p class="faint" style="margin:0 0 8px 26px">Underskriftssidan får tomma rader. Lägg in styrelsen under Förtroendeuppdrag, så fylls namn och roller i.</p>';
+    return '<div style="margin:0 0 10px 26px"><p class="faint" style="margin:0 0 4px">Vilka skriver under? ' + esc(kalla) + '</p>' + u.alla.map(function (x, i) {
+      return '<label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-arsnamn="' + esc(x.namn) + '" style="width:auto"' + (arsrapportBort[x.namn] ? '' : ' checked') + '> ' +
+        esc(x.namn) + (x.roll ? ' <span class="faint">' + esc(x.roll) + '</span>' : '') + '</label>';
+    }).join('') + '</div>';
   }
 
   // Elektronisk underskrift: skicka, följ upp, registrera papper och skapa den undertecknade versionen.
@@ -12108,10 +12213,30 @@ var NYHETER = [
   // På telefon rullar toppfältet bort men undermenyn stannar kvar högst upp.
   function sattTopphojd() {
     var sm = document.querySelector('.sidomeny'), un = document.getElementById('undernav');
+    justeraBild();
     if (!sm || !un) return;
     var h = window.innerWidth <= 700 && un.offsetHeight ? sm.offsetHeight - un.offsetHeight : 0;
     document.documentElement.style.setProperty('--topphojd', h + 'px');
   }
+  // På telefon: Plätts gula cirkel i mitten av mittendelen (föreningens namn, året och OneDrive),
+  // och mitten av bilden (och de andras bilder) i samma höjd som mitten av cirkeln.
+  function justeraBild() {
+    var nv = document.getElementById('narvaro'), pm = document.querySelector('header .platt-marke');
+    if (window.innerWidth > 700) { if (nv) nv.style.top = ''; if (pm) pm.style.transform = ''; return; }
+    var sv = pm && pm.querySelector('svg'), sm = document.querySelector('.sidomeny'), fo = document.querySelector('header .forening');
+    if (!sv || !sm || !fo) return;
+    pm.style.transform = '';
+    var st = document.querySelector('#synkstatus .synk-chip');
+    var topp = fo.getBoundingClientRect().top, botten = st ? st.getBoundingClientRect().bottom : fo.getBoundingClientRect().bottom;
+    var c0 = sv.getBoundingClientRect();
+    var flytt = Math.round((topp + botten) / 2 - (c0.top + c0.height / 2));
+    pm.style.transform = 'translateY(' + flytt + 'px)';
+    if (!nv || !nv.offsetHeight) return;
+    var r0 = sm.getBoundingClientRect(), mitt = c0.top + c0.height / 2 + flytt;
+    nv.style.top = Math.round(mitt - r0.top - nv.offsetHeight / 2) + 'px';
+  }
+  window.addEventListener('resize', function () { justeraBild(); });
+  (function () { var lg = document.getElementById('logo'); if (lg) lg.addEventListener('load', function () { justeraBild(); }); })();
   function markeraNavSlut() {
     var nav = document.getElementById('undernav');
     nav.classList.toggle('i-slutet', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4);
@@ -13694,6 +13819,7 @@ var NYHETER = [
       return avatar(x.vem, x.bild, skriv ? 'skrivratt' : '', info, (p && p.apelido ? p.apelido : x.vem) + ' har appen öppen' + (skriv ? ' och har skrivrätten' : ''));
     }).join('') + (inne.length > max ? '<button type="button" class="avatar fler" aria-label="' + (inne.length - max) + ' till">+' + (inne.length - max) +
       '<span class="avatar-info" role="tooltip">' + inne.slice(max).map(function (x) { return esc(x.namn); }).join('<br>') + '</span></button>' : '') + '</span></div>';
+    justeraBild();
   }
 
   function narvaroText() {
@@ -16553,6 +16679,7 @@ var NYHETER = [
       setAktivt(Object.assign({}, arA, { arsmote: am }));
       if (odNu.visaArsmote || ['motesdatum', 'dagordning', 'rostalder', 'bidragnot'].indexOf(t.dataset.arsmote) >= 0) { odNu.arsmoteVersion = (odNu.arsmoteVersion || 0) + 1; render(); }
     }
+    if (t.dataset && t.dataset.arsnamn != null) { if (t.checked) delete arsrapportBort[t.dataset.arsnamn]; else arsrapportBort[t.dataset.arsnamn] = true; render(); return; }
     if (t.hasAttribute('data-stadgelista')) { stadgeVal.lista = t.value; render(); return; }
     if (t.hasAttribute && t.hasAttribute('data-staden')) {
       if (lasLage()) return;
