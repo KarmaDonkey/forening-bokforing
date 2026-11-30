@@ -626,6 +626,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.97-test.5', datum: '2026-11-30',
+    nyheter: [
+      'Hjälp att läsa texter: vid protokoll, handlingar, stadgar och ärenden finns knappen Förklara enkelt, som skriver om texten på lättläst svenska med AI-hjälpen.',
+      'Under Min sida kan du skriva valfritt språk, till exempel portugisiska. Då får du också en knapp som översätter texten. Valet gäller bara dig, och det svenska originalet gäller alltid.'
+    ]
+  },
+  {
     version: '1.97-test.4', datum: '2026-11-30',
     nyheter: [
       'Demo: OneDrive visas som kopplat med grön bock. Under År och arkiv syns mapparna och personerna med sina roller, och som kassör kan du bjuda in en person (inget mejl skickas).',
@@ -5166,6 +5173,11 @@ var NYHETER = [
     var allt = JSON.stringify(uppdrag || {}), schema = (uppdrag && uppdrag.schema) || {}, p = schema.properties || {};
     var har = function () { return Array.prototype.every.call(arguments, function (k) { return k in p; }); };
     var text = String((uppdrag && uppdrag.text) || '');
+    if (uppdrag && uppdrag.textstod) {
+      if (uppdrag.lage === 'lattlast') return { text: 'Så här står det, med enklare ord (påhittat exempel i demon):\n\nStyrelsen har haft möte. Styrelsen är de personer som leder föreningen. De har bestämt saker tillsammans. En justerare är en person som läser protokollet och skriver under att det är rätt.\n\nDet svenska originalet gäller.' };
+      if (/portug/i.test(uppdrag.sprak)) return { text: 'Exemplo inventado na demonstração:\n\nA diretoria (styrelsen) teve uma reunião e tomou decisões em conjunto. O revisor da ata (justerare) lê a ata e assina para confirmar que está correta.\n\nO original em sueco é o que vale.' };
+      return { text: '(Påhittad översättning till ' + uppdrag.sprak + ' i demon. På riktigt översätter AI-hjälpen hela texten.)' };
+    }
     if (har('dokumenttyp', 'motpart')) {
       return { dokumenttyp: 'kvitto', motpart: 'Musikaffären i stan', datum: dag, forfallodatum: '', belopp: '349.00', valuta: 'SEK', belopp_sek: '', moms: '69.80', fakturanummer: '', ocr: '',
         beskrivning: 'Musik till uppvisningen', riktning: 'utgift', foreslaget_konto: '6990', stalld_till_foreningen: 'ja', osakerhet: 'Påhittad tolkning i demon: ingen riktig AI har läst filen.',
@@ -5215,6 +5227,55 @@ var NYHETER = [
       return 'Påhittat svar i demon (' + namn + ').';
     };
     return fyll(schema, 'svar');
+  }
+
+  // ---------- Hjälp att läsa formella texter ----------
+  // Protokoll, handlingar, stadgar och ärenden kan visas på lättläst svenska eller på ett annat språk, som hjälp.
+  // Originalet gäller alltid. Var och en väljer språk för sig själv under Min sida.
+
+  // { sprak } med språkets namn som personen skrev det, t.ex. 'portugisiska'. Tomt = bara lättläst svenska.
+  function normaliseraTextstodVal(v) {
+    var sprak = String((v && v.sprak) || '').replace(/[^\p{L}\s()-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (/^(svenska|swedish)$/i.test(sprak)) sprak = '';
+    return { sprak: sprak };
+  }
+
+  function textHash(t) {
+    var h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36) + t.length.toString(36);
+  }
+
+  // Samma text, läge och språk ger samma nyckel, så att svaret kan sparas och visas igen utan ett nytt anrop.
+  function textstodNyckel(text, lage, sprak) {
+    return lage + ':' + (lage === 'sprak' ? String(sprak || '').toLowerCase() : '') + ':' + textHash(String(text || ''));
+  }
+
+  function textstodEtikett(lage, sprak) {
+    return lage === 'sprak' ? 'På ' + String(sprak || '').toLowerCase() : 'Förklara enkelt';
+  }
+
+  // AI-uppdraget. opt: { lage: 'lattlast' | 'sprak', sprak, vad } där vad säger vilken sorts text det är (t.ex. 'protokoll').
+  function textstodUppdrag(text, opt) {
+    opt = opt || {};
+    var lage = opt.lage === 'sprak' ? 'sprak' : 'lattlast';
+    var sprak = normaliseraTextstodVal({ sprak: opt.sprak }).sprak;
+    if (lage === 'sprak' && !sprak) throw BokforingsFel('Välj ett språk under Min sida.');
+    if (!String(text || '').trim()) throw BokforingsFel('Det finns ingen text att förklara.');
+    var gemensamt = 'Texten är ' + (opt.vad || 'en text') + ' från en svensk ideell förening. ' +
+      'Föreningsord med särskild betydelse (till exempel justerare, ansvarsfrihet, verksamhetsberättelse, motion, proposition, firmatecknare, revisor, stadgar) förklaras kort första gången. ' +
+      'Behåll alla belopp, datum, namn, siffror och paragrafnummer exakt. Lägg inte till något som inte står i texten, och utelämna inga beslut. Svara med texten i fältet text. ';
+    var system = lage === 'sprak'
+      ? 'Översätt texten till ' + sprak + '. Skriv enkelt och tydligt. Skriv det svenska ordet inom parentes efter ett föreningsord första gången. ' + gemensamt
+      : 'Skriv om texten på lättläst svenska för någon som inte har svenska som modersmål: korta meningar, vanliga ord och en sak i taget. ' + gemensamt;
+    return { system: system + AI_SKYDD, text: utanPersonnummer(text), textstod: true, lage: lage, sprak: sprak,
+      schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false }, maxTokens: 6000 };
+  }
+
+  function normaliseraTextstod(svar) {
+    var t = String((svar && svar.text) || '').trim();
+    if (!t) throw BokforingsFel('AI-tjänsten gav ingen text.');
+    return utanPersonnummer(t);
   }
 
   // Förhandsgranskning av avgifterna: vilka medlemmar som känns igen och vilka som blir nya.
@@ -8090,6 +8151,7 @@ var NYHETER = [
     laggTillKommentar: laggTillKommentar,
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
+    normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, normaliseraTextstod: normaliseraTextstod,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
@@ -9332,6 +9394,7 @@ var NYHETER = [
     } else {
       html += '<p class="faint">Du är inte inloggad med Microsoft. Logga in under År och arkiv för att se dina uppgifter och kunna skicka mejl direkt från appen.</p>';
     }
+    html += textstodKort();
     html += '<div class="card"><h3 style="margin-top:0">Genomgång</h3><p style="margin-top:0">En kort genomgång av det viktigaste i Plätt för din roll.</p><button class="btn btn-secondary btn-small" data-action="rundtur-start">Visa genomgången</button></div>';
     var pa = mejlDirekt();
     html += '<div class="card"><h3 style="margin-top:0">Mejl om uppgifter</h3>' +
@@ -9719,7 +9782,7 @@ var NYHETER = [
       stadgeInlasningHtml() + (st.andringsregel ? '<p><strong>Stadgeändring:</strong> ' + esc(st.andringsregel) + '</p>' : '') +
       '<details><summary>Visa stadgarna</summary><div class="stadgetext">' + st.paragrafer.map(function (p) {
         return '<p><strong>§ ' + esc(p.nr) + (p.rubrik ? ' ' + esc(p.rubrik) : '') + '</strong><br>' + esc(p.text).replace(/\n/g, '<br>') + '</p>';
-      }).join('') + '</div></details>' +
+      }).join('') + '</div></details>' + textstodHtml('stadgar', K.stadgarSomText(st), 'föreningens stadgar') +
       (skriv ? '<div class="row" style="margin-top:10px">' + (aiKanAnvandas() ? '<button class="btn btn-secondary btn-small" data-action="stadgar-valj"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === 'stadgar' ? '✦ AI läser …' : 'Läs in nya stadgar') + '</button>' : '') +
         '<button class="btn btn-secondary btn-small" data-action="stadgar-bort">Ta bort stadgarna</button></div>' : '') + '</div>';
     var utkast = stadgeUtkast();
@@ -14374,6 +14437,61 @@ var NYHETER = [
 
   // ---------- Din bild i cirkeln ----------
   var MIN_BILD = LS + (DEMO ? OVN : '') + 'min-bild';
+
+  // ---------- Hjälp att läsa formella texter ----------
+  // Personligt språkval (bara på den här enheten) och sparade svar, så att samma text inte skickas till AI igen.
+  var TEXTSTOD = LS + (DEMO ? OVN : '') + 'textstod';
+  var TEXTSTOD_SVAR = LS + (DEMO ? OVN : '') + 'textstod-svar';
+  var textstodOppen = {}, textstodArbetar = {}, textstodKallor = {};
+  function textstodVal() { var v = null; try { v = JSON.parse(localStorage.getItem(TEXTSTOD) || 'null'); } catch (e) { /* tomt */ } return K.normaliseraTextstodVal(v); }
+  function textstodSparade() { try { return JSON.parse(localStorage.getItem(TEXTSTOD_SVAR) || '{}') || {}; } catch (e) { return {}; } }
+  function sparaTextstodSvar(nyckel, text) {
+    var alla = textstodSparade();
+    alla[nyckel] = { text: text, tid: Date.now() };
+    var nycklar = Object.keys(alla).sort(function (a, b) { return alla[b].tid - alla[a].tid; });
+    nycklar.slice(40).forEach(function (k) { delete alla[k]; });
+    try { localStorage.setItem(TEXTSTOD_SVAR, JSON.stringify(alla)); } catch (e) { /* full lagring: svaret visas ändå nu */ }
+  }
+  // Knappar och svar under en formell text. id: unikt på sidan, text: originalet, vad: t.ex. 'ett protokoll'.
+  function textstodHtml(id, text, vad) {
+    if (!String(text || '').trim() || !aiKanAnvandas()) return '';
+    textstodKallor[id] = { text: text, vad: vad };
+    var val = textstodVal(), lagen = val.sprak ? ['sprak', 'lattlast'] : ['lattlast'];
+    var oppen = textstodOppen[id], sparade = textstodSparade();
+    var html = '<div class="textstod ej-utskrift" style="margin-top:8px"><div class="row" style="gap:6px">' + lagen.map(function (l) {
+      var arbetar = textstodArbetar[id + '|' + l];
+      return '<button class="btn btn-secondary btn-small" data-action="textstod" data-id="' + esc(id) + '" data-lage="' + l + '" aria-pressed="' + (oppen === l) + '"' + (arbetar ? ' disabled' : '') + '>' +
+        (arbetar ? '✦ Skriver …' : '✦ ' + esc(K.textstodEtikett(l, val.sprak))) + '</button>';
+    }).join('') + '</div>';
+    if (oppen) {
+      var s0 = sparade[K.textstodNyckel(text, oppen, val.sprak)];
+      if (s0) html += '<div class="card" style="background:var(--surface-2);margin:8px 0 0"><p class="faint" style="margin-top:0">' +
+        esc(oppen === 'sprak' ? 'På ' + val.sprak.toLowerCase() + ': hjälpöversättning med AI.' : 'Lättläst svenska: hjälptext med AI.') + ' Det svenska originalet gäller.</p>' +
+        '<p style="white-space:pre-wrap;margin:0">' + esc(s0.text) + '</p>' +
+        '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="textstod-dolj" data-id="' + esc(id) + '">Dölj</button></div></div>';
+    }
+    return html + '</div>';
+  }
+  function textstodKor(id, lage) {
+    var k = textstodKallor[id];
+    if (!k) return;
+    var val = textstodVal(), nyckel = K.textstodNyckel(k.text, lage, val.sprak);
+    if (textstodOppen[id] === lage) { delete textstodOppen[id]; render(); return; }
+    textstodOppen[id] = lage;
+    if (textstodSparade()[nyckel]) { render(); return; }
+    var uppdrag = K.textstodUppdrag(k.text, { lage: lage, sprak: val.sprak, vad: k.vad });
+    textstodArbetar[id + '|' + lage] = true; render();
+    aiSvar(uppdrag).then(function (svar) { sparaTextstodSvar(nyckel, K.normaliseraTextstod(svar)); }, function (err) { delete textstodOppen[id]; visa(claudeFel(err), true); })
+      .then(function () { delete textstodArbetar[id + '|' + lage]; render(); });
+  }
+  function textstodKort() {
+    var val = textstodVal();
+    return '<div class="card"><h3 style="margin-top:0">Hjälp att läsa texter</h3>' +
+      '<p style="margin-top:0">Vid protokoll, handlingar, stadgar och ärenden finns knappen <strong>Förklara enkelt</strong>, som skriver om texten på lättläst svenska. ' +
+      'Vill du också kunna läsa dem på ett annat språk? Skriv språket här, så får du en knapp för det. Valet gäller bara dig och syns inte för någon annan.</p>' +
+      '<label for="textstodSprak">Språk</label><input id="textstodSprak" data-textstodsprak value="' + esc(val.sprak) + '" placeholder="till exempel portugisiska, engelska eller arabiska" style="max-width:340px" maxlength="40">' +
+      '<p class="faint">Texterna skrivs om eller översätts av föreningens AI-hjälp och kan bli fel. Det svenska originalet gäller alltid.' + (aiKanAnvandas() ? '' : ' AI-hjälpen behöver vara inställd för att knapparna ska visas.') + '</p></div>';
+  }
   function minBild() { try { return localStorage.getItem(MIN_BILD) || null; } catch (e) { return null; } }
   function sattMinBild(url) {
     try { if (url) localStorage.setItem(MIN_BILD, url); else localStorage.removeItem(MIN_BILD); } catch (e) { /* tomt */ }
@@ -15119,6 +15237,7 @@ var NYHETER = [
     } else if (String(pk.sammanfattning || '').trim()) html += '<div class="card"><h3 style="margin-top:0">I korthet</h3><p style="white-space:pre-wrap;margin:0">' + esc(pk.sammanfattning) + '</p></div>';
     // Punkterna
     var arenden = (s.arenden || []).filter(function (a) { return a.status === 'forslag' || a.status === 'arsmote'; }), utk = stadgeUtkast();
+    if (!redigera) html += '<div class="card"><h3 style="margin-top:0">Svårt att läsa?</h3><p class="faint" style="margin-top:0">Få handlingarna förklarade eller översatta.</p>' + textstodHtml('paket-' + m.id, K.paketText(m, s), 'handlingar inför ett möte') + '</div>';
     html += '<div class="card"><h3 style="margin-top:0">Dagordning och handlingar</h3>' + m.paragrafer.map(function (p, i) {
       var ny = '<div class="paket-punkt" style="border-top:1px solid var(--hairline);padding:10px 0" id="punkt-' + esc(p.pid || i) + '">';
       var rubrik = '<strong>' + (i + 1) + '. ' + esc(p.rubrik || 'Punkt') + '</strong>' + (p.pid && andrade[p.pid] ? ' <span class="tag varning">ändrad efter utskick</span>' : '');
@@ -15191,7 +15310,7 @@ var NYHETER = [
     var f = K.normFunktionarer(m.funktionarer, true);
     var html = '<p><button class="btn btn-secondary btn-small" data-action="styr-stang">Alla möten</button></p>' + motesFlikar(m);
     html += '<div class="card"><h3 style="margin-top:0">' + esc(motesNamn(m)) + ' ' + esc(m.datum) + ' ' + statusTag(m) + '</h3>' +
-      (m.status !== 'utkast' ? '<p class="faint">Protokollet är låst för underskrift och kan inte ändras.</p>' : '') +
+      (m.status !== 'utkast' ? '<p class="faint">Protokollet är låst för underskrift och kan inte ändras.</p>' + textstodHtml('protokoll-' + m.id, K.protokolltext(m), 'ett protokoll från ' + motesNamn(m).toLowerCase()) : '') +
       '<div class="grid2"><div><label for="mDatum">Datum</label><input id="mDatum" type="date" data-mf="datum" value="' + esc(m.datum) + '"' + dis + '></div>' +
       '<div><label for="mTid">Tid</label><input id="mTid" type="time" data-mf="tid" value="' + esc(m.tid) + '"' + dis + '></div></div>' +
       '<label for="mPlats">Plats</label><input id="mPlats" data-mf="plats" value="' + esc(m.plats) + '"' + dis + '>' +
@@ -15555,7 +15674,7 @@ var NYHETER = [
         '<select data-arende="' + esc(a.id) + '" style="width:auto" aria-label="Status"' + (skriv ? '' : ' disabled') + '>' + ARENDESTATUS.map(function (x) { return '<option value="' + x[0] + '"' + (a.status === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>' +
         (arendeRedigera === a.id
           ? '<textarea id="arText_' + esc(a.id) + '" data-at rows="4" aria-label="Ändra ärendet">' + esc(a.text) + '</textarea><div class="row" style="margin-top:6px"><button class="btn btn-small" data-action="styr-arende-spara" data-id="' + esc(a.id) + '">Spara</button><button class="btn btn-secondary btn-small" data-action="styr-arende-avbryt">Avbryt</button></div>'
-          : '<p style="white-space:pre-wrap;margin-bottom:0" id="obj-arende-' + esc(a.id) + '">' + markeraAt(a.text) + '</p>') +
+          : '<p style="white-space:pre-wrap;margin-bottom:0" id="obj-arende-' + esc(a.id) + '">' + markeraAt(a.text) + '</p>' + textstodHtml('arende-' + a.id, a.text, 'ett ärende till årsmötet')) +
         '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="kommentar-visa" data-typ="arende" data-id="' + esc(a.id) + '">💬 ' + K.kommentarerFor(s, 'arende', a.id).length + ' kommentarer</button>' +
         (a.uppgift ? '<button class="lank-text" data-action="djuplank" data-typ="uppgift" data-mal="' + esc(a.uppgift) + '">Uppgift skapad</button>'
           : skriv && (a.namnda || []).length ? '<button class="btn btn-secondary btn-small" data-action="styr-arende-uppgift" data-id="' + esc(a.id) + '">Gör till uppgift</button>' : '') +
@@ -17169,7 +17288,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -17345,6 +17464,12 @@ var NYHETER = [
       else if (t.dataset.excel === 'namn') x.namn[t.dataset.nyckel] = t.value;
       else if (t.dataset.excel === 'samma') { if (t.value) x.sammaSom[t.dataset.nyckel] = t.value; else delete x.sammaSom[t.dataset.nyckel]; render(); }
       else { x[t.dataset.excel] = t.checked; render(); }
+      return;
+    }
+    if (t.dataset.textstodsprak != null) {
+      try { localStorage.setItem(TEXTSTOD, JSON.stringify(K.normaliseraTextstodVal({ sprak: t.value }))); } catch (e) { /* tomt */ }
+      textstodOppen = {};
+      render();
       return;
     }
     if (t.dataset.demoroll != null && DEMO) {
@@ -18072,6 +18197,8 @@ var NYHETER = [
       vy = 'rapporter'; rapportVy = 'br';
       visa('Räkenskapsåret ' + K.arNamn(nytt) + ' är skapat med ingående balans från arkivkopian. Kontrollera den ingående balansen i balansräkningen nedan.');
     },
+    'textstod': function (t) { textstodKor(t.dataset.id, t.dataset.lage); },
+    'textstod-dolj': function (t) { delete textstodOppen[t.dataset.id]; render(); },
     'demo-synka': function () { synkInfoOppen = false; visa('Allt är sparat. I demon sparas allt bara i den här webbläsaren.'); },
     'demo-bjud-in': function () {
       var epost = String(varde('demoEpost') || '').trim().toLowerCase(), roll = varde('demoNyRoll');
