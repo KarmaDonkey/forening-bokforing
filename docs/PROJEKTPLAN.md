@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Version 1.95 (släppt till alla 2026-11-30)
+
+- Samlar testversion 1.95-test.1: cirklarna i höjd med överkanten på årsrutan.
+
 ## Rubriken på telefon, cirklarna i höjd med årsrutan (testversion 1.95-test.1)
 
 - Mitten av Plätts cirkel och bilden ligger i höjd med överkanten på årsrutan (`justeraBild`, `#valjAr`); utan årsruta mitten av mittendelen.
