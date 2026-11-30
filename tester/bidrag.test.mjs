@@ -81,3 +81,40 @@ test('katalogen: varje stöd har källa, givare och en giltig typ', () => {
   });
   assert.match(K.BIDRAG_KONTROLLERAD, /^\d{4}-\d{2}-\d{2}$/);
 });
+
+test('guiden: steg och underlag, med vad som finns i Plätt', () => {
+  const g = json(K.bidragsguide('sthlm-medlemsaktivitet', { orgnr: true, stadgar: true }));
+  assert.ok(g.steg.length >= 3);
+  const u = Object.fromEntries(g.underlag.map((x) => [x.id, x]));
+  assert.equal(u.orgnr.finns, true);
+  assert.equal(u.bankkonto.finns, false);
+  assert.equal(u.narvaro.kalla, 'extern');
+  assert.equal(u.narvaro.finns, null);
+  // Varje stöd i katalogen har en guide, och varje underlag finns beskrivet.
+  K.BIDRAGSKATALOG.forEach((s) => {
+    const gg = K.BIDRAGSGUIDE[s.id];
+    assert.ok(gg && gg.steg.length, s.id);
+    gg.underlag.forEach((x) => assert.ok(K.BIDRAGSUNDERLAG[x], s.id + ': ' + x));
+  });
+});
+
+test('ansökningar: ny, ändra status och belopp, påminnelser och ta bort', () => {
+  let styr = K.tomStyrelse();
+  const res = K.nyAnsokan(styr, { stod: 'sthlm-lov', frist: '2027-01-15', ansvarig: 'Påhittad Tränare' });
+  styr = res.styr;
+  assert.equal(res.ansokan.namn, 'Ledarstöd för gratis aktiviteter på skollov');
+  assert.equal(res.ansokan.status, 'planerad');
+  assert.deepEqual(json(K.ansokningsPaminnelser(styr, '2027-01-01').map((x) => x.typ)), ['frist']);
+  assert.deepEqual(json(K.ansokningsPaminnelser(styr, '2026-11-01')), []);
+  styr = K.andraAnsokan(styr, res.ansokan.id, { status: 'beviljad', beviljat: 1200000, aterrapport: '2027-02-28' });
+  assert.deepEqual(json(K.ansokningsPaminnelser(styr, '2027-02-10').map((x) => x.typ)), ['aterrapport']);
+  assert.throws(() => K.andraAnsokan(styr, res.ansokan.id, { status: 'okänd' }), /status/);
+  assert.throws(() => K.andraAnsokan(styr, res.ansokan.id, { beviljat: 12.5 }), /belopp/);
+  assert.throws(() => K.andraAnsokan(styr, res.ansokan.id, { frist: '2027-13-40' }), /datum/);
+  const annan = K.nyAnsokan(styr, { namn: 'Stipendium från påhittad stiftelse', givare: 'Påhittade stiftelsen' });
+  assert.equal(annan.ansokan.stod, '');
+  assert.throws(() => K.nyAnsokan(styr, {}), /Välj ett stöd/);
+  assert.equal(K.taBortAnsokan(annan.styr, res.ansokan.id).bidrag.length, 1);
+  // Ansökningarna följer med i styrelsens fil.
+  assert.equal(K.normaliseraStyrelse(JSON.parse(JSON.stringify(annan.styr))).bidrag.length, 2);
+});

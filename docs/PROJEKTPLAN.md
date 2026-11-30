@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Bidrag, steg 2: guide, underlag och ansökningar (testversion 1.98-test.6)
+
+- `BIDRAGSGUIDE` (steg och underlag per stöd) och `BIDRAGSUNDERLAG` (vad som finns i Plätt och vad som tas fram externt); `bidragsguide(id, har)`.
+- Ansökningar i styrelsens fil (`styr.bidrag`): `nyAnsokan`, `andraAnsokan` (status planerad, skickad, beviljad, avslag, återrapporterad; frist, belopp, beslut, återrapport, ansvarig, anteckningar), `taBortAnsokan`, `ansokningsPaminnelser`. Fliken Ansökningar; Att göra påminner.
+
 ## Bidrag, steg 1: Bidragskollen (testversion 1.98-test.5)
 
 - Ny del i menyn, Bidrag (`b-kollen`, `b-profil`), för den som får ändra styrelsens material. Flikraden på telefon har sex knappar; Inställningar heter Inställn. där.
