@@ -649,6 +649,16 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.4', datum: '2026-11-30',
+    nyheter: [
+      'Ny roll: Medlemsansvarig, till exempel en tränare eller ordföranden. Hen kan lägga till och rätta medlemmar, koppla barn till rätt förälder eller Swish-nummer och se vem som betalat, utan skrivrätt till bokföringen. Avgifter, konton och betalningar kan bara kassören ändra.',
+      'Den medlemsansvarige kan inte avföra en medlem som betalat i år, och bara vid begärt utträde eller enligt stadgarnas regel. En medlem med betalningar kan aldrig tas bort.',
+      'Varje ändring i medlemsregistret loggas med vem och när. Kassören ser ändringarna på översikten och kan ångra dem. Avförda medlemmar kan ångras i sju dagar, sedan tas personuppgifterna bort.',
+      'Ändrar två personer medlemsregistret samtidigt slås ändringarna ihop rad för rad i stället för att den ena versionen måste väljas bort.',
+      'I demon finns en tränare som är medlemsansvarig, och tabellen Vad får varje roll göra? har en kolumn för rollen.'
+    ]
+  },
+  {
     version: '1.98-test.3', datum: '2026-11-30',
     nyheter: [
       'Vad får varje roll göra? En tabell med bockar för systemadministratör, kassör, styrelsen, bokförare, revisor och valberedning, under Inställningar, År och arkiv. Din egen roll är markerad. I demon nås den med Vad ser varje roll? i det gula bandet.',
@@ -4019,7 +4029,7 @@ var NYHETER = [
   var KATEGORI_KORT = { barn: 'Barn', student: 'Student', vuxen: 'Vuxen', familj: 'Familj', funktionar: 'Funktionär' };
 
   function tomtRegister() {
-    return { format: 'foreningsbokforing-medlemsregister', medlemmar: [], betalare: [], terminer: [], arsavgift: { vanlig: 0, funktionar: 0 }, konton: { medlemsavgift: '', terminsavgift: '' }, betalningar: [], ignorerade: [], kvitton: [], swish: [], avforEfterAr: 2 };
+    return { format: 'foreningsbokforing-medlemsregister', medlemmar: [], betalare: [], terminer: [], arsavgift: { vanlig: 0, funktionar: 0 }, konton: { medlemsavgift: '', terminsavgift: '' }, betalningar: [], ignorerade: [], kvitton: [], swish: [], avforEfterAr: 2, logg: [] };
   }
 
   function normaliseraRegister(r) {
@@ -5054,11 +5064,12 @@ var NYHETER = [
     { epost: 'sara@kvarnbacken.example', namn: 'Sara Ek', roller: ['sekreterare'], uppdrag: 'Sekreterare' },
     { epost: 'omar@kvarnbacken.example', namn: 'Omar Nilsson', roller: ['ledamot'], uppdrag: 'Ledamot' },
     { epost: 'lina@kvarnbacken.example', namn: 'Lina Holm', roller: ['revisor'], uppdrag: 'Revisor' },
-    { epost: 'erik@kvarnbacken.example', namn: 'Erik Sand', roller: ['valberedning'], uppdrag: 'Valberedning' }
+    { epost: 'erik@kvarnbacken.example', namn: 'Erik Sand', roller: ['valberedning'], uppdrag: 'Valberedning' },
+    { epost: 'tove@kvarnbacken.example', namn: 'Tove Lund', roller: ['medlemsansvarig'], uppdrag: 'Tränare och medlemsansvarig' }
   ];
   // Rollerna man kan byta mellan i demon: [roll, namn i listan, personens e-post].
   var DEMO_ROLLER = [['kassor', 'Kassör', 'jonas@kvarnbacken.example'], ['ordforande', 'Ordförande', 'alva@kvarnbacken.example'],
-    ['ledamot', 'Ledamot i styrelsen', 'omar@kvarnbacken.example'], ['revisor', 'Revisor', 'lina@kvarnbacken.example'], ['valberedning', 'Valberedning', 'erik@kvarnbacken.example']];
+    ['ledamot', 'Ledamot i styrelsen', 'omar@kvarnbacken.example'], ['medlemsansvarig', 'Medlemsansvarig (tränare)', 'tove@kvarnbacken.example'], ['revisor', 'Revisor', 'lina@kvarnbacken.example'], ['valberedning', 'Valberedning', 'erik@kvarnbacken.example']];
   var DEMO_MEDLEMMAR = [['Ada Ström', 'vuxen'], ['Bo Kvist', 'vuxen'], ['Cleo Falk', 'student'], ['Dani Roos', 'vuxen'], ['Elsa Moberg', 'barn'], ['Filip Ahl', 'barn'],
     ['Greta Hed', 'familj'], ['Hugo Lund', 'student'], ['Iris Blom', 'vuxen'], ['Juni Dahl', 'barn'], ['Kasper Wik', 'vuxen'], ['Lova Rask', 'barn'],
     ['Malte Ljung', 'student'], ['Nora Bäck', 'vuxen'], ['Otto Svahn', 'familj'], ['Pia Nord', 'vuxen'], ['Rut Hammar', 'barn'], ['Sixten Ek', 'vuxen'],
@@ -5414,6 +5425,145 @@ var NYHETER = [
     return utanPersonnummer(t);
   }
 
+  // ---------- Medlemsansvarig: vad som får ändras i medlemsregistret, logg och sammanslagning ----------
+  // 'full': kassör, systemadministratör och bokförare. 'medlemmar': medlemsansvarig (medlemmar och betalare, inte
+  // avgifter, konton eller betalningar). 'las': läser registret. null: ser inte registret.
+  function registerNiva(roller) {
+    roller = roller || [];
+    if (roller.some(function (r) { return r === 'admin' || r === 'kassor' || r === 'bokforare'; })) return 'full';
+    if (roller.indexOf('medlemsansvarig') >= 0) return 'medlemmar';
+    return behorighet(roller).reg ? 'las' : null;
+  }
+
+  // Får medlemmen avföras (namn och personuppgifter tas bort)? Den medlemsansvarige får inte avföra den som betalat i år,
+  // och bara vid begärt utträde eller när stadgarnas regel är uppfylld. opt: { datum, arMap, utträde }.
+  function avforTillatet(reg, id, niva, opt) {
+    opt = opt || {};
+    var m = reg.medlemmar.find(function (x) { return x.id === id; });
+    if (!m) return { ok: false, skal: 'Medlemmen finns inte.' };
+    if (m.avford) return { ok: false, skal: 'Medlemmen är redan avförd.' };
+    if (niva === 'full') return { ok: true };
+    if (niva !== 'medlemmar') return { ok: false, skal: 'Du kan inte ändra medlemsregistret.' };
+    var ar = String(opt.datum || '').slice(0, 4);
+    var betaltIAr = giltigaBetalningar(reg, opt.arMap).some(function (b) { return String(b.datum).slice(0, 4) === ar && b.poster.some(function (p) { return p.medlem === id; }); });
+    if (betaltIAr) return { ok: false, skal: K_NAMN(m) + ' har betalat i år. Bara kassören kan avföra en medlem som har betalat.' };
+    if (opt.uttrade) return { ok: true };
+    var enligtStadgar = attAvfora(reg, opt.datum, opt.arMap).some(function (a) { return a.medlem === id; });
+    return enligtStadgar ? { ok: true } : { ok: false, skal: 'Avför bara den som begärt utträde eller inte betalat årsavgift enligt stadgarna.' };
+  }
+  function K_NAMN(m) { return m.apelido ? m.apelido + ' (' + m.namn + ')' : m.namn; }
+
+  // Lägger en rad i registrets logg med hur de ändrade medlemmarna och betalarna såg ut före ändringen, så att den kan ångras.
+  var REGLOGG_MAX = 300;
+  function loggaRegister(fore, efter, av, tid, text) {
+    var lika = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    var andrade = function (lista, nyckel) {
+      var F = {}, E = {}, ut = {};
+      (fore[lista] || []).forEach(function (x) { F[x[nyckel]] = x; });
+      (efter[lista] || []).forEach(function (x) { E[x[nyckel]] = x; });
+      Object.keys(F).concat(Object.keys(E)).forEach(function (k) { if (!(k in ut) && !lika(F[k], E[k])) ut[k] = F[k] || null; });
+      return ut;
+    };
+    var med = andrade('medlemmar', 'id'), bet = andrade('betalare', 'nyckel');
+    if (!Object.keys(med).length && !Object.keys(bet).length) return efter;
+    if (!text) {
+      // En kort beskrivning av vad som ändrats, t.ex. "Ny medlem: Ada" eller "Ändrade betalare: 070-…".
+      var delar = [];
+      Object.keys(med).forEach(function (id) {
+        var f = med[id], e = (efter.medlemmar || []).find(function (x) { return x.id === id; });
+        if (!f && e) delar.push('Ny medlem: ' + e.namn);
+        else if (f && !e) delar.push('Tog bort: ' + f.namn);
+        else if (e && e.avford && !f.avford) delar.push('Avförde: ' + f.namn);
+        else delar.push('Ändrade: ' + (e ? e.namn : f.namn));
+      });
+      Object.keys(bet).forEach(function (k) {
+        var e = (efter.betalare || []).find(function (x) { return x.nyckel === k; }), f = bet[k];
+        delar.push((f ? (e ? 'Ändrade betalare: ' : 'Tog bort betalare: ') : 'Ny betalare: ') + ((e || f).namn || (e || f).visning || k));
+      });
+      text = delar.slice(0, 3).join('; ') + (delar.length > 3 ? ' med flera' : '');
+    }
+    var post = { id: 'rl' + String(tid || '').replace(/\D/g, '').slice(0, 14) + Math.random().toString(36).slice(2, 6), tid: tid || '', av: String(av || '').toLowerCase(), text: String(text || 'Ändring i medlemsregistret'),
+      fore: { medlemmar: med, betalare: bet } };
+    if (Object.keys(med).some(function (id) { var e = (efter.medlemmar || []).find(function (x) { return x.id === id; }); return e && e.avford && med[id] && !med[id].avford; })) post.avforande = true;
+    return Object.assign({}, efter, { logg: (efter.logg || []).concat([post]).slice(-REGLOGG_MAX) });
+  }
+
+  // Ångrar en rad i loggen: medlemmarna och betalarna får tillbaka sitt tidigare utseende (eller tas bort om de var nya).
+  function angraRegister(reg, loggId, av, tid) {
+    var post = (reg.logg || []).find(function (x) { return x.id === loggId; });
+    if (!post) throw BokforingsFel('Ändringen finns inte i loggen.');
+    if (post.angrad) throw BokforingsFel('Ändringen är redan ångrad.');
+    if (!post.fore) throw BokforingsFel('Ändringen kan inte ångras längre.');
+    var aterstall = function (lista, nyckel, fore) {
+      var ut = (reg[lista] || []).slice();
+      Object.keys(fore).forEach(function (k) {
+        var i = ut.findIndex(function (x) { return x[nyckel] === k; });
+        if (fore[k] === null) { if (i >= 0) ut.splice(i, 1); }
+        else if (i >= 0) ut[i] = fore[k];
+        else ut.push(fore[k]);
+      });
+      return ut;
+    };
+    // En medlem med betalningar tas aldrig bort, inte heller genom att ångra.
+    Object.keys(post.fore.medlemmar).forEach(function (id) {
+      if (post.fore.medlemmar[id] === null && reg.betalningar.some(function (b) { return b.poster.some(function (p) { return p.medlem === id; }); })) throw BokforingsFel('Medlemmen har fått betalningar sedan dess och kan inte tas bort.');
+    });
+    var ny = Object.assign({}, reg, { medlemmar: aterstall('medlemmar', 'id', post.fore.medlemmar), betalare: aterstall('betalare', 'nyckel', post.fore.betalare),
+      logg: reg.logg.map(function (x) { return x.id === loggId ? Object.assign({}, x, { angrad: tid || true, angradAv: String(av || '').toLowerCase() }) : x; }) });
+    return ny;
+  }
+
+  // Personuppgifter i loggen om avförda medlemmar sparas bara i sju dagar (så länge avförandet kan ångras).
+  function rensaRegisterlogg(reg, idag) {
+    var grans = laggTillDagar(idag, -7);
+    var andrat = false;
+    var logg = (reg.logg || []).map(function (x) {
+      if (x.avforande && x.fore && String(x.tid).slice(0, 10) < grans) { andrat = true; return Object.assign({}, x, { fore: null, text: 'Avförde en medlem (personuppgifterna är borttagna)' }); }
+      return x;
+    });
+    return andrat ? Object.assign({}, reg, { logg: logg }) : reg;
+  }
+
+  // Ändringar som någon annan gjort sedan en tidpunkt, nyast först (för kassörens översikt).
+  function registerandringarSedan(reg, sedan, jag) {
+    jag = String(jag || '').toLowerCase();
+    return (reg.logg || []).filter(function (x) { return x.av !== jag && !x.angrad && (!sedan || x.tid > sedan); }).slice().reverse();
+  }
+
+  // Två personer kan ändra registret samtidigt. Ändringarna slås ihop rad för rad: medlemmar, betalare, betalningar,
+  // terminer, kvitton och loggen. Har båda ändrat samma rad gäller den senaste (min), och raden räknas som en krock.
+  function slaIhopRegister(bas, mitt, fjarr) {
+    bas = normaliseraRegister(bas); mitt = normaliseraRegister(mitt); fjarr = normaliseraRegister(fjarr);
+    var lika = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    var ut = Object.assign({}, fjarr), krockar = [];
+    [['medlemmar', 'id'], ['betalare', 'nyckel'], ['betalningar', 'id'], ['terminer', 'id'], ['kvitton', 'nr'], ['logg', 'id']].forEach(function (lk) {
+      var k = lk[0], n = lk[1], B = {}, M = {}, F = {}, ids = [];
+      var lagg = function (x) { if (ids.indexOf(String(x[n])) < 0) ids.push(String(x[n])); };
+      bas[k].forEach(function (x) { B[x[n]] = x; lagg(x); });
+      mitt[k].forEach(function (x) { M[x[n]] = x; lagg(x); });
+      var lista = fjarr[k].slice();
+      lista.forEach(function (x) { F[x[n]] = x; });
+      ids.forEach(function (id) {
+        var b = B[id], m = M[id], f = F[id];
+        if (lika(m, b)) return;
+        if (!lika(f, b) && !lika(m, f)) krockar.push({ typ: k, id: id });
+        if (!m) lista = lista.filter(function (x) { return String(x[n]) !== id; });
+        else if (f) lista = lista.map(function (x) { return String(x[n]) === id ? m : x; });
+        else lista.push(m);
+      });
+      ut[k] = lista;
+    });
+    ['arsavgift', 'konton', 'avforEfterAr'].forEach(function (k) { if (!lika(mitt[k], bas[k])) ut[k] = mitt[k]; });
+    // Swish-listan och ignorerade rader: allt från båda.
+    ['swish', 'ignorerade'].forEach(function (k) {
+      var sedda = {}, lista = [];
+      fjarr[k].concat(mitt[k]).forEach(function (x) { var s = JSON.stringify(x); if (!sedda[s]) { sedda[s] = true; lista.push(x); } });
+      ut[k] = lista;
+    });
+    ut.logg = (ut.logg || []).slice().sort(function (a, b) { return a.tid < b.tid ? -1 : a.tid > b.tid ? 1 : 0; }).slice(-REGLOGG_MAX);
+    return { data: ut, krockar: krockar };
+  }
+
   // Förhandsgranskning av avgifterna: vilka medlemmar som känns igen och vilka som blir nya.
   function historikForslag(reg, t) {
     var kanda = {};
@@ -5513,7 +5663,7 @@ var NYHETER = [
   // Bara en person i taget har skrivrätten; övriga ser bokföringen i läsläge.
 
   var ROLLER = [['admin', 'Systemadministratör'], ['ordforande', 'Ordförande'], ['viceordforande', 'Vice ordförande'], ['kassor', 'Kassör'], ['sekreterare', 'Sekreterare'],
-    ['ledamot', 'Ledamot'], ['suppleant', 'Suppleant'], ['bokforare', 'Bokförare'], ['revisor', 'Revisor'], ['valberedning', 'Valberedning']];
+    ['ledamot', 'Ledamot'], ['suppleant', 'Suppleant'], ['bokforare', 'Bokförare'], ['medlemsansvarig', 'Medlemsansvarig'], ['revisor', 'Revisor'], ['valberedning', 'Valberedning']];
   // Styrelsens roller: läser bokföringen och registret, och skriver i styrelsens material.
   var STYRELSEROLLER = ['ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
   var ROLLFORMAT = 'foreningsbokforing-roller';
@@ -5544,6 +5694,8 @@ var NYHETER = [
       if (STYRELSEROLLER.indexOf(r) >= 0 && r !== 'kassor') { minst('data', 'read'); minst('reg', 'read'); minst('styr', 'write'); minst('uppdrag', 'write'); }
       if (r === 'revisor') { minst('data', 'read'); minst('styr', 'read'); minst('uppdrag', 'read'); }
       if (r === 'valberedning') { minst('uppdrag', 'read'); }
+      // Medlemsansvarig: ändrar medlemmar och betalare. Läser bokföringen, eftersom appen öppnas från bokföringsmappen.
+      if (r === 'medlemsansvarig') { minst('data', 'read'); minst('reg', 'write'); }
     });
     return b;
   }
@@ -5558,6 +5710,7 @@ var NYHETER = [
     { id: 'kassor', namn: 'Kassör', roller: ['kassor'] },
     { id: 'styrelsen', namn: 'Styrelsen', roller: ['ordforande', 'viceordforande', 'sekreterare', 'ledamot', 'suppleant'] },
     { id: 'bokforare', namn: 'Bokförare', roller: ['bokforare'] },
+    { id: 'medlemsansvarig', namn: 'Medlemsansvarig', roller: ['medlemsansvarig'] },
     { id: 'revisor', namn: 'Revisor', roller: ['revisor'] },
     { id: 'valberedning', namn: 'Valberedning', roller: ['valberedning'] }
   ];
@@ -5570,7 +5723,8 @@ var NYHETER = [
       ['skrivratt', 'Ha skrivrätten till bokföringen (en person i taget)', function (r) { return kanFaSkrivratt(fil(r), 'x@x.x') ? 'ja' : 'nej'; }],
       ['ta-skrivratt', 'Ta över skrivrätten från någon annan', function (r) { return kanTaSkrivratt(fil(r), 'x@x.x') ? 'ja' : 'nej'; }],
       ['reg-las', 'Läsa medlemsregistret', function (r) { return behorighet([r]).reg ? 'ja' : 'nej'; }],
-      ['reg-skriv', 'Ändra medlemsregistret', function (r) { return behorighet([r]).reg === 'write' ? 'ja' : 'nej'; }],
+      ['reg-skriv', 'Lägga till och ändra medlemmar, och koppla barn till förälder', function (r) { var n = registerNiva([r]); return n === 'full' || n === 'medlemmar' ? 'ja' : 'nej'; }],
+      ['reg-avgift', 'Ändra avgifter, konton och betalningar i medlemsregistret', function (r) { return registerNiva([r]) === 'full' ? 'ja' : 'nej'; }],
       ['styr', 'Styrelsens material: möten, protokoll, uppgifter och stadgar', function (r) { var b = behorighet([r]).styr; return b === 'write' ? 'ja' : b ? 'las' : 'nej'; }],
       ['uppdrag', 'Förtroendeuppdrag', function (r) { var b = behorighet([r]).uppdrag; return b === 'write' ? 'ja' : b ? 'las' : 'nej'; }],
       ['revision', 'Skriva och skriva under revisionsberättelsen', function (r) { return revisionsBehorighet([r]) === 'write' ? 'ja' : 'nej'; }],
@@ -8326,7 +8480,8 @@ var NYHETER = [
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
     normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, delaText: delaText, arEngelsktFel: arEngelsktFel, normaliseraTextstod: normaliseraTextstod,
-    rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER,
+    rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
+    angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
@@ -8664,7 +8819,7 @@ var NYHETER = [
     senastRegJson = rs;
     try { localStorage.setItem(REG_LAGRING, rs); }
     catch (e) { visa('Kunde inte spara medlemsregistret i webbläsaren.', true); }
-    if (odAnslutet() && !lasLage()) {
+    if (odAnslutet() && regKanSkriva()) {
       od.regSmutsig = true;
       sparaOd();
       schemalaggSynk();
@@ -10592,7 +10747,19 @@ var NYHETER = [
   // Registret ligger i en egen mapp bredvid bokföringsmappen. Den som får bokföringsmappen delad med sig
   // (t.ex. revisorn) ser därför inga namn. Bara den som äger bokföringen synkar registret.
 
-  function regAnslutet() { return odAnslutet() && !lasLage(); }
+  // Vad den inloggade får göra i medlemsregistret: 'full', 'medlemmar' (medlemsansvarig), 'las' eller null.
+  function regNiva() {
+    if (revision) return null;
+    if (!odAnslutet() && !DEMO) return 'full';
+    if (!odNu.roller) return lasLage() ? (odNu.regLas ? 'las' : null) : 'full';
+    return K.registerNiva(minaRoller());
+  }
+  // Får registret sparas härifrån? Kassören och bokföraren när de har skrivrätten, den medlemsansvarige alltid.
+  function regKanSkriva() {
+    var n = regNiva();
+    return n === 'full' ? !lasLage() : n === 'medlemmar';
+  }
+  function regAnslutet() { return odAnslutet() && regKanSkriva(); }
   function iRegMappen() { return '/drives/' + od.regMapp.driveId + '/items/' + od.regMapp.id + ':/' + enc(REGFIL) + ':'; }
 
   async function sakerstallRegMapp() {
@@ -10630,10 +10797,19 @@ var NYHETER = [
     if (!K.farSkrivaRegister({ lastIn: odNu.regLastIn, filFinns: odNu.regFilFinns, lokaltHarData: K.registerHarData(store.medlemsregister) })) return;
     var rubriker = Object.assign({ 'Content-Type': 'application/json' }, K.skrivVillkor(od.regETag));
     var res = await graf(iRegMappen() + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(store.medlemsregister), tillat: [412], ra: true });
-    if (res.status === 412) { odNu.regKonflikt = true; return; }
+    if (res.status === 412) {
+      // Någon annan har sparat under tiden: hämta deras version, slå ihop och försök en gång till.
+      var bas = regBas();
+      if (!bas || synkaRegister.igen) { odNu.regKonflikt = true; return; }
+      var meta2 = await graf(iRegMappen());
+      slaIhopRegisterMed(bas, await lasRegisterFil(), meta2.eTag);
+      synkaRegister.igen = true;
+      try { return await synkaRegister(); } finally { synkaRegister.igen = false; }
+    }
     var post = await res.json();
     od.regETag = post.eTag;
     od.regSmutsig = false;
+    sparaRegBas(store.medlemsregister);
     odNu.regLastIn = true; odNu.regFilFinns = true;
     sparaOd();
   }
@@ -10645,8 +10821,24 @@ var NYHETER = [
     return K.normaliseraRegister(data);
   }
 
+  // Versionen av registret som senast lästes från eller sparades i OneDrive. Används för att slå ihop samtidiga ändringar.
+  function regBas() { try { var x = localStorage.getItem(REG_LAGRING + ':bas'); return x ? JSON.parse(x) : null; } catch (e) { return null; } }
+  function sparaRegBas(r) { try { localStorage.setItem(REG_LAGRING + ':bas', JSON.stringify(r)); } catch (e) { /* tomt */ } }
+  function slaIhopRegisterMed(bas, fjarr, eTag) {
+    var res = K.slaIhopRegister(bas, store.medlemsregister, fjarr);
+    store.medlemsregister = res.data;
+    senastRegJson = JSON.stringify(res.data);
+    try { localStorage.setItem(REG_LAGRING, senastRegJson); } catch (e) { /* tomt */ }
+    sparaRegBas(fjarr);
+    od.regETag = eTag;
+    od.regSmutsig = true;
+    sparaOd();
+    if (res.krockar.length) visa('Medlemsregistret ändrades av någon annan samtidigt. Ändringarna är ihopslagna; på ' + antal(res.krockar.length, 'rad', 'rader') + ' där ni båda ändrat gäller din ändring.');
+  }
+
   function tillampaRegister(reg, eTag) {
     odNu.regLastIn = true; odNu.regFilFinns = true;
+    sparaRegBas(reg);
     store.medlemsregister = reg;
     senastRegJson = JSON.stringify(reg);
     try { localStorage.setItem(REG_LAGRING, senastRegJson); } catch (e) { /* tomt */ }
@@ -10670,15 +10862,19 @@ var NYHETER = [
     odNu.regLas = true;
     if (meta === 404) {
       odNu.regFilFinns = false;
-      if (K.registerHarData(store.medlemsregister) && kanSkriva()) { od.regSmutsig = true; od.regETag = null; sparaOd(); await synkaRegister(); }
+      if (K.registerHarData(store.medlemsregister) && regKanSkriva()) { od.regSmutsig = true; od.regETag = null; sparaOd(); await synkaRegister(); }
       return;
     }
     odNu.regFilFinns = true;
     // Samma version som senast, och registret finns här: inget att hämta. Är registret här tomt hämtas det alltid (1.91).
-    if (meta.eTag === od.regETag && K.registerHarData(store.medlemsregister)) { odNu.regLastIn = true; if (od.regSmutsig && kanSkriva()) await synkaRegister(); return; }
+    if (meta.eTag === od.regETag && K.registerHarData(store.medlemsregister)) { odNu.regLastIn = true; if (od.regSmutsig && regKanSkriva()) await synkaRegister(); return; }
     var fjarr = await lasRegisterFil();
-    if (od.regSmutsig && kanSkriva() && K.registerHarData(store.medlemsregister) && JSON.stringify(fjarr) !== JSON.stringify(store.medlemsregister)) {
-      odNu.regKonflikt = true;
+    if (od.regSmutsig && regKanSkriva() && K.registerHarData(store.medlemsregister) && JSON.stringify(fjarr) !== JSON.stringify(store.medlemsregister)) {
+      // Båda har ändrat: slå ihop rad för rad mot versionen vi utgick från. Utan den frågar appen vilken version som ska gälla.
+      var bas = regBas();
+      if (!bas) { odNu.regKonflikt = true; return; }
+      slaIhopRegisterMed(bas, fjarr, meta.eTag);
+      await synkaRegister();
       return;
     }
     tillampaRegister(fjarr, meta.eTag);
@@ -15066,8 +15262,25 @@ var NYHETER = [
     return kort ? '<section class="vantar" aria-label="Väntar på dig"><h3>Väntar på dig</h3>' + kort + '</section>' : '';
   }
 
+  // Ändringar i medlemsregistret som andra gjort sedan kassören tittade senast, med Ångra.
+  var REGLOGG_SEDD = LSF + (DEMO ? OVN : '') + 'reglogg-sedd';
+  function registerandringarKort() {
+    if (regNiva() !== 'full' || !odNu.roller && !DEMO) return '';
+    var sedd = null; try { sedd = localStorage.getItem(REGLOGG_SEDD); } catch (e) { /* tomt */ }
+    var lista = K.registerandringarSedan(reg(), sedd, mig());
+    if (!lista.length) return '';
+    var namn = function (e) { return odNu.roller ? K.visaPerson(odNu.roller, e) : e; };
+    return '<div class="card" style="border-left:4px solid var(--guld)"><h3 style="margin-top:0">Ändringar i medlemsregistret (' + lista.length + ')</h3><ul style="margin:0;padding-left:18px">' +
+      lista.slice(0, 8).map(function (x) {
+        return '<li style="margin:4px 0">' + esc(x.text) + ' <span class="faint">· ' + esc(namn(x.av)) + ', ' + esc(String(x.tid).slice(0, 10)) + '</span> ' +
+          (x.fore ? '<button class="lank-text" data-action="reglogg-angra" data-id="' + esc(x.id) + '">Ångra</button>' : '') + '</li>';
+      }).join('') + '</ul>' + (lista.length > 8 ? '<p class="faint">och ' + (lista.length - 8) + ' till.</p>' : '') +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="reglogg-sett">Markera som sedda</button></div>' +
+      '<p class="faint" style="margin-bottom:0">Avförda medlemmar kan ångras i sju dagar. Sedan tas personuppgifterna bort för gott.</p></div>';
+  }
+
   function vyOversikt(ar) {
-    var html = '<h2>Översikt</h2>' + valkommenKort() + lokalKort() + komIgangKort() + rollbyteKort() + nyhetsKort() + vantarPaDig() + oversiktNyckeltal(ar);
+    var html = '<h2>Översikt</h2>' + valkommenKort() + lokalKort() + komIgangKort() + rollbyteKort() + nyhetsKort() + vantarPaDig() + registerandringarKort() + oversiktNyckeltal(ar);
     var rad = function (antalTxt, knapp) { return '<li><span class="bock" aria-hidden="true">!</span><div><div>' + antalTxt + '</div>' + (knapp ? '<div class="row" style="margin-top:6px">' + knapp + '</div>' : '') + '</div></li>'; };
     // Revisorn
     if (odAnslutet() && odNu.roller && K.harRoll(odNu.roller, mig(), 'revisor') && !K.kanFaSkrivratt(odNu.roller, mig())) {
@@ -16267,7 +16480,8 @@ var NYHETER = [
     var roll = demoRoll();
     var vad = { kassor: 'Kassören bokför, har hand om medlemsregistret och kan ändra allt.', ordforande: 'Ordföranden läser bokföringen och medlemsregistret men ändrar dem inte, och arbetar i styrelsens material.',
       ledamot: 'En ledamot läser bokföringen och medlemsregistret och arbetar i styrelsens material.', revisor: 'Revisorn läser bokföringen och styrelsens material, men inte medlemsregistret, och skriver revisionsberättelsen.',
-      valberedning: 'Valberedningen ser bara förtroendeuppdragen.' }[roll];
+      valberedning: 'Valberedningen ser bara förtroendeuppdragen.',
+      medlemsansvarig: 'Den medlemsansvarige lägger till och rättar medlemmar och kopplar barn till rätt förälder. Bokföringen kan hen bara läsa, och avgifter och betalningar kan hen inte ändra.' }[roll];
     return '<div class="card ovning-banner demo-banner" style="background:#fff3c4;color:#5a4500;border-left:4px solid var(--guld)"><strong>DEMO</strong> – Dansföreningen Kvarnbacken är påhittad. Inget sparas i OneDrive. ' +
       '<span class="row" style="display:inline-flex;margin:6px 0 0;align-items:center;gap:6px;flex-wrap:wrap"><label for="demoRoll" style="margin:0;font-weight:600">Visa som</label>' +
       '<select id="demoRoll" data-demoroll style="width:auto">' + K.DEMO_ROLLER.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === roll ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
@@ -16735,7 +16949,13 @@ var NYHETER = [
     if (!k) throw new Error('Appen kunde inte se vilket bankkonto kontoutdraget gäller. Välj konto vid "Kontoutdraget gäller" och läs in igen.');
     return k;
   }
-  function sparaReg(r) { store.medlemsregister = r; sparaRegister(); }
+  // Varje ändring av medlemmar och betalare loggas (vem, när, hur det såg ut innan), så att den kan ångras.
+  function sparaReg(r, text) {
+    var nu = new Date().toISOString();
+    var ny = K.loggaRegister(reg(), r, mig() || (DEMO ? '' : 'den här enheten'), nu, text);
+    store.medlemsregister = K.rensaRegisterlogg(ny, idag());
+    sparaRegister();
+  }
   function medlemAv(id) { return reg().medlemmar.find(function (m) { return m.id === id; }) || null; }
   // Aktiva medlemmar; avförda är anonymiserade och kan inte väljas.
   function sorteradeMedlemmar() { return reg().medlemmar.filter(function (m) { return !m.avford; }).sort(function (a, b) { return K.visaNamn(a).localeCompare(K.visaNamn(b), 'sv'); }); }
@@ -17498,6 +17718,8 @@ var NYHETER = [
   // Styrelsens funktioner styrs av rollens rätt till styrelsens material, inte av skrivrätten till bokföringen.
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
+  // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
+  var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
   var LASBARA = ['demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
@@ -17523,7 +17745,8 @@ var NYHETER = [
     if (t.dataset.ver && !t.dataset.action) { var nr = Number(t.dataset.ver); oppenVer = oppenVer === nr ? null : nr; render(); return; }
     var handling = HANDLINGAR[t.dataset.action];
     if (handling && lasLage() && t.dataset.action.indexOf('od-') !== 0 && t.dataset.action.indexOf('styr-') !== 0 && LASBARA.indexOf(t.dataset.action) < 0 &&
-        PERSONLIGA.indexOf(t.dataset.action) < 0 && !(STYRHANDLINGAR.test(t.dataset.action) && styrBeh('styr') === 'write')) {
+        PERSONLIGA.indexOf(t.dataset.action) < 0 && !(STYRHANDLINGAR.test(t.dataset.action) && styrBeh('styr') === 'write') &&
+        !(MEDLEMSHANDLINGAR.indexOf(t.dataset.action) >= 0 && regKanSkriva())) {
       visa('Endast läsning: bokföringen kan inte ändras från en mapp som delats med dig.', true);
       return;
     }
@@ -17643,7 +17866,8 @@ var NYHETER = [
       }
       render();
     }
-    if (lasLage() && (t.dataset.forening || t.dataset.lista || t.dataset.underlag || t.dataset.arsmote || t.dataset.avg || t.dataset.medl || t.dataset.betn || t.dataset.betl || t.dataset.mkonto || t.dataset.mars || t.dataset.mtermin || t.dataset.mavfor || t.dataset.kvitto || t.dataset.ford || t.dataset.betinfo || t.dataset.medlinfo || t.dataset.rost || t.dataset.stad)) { visa('Endast läsning.', true); return; }
+    var medlemsfalt = !!(t.dataset.medl || t.dataset.betn || t.dataset.betl || t.dataset.betinfo || t.dataset.medlinfo) && regKanSkriva();
+    if (lasLage() && !medlemsfalt && (t.dataset.forening || t.dataset.lista || t.dataset.underlag || t.dataset.arsmote || t.dataset.avg || t.dataset.medl || t.dataset.betn || t.dataset.betl || t.dataset.mkonto || t.dataset.mars || t.dataset.mtermin || t.dataset.mavfor || t.dataset.kvitto || t.dataset.ford || t.dataset.betinfo || t.dataset.medlinfo || t.dataset.rost || t.dataset.stad)) { visa('Endast läsning.', true); return; }
     if (t.dataset.avg && avgiftUtkast[t.dataset.id]) {
       var au2 = avgiftUtkast[t.dataset.id];
       if (t.dataset.avg === 'lagg-till' && t.value) au2.rader.push(nyAvgiftsrad(au2, t.value, K.giltigtTerminId(au2.termin) ? au2.termin : K.terminForDatum(idag())));
@@ -18660,14 +18884,24 @@ var NYHETER = [
       fordelning = null;
       visa('Fördelningen är sparad.');
     },
+    'reglogg-angra': function (t) {
+      if (!window.confirm('Ångra ändringen? Medlemmarna och betalarna får tillbaka hur de såg ut innan.')) return;
+      var r0 = K.angraRegister(reg(), t.dataset.id, mig(), new Date().toISOString());
+      store.medlemsregister = r0; sparaRegister(); render();
+      visa('Ändringen är ångrad.');
+    },
+    'reglogg-sett': function () { try { localStorage.setItem(REGLOGG_SEDD, new Date().toISOString()); } catch (e) { /* tomt */ } render(); },
     'medlem-avfor': function (t) {
       var m = medlemAv(t.dataset.id);
+      var ok0 = K.avforTillatet(reg(), m.id, regNiva(), { datum: idag(), arMap: store.ar });
+      if (!ok0.ok) throw new Error(ok0.skal);
       if (!window.confirm('Avföra ' + m.namn + ' enligt stadgarna? Namnet och kopplingen till betalarens nummer tas bort. Har du tagit fram de kvitton som behövs?')) return;
       sparaReg(K.avforMedlem(reg(), m.id, idag(), 'stadgarna'));
       visa(m.namn + ' är avförd.');
     },
     'avfor-alla': function () {
-      var lista = K.attAvfora(reg(), idag(), store.ar);
+      var lista = K.attAvfora(reg(), idag(), store.ar).filter(function (a) { return K.avforTillatet(reg(), a.medlem, regNiva(), { datum: idag(), arMap: store.ar }).ok; });
+      if (!lista.length) throw new Error('Det finns ingen medlem som du kan avföra.');
       if (!window.confirm('Avföra ' + lista.length + ' medlemmar enligt stadgarna? Namnen och kopplingarna till betalarnas nummer tas bort.')) return;
       var r = reg();
       lista.forEach(function (a) { r = K.avforMedlem(r, a.medlem, idag(), 'stadgarna'); });
@@ -18676,6 +18910,8 @@ var NYHETER = [
     },
     'medlem-uttrade': function (t) {
       var m = medlemAv(t.dataset.id);
+      var ok1 = K.avforTillatet(reg(), m.id, regNiva(), { datum: idag(), arMap: store.ar, uttrade: true });
+      if (!ok1.ok) throw new Error(ok1.skal);
       if (!window.confirm(m.namn + ' har anmält utträde. Avföra nu? Namnet och kopplingen till betalarens nummer tas bort. Ta fram kvitto först om det behövs.')) return;
       sparaReg(K.avforMedlem(reg(), m.id, idag(), 'utträde'));
       visa(m.namn + ' är avförd.');

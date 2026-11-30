@@ -103,7 +103,7 @@ test('apelido på personer med roller och på medlemmar', () => {
 
 test('översikten över rollerna följer behörighetsreglerna', () => {
   const o = JSON.parse(JSON.stringify(K.rollOversikt()));
-  assert.deepEqual(o.kolumner.map((k) => k.namn), ['Systemadministratör', 'Kassör', 'Styrelsen', 'Bokförare', 'Revisor', 'Valberedning']);
+  assert.deepEqual(o.kolumner.map((k) => k.namn), ['Systemadministratör', 'Kassör', 'Styrelsen', 'Bokförare', 'Medlemsansvarig', 'Revisor', 'Valberedning']);
   const v = (rad, kol) => o.rader.find((r) => r.id === rad).varden[kol];
   assert.equal(v('roller', 'admin'), 'ja');
   assert.equal(v('roller', 'kassor'), 'nej');

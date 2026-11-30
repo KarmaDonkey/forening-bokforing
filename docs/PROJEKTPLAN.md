@@ -269,6 +269,15 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Medlemsansvarig (testversion 1.98-test.4)
+
+- Ny roll `medlemsansvarig`: läser bokföringen (appen öppnas från bokföringsmappen) och får ändra i medlemsregistrets mapp. `registerNiva` i kärnan ger 'full' (kassör, systemadministratör, bokförare), 'medlemmar' (medlemsansvarig), 'las' eller null. Appen släpper igenom medlemshandlingarna (`MEDLEMSHANDLINGAR`) och medlemsfälten utan skrivrätt till bokföringen, och sparar registret om `regKanSkriva()`.
+- `avforTillatet`: den medlemsansvarige avför inte den som betalat i år, och bara vid utträde eller enligt stadgarnas regel. `taBortMedlem` stoppar redan borttagning av den som har betalningar.
+- `loggaRegister` lägger varje ändring av medlemmar och betalare i `reg.logg` med hur raderna såg ut innan; `angraRegister` ångrar. `rensaRegisterlogg` tar bort personuppgifter om avförda efter sju dagar. Kassören ser andras ändringar på översikten (`registerandringarSedan`) och kan ångra eller markera som sedda.
+- `slaIhopRegister(bas, mitt, fjarr)` slår ihop samtidiga ändringar rad för rad (medlemmar, betalare, betalningar, terminer, kvitton, logg). Versionen som senast lästes eller sparades sparas som bas i webbläsaren. Vid 412 eller när någon annan har sparat hämtas deras version, slås ihop och sparas igen. Utan bas frågar appen som förut.
+- Tester i `tester/medlemsansvarig.test.mjs`.
+- Kvar: inläsning av medlemmar från Idrottsarenan (behöver exportens kolumner).
+
 ## Översikt över rollerna (testversion 1.98-test.3)
 
 - `rollOversikt()` i kärnan räknar fram en tabell ur `behorighet`, `kanFaSkrivratt`, `kanTaSkrivratt` och `revisionsBehorighet`, med kolumnerna Systemadministratör, Kassör, Styrelsen, Bokförare, Revisor och Valberedning (`ROLLKOLUMNER`). Visas under År och arkiv (efter Roller och skrivrätt) och i demon. Den egna rollen markeras.
