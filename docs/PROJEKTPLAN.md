@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Enklare skala i månadsdiagrammet (testversion 1.97-test.7)
+
+- `diagramSkala` ger bara baslinje, mitt och topp. Toppen är 1, 2, 4, 6, 8 eller 10 gånger en tiopotens i kronor, på eller över det största beloppet. Från 2 000 kr skrivs etiketterna i tusental (`diagramEtikett`), med "tkr" på den översta.
+- Raden under diagrammet visar beloppen i hela kronor.
+
 ## Skala och belopp i månadsdiagrammet (testversion 1.97-test.6)
 
 - Översiktens diagram har vågräta linjer med belopp. `diagramSkala(max)` i kärnan ger jämna steg (1, 2 eller 5 gånger en tiopotens i hela kronor), högst fyra steg, och en topp på eller över det största beloppet. Tester i `tester/diagram.test.mjs`.
