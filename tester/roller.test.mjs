@@ -100,3 +100,26 @@ test('apelido på personer med roller och på medlemmar', () => {
   reg = K.andraMedlem(reg, 'm1', { apelido: 'Formiga' });
   assert.ok(!('apelido' in K.avforMedlem(reg, 'm1', '2031-01-01', 'utträde').medlemmar[0]), 'apelidot tas bort vid avförande');
 });
+
+test('översikten över rollerna följer behörighetsreglerna', () => {
+  const o = JSON.parse(JSON.stringify(K.rollOversikt()));
+  assert.deepEqual(o.kolumner.map((k) => k.namn), ['Systemadministratör', 'Kassör', 'Styrelsen', 'Bokförare', 'Revisor', 'Valberedning']);
+  const v = (rad, kol) => o.rader.find((r) => r.id === rad).varden[kol];
+  assert.equal(v('roller', 'admin'), 'ja');
+  assert.equal(v('roller', 'kassor'), 'nej');
+  assert.equal(v('bok-skriv', 'kassor'), 'ja');
+  assert.equal(v('bok-skriv', 'styrelsen'), 'nej');
+  assert.equal(v('bok-las', 'styrelsen'), 'ja');
+  assert.equal(v('reg-las', 'revisor'), 'nej');
+  assert.equal(v('styr', 'revisor'), 'las');
+  assert.equal(v('uppdrag', 'valberedning'), 'las');
+  assert.equal(v('bok-las', 'valberedning'), 'nej');
+  assert.equal(v('skrivratt', 'bokforare'), 'ja');
+  assert.equal(v('ta-skrivratt', 'bokforare'), 'nej');
+  assert.equal(v('revision', 'revisor'), 'ja');
+  // Alla roller i styrelsens kolumn har samma behörighet som den första.
+  const styr = o.kolumner.find((k) => k.id === 'styrelsen').roller;
+  styr.forEach((r) => assert.deepEqual(JSON.parse(JSON.stringify(K.behorighet([r]))), JSON.parse(JSON.stringify(K.behorighet([styr[0]]))), r));
+  // Varje roll i appen finns i någon kolumn.
+  K.ROLLER.forEach((r) => assert.ok(o.kolumner.some((k) => k.roller.includes(r[0])), r[0]));
+});

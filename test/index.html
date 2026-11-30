@@ -121,7 +121,8 @@
   h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); margin: 18px 0 6px; }
   #arvaljare { font-size: 12px; color: var(--ink-soft); gap: 6px; flex-wrap: wrap; }
   #arvaljare select { padding: 2px 6px; font-size: 12.5px; border-radius: 999px; }
-  #arvaljare select { max-width: 8.5em; }
+  #arvaljare select { max-width: 8.5em; text-align: center; text-align-last: center; }
+  #arvaljare select option { text-align: left; }
   #arvaljare select.arkiv { background-color: var(--guld-ljus); border-color: var(--guld); }
   #synkstatus { font-size: 12px; color: var(--ink-faint); min-height: 1em; position: relative; }
   .synk-chip { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 2px 0; font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.2; color: var(--ink-faint); cursor: pointer; }
@@ -295,6 +296,19 @@
   .skallinje.noll { border-top-color: var(--ink-soft); opacity: .5; }
   .skallinje span { position: absolute; right: calc(100% + 6px); top: -8px; font-size: 11px; line-height: 16px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .manad-detalj { margin: 10px 0 0; font-size: 14px; }
+  .rolloversikt table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; }
+  .rolloversikt th, .rolloversikt td { padding: 7px 8px; border-bottom: 1px solid var(--hairline); text-align: center; vertical-align: middle; }
+  .rolloversikt thead th { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+  .rolloversikt tbody th { text-align: left; font-weight: 400; min-width: 180px; position: sticky; left: 0; background: var(--surface); z-index: 1;
+    text-transform: none; letter-spacing: normal; font-size: 13.5px; color: var(--ink); }
+  @media (max-width: 700px) {
+    .rolloversikt tbody th { min-width: 118px; max-width: 140px; font-size: 13px; }
+    .rolloversikt thead th { white-space: normal; min-width: 72px; hyphens: manual; }
+  }
+  .rolloversikt .ro-min { background: var(--guld-ljus); }
+  .rolloversikt .ro-ja { color: var(--good); font-weight: 700; font-size: 16px; }
+  .rolloversikt .ro-las { color: var(--ink-soft); font-size: 12px; }
+  .rolloversikt .ro-nej { color: var(--ink-soft); opacity: .6; }
   .manadsdiagram .staplar { display: flex; align-items: flex-end; gap: 3px; height: 110px; }
   .manadsdiagram .staplar span { width: 20px; border-radius: 4px 4px 0 0; }
   .intakt { background: var(--guld); }
@@ -634,6 +648,13 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.98-test.3', datum: '2026-11-30',
+    nyheter: [
+      'Vad får varje roll göra? En tabell med bockar för systemadministratör, kassör, styrelsen, bokförare, revisor och valberedning, under Inställningar, År och arkiv. Din egen roll är markerad. I demon nås den med Vad ser varje roll? i det gula bandet.',
+      'Året i rutan för räkenskapsår står centrerat, både på telefon och på datorn.'
+    ]
+  },
   {
     version: '1.98-test.2', datum: '2026-11-30',
     nyheter: [
@@ -5530,6 +5551,42 @@ var NYHETER = [
   function kanFaSkrivratt(fil, epost) { return rollerFor(fil, epost).some(function (r) { return r === 'admin' || r === 'kassor' || r === 'bokforare'; }); }
   function kanTaSkrivratt(fil, epost) { return rollerFor(fil, epost).some(function (r) { return r === 'admin' || r === 'kassor'; }); }
 
+  // Översikt över vad rollerna får göra, för en tabell med bockar. Räknas fram ur samma regler som appen använder.
+  // Roller med samma behörighet visas i samma kolumn (styrelsens roller utom kassören).
+  var ROLLKOLUMNER = [
+    { id: 'admin', namn: 'Systemadministratör', roller: ['admin'] },
+    { id: 'kassor', namn: 'Kassör', roller: ['kassor'] },
+    { id: 'styrelsen', namn: 'Styrelsen', roller: ['ordforande', 'viceordforande', 'sekreterare', 'ledamot', 'suppleant'] },
+    { id: 'bokforare', namn: 'Bokförare', roller: ['bokforare'] },
+    { id: 'revisor', namn: 'Revisor', roller: ['revisor'] },
+    { id: 'valberedning', namn: 'Valberedning', roller: ['valberedning'] }
+  ];
+  // Värden: 'ja' (får göra det), 'las' (får läsa) eller 'nej'.
+  function rollOversikt() {
+    var fil = function (r) { return { personer: [{ epost: 'x@x.x', roller: [r] }] }; };
+    var rader = [
+      ['bok-las', 'Läsa bokföringen', function (r) { return behorighet([r]).data ? 'ja' : 'nej'; }],
+      ['bok-skriv', 'Bokföra och ändra i bokföringen', function (r) { return behorighet([r]).data === 'write' ? 'ja' : 'nej'; }],
+      ['skrivratt', 'Ha skrivrätten till bokföringen (en person i taget)', function (r) { return kanFaSkrivratt(fil(r), 'x@x.x') ? 'ja' : 'nej'; }],
+      ['ta-skrivratt', 'Ta över skrivrätten från någon annan', function (r) { return kanTaSkrivratt(fil(r), 'x@x.x') ? 'ja' : 'nej'; }],
+      ['reg-las', 'Läsa medlemsregistret', function (r) { return behorighet([r]).reg ? 'ja' : 'nej'; }],
+      ['reg-skriv', 'Ändra medlemsregistret', function (r) { return behorighet([r]).reg === 'write' ? 'ja' : 'nej'; }],
+      ['styr', 'Styrelsens material: möten, protokoll, uppgifter och stadgar', function (r) { var b = behorighet([r]).styr; return b === 'write' ? 'ja' : b ? 'las' : 'nej'; }],
+      ['uppdrag', 'Förtroendeuppdrag', function (r) { var b = behorighet([r]).uppdrag; return b === 'write' ? 'ja' : b ? 'las' : 'nej'; }],
+      ['revision', 'Skriva och skriva under revisionsberättelsen', function (r) { return revisionsBehorighet([r]) === 'write' ? 'ja' : 'nej'; }],
+      ['roller', 'Ge roller och bjuda in personer', function (r) { return r === 'admin' ? 'ja' : 'nej'; }],
+      ['onedrive', 'Sköta kopplingen till föreningens OneDrive', function (r) { return r === 'admin' ? 'ja' : 'nej'; }]
+    ];
+    return {
+      kolumner: ROLLKOLUMNER.map(function (k) { return { id: k.id, namn: k.namn, roller: k.roller.slice() }; }),
+      rader: rader.map(function (x) {
+        var v = {};
+        ROLLKOLUMNER.forEach(function (k) { v[k.id] = x[2](k.roller[0]); });
+        return { id: x[0], text: x[1], varden: v };
+      })
+    };
+  }
+
   function rollLogg(fil, av, text, tid) { return (fil.logg || []).concat([{ tid: tid || null, av: normEpost(av), text: text }]).slice(-100); }
 
   // Sätter en persons roller. Tomma roller tar bort personen. Det måste alltid finnas en systemadministratör.
@@ -8269,6 +8326,7 @@ var NYHETER = [
     kommentarerFor: kommentarerFor,
     kommentarerTill: kommentarerTill,
     normaliseraTextstodVal: normaliseraTextstodVal, textstodNyckel: textstodNyckel, textstodEtikett: textstodEtikett, textstodUppdrag: textstodUppdrag, delaText: delaText, arEngelsktFel: arEngelsktFel, normaliseraTextstod: normaliseraTextstod,
+    rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
@@ -14036,10 +14094,10 @@ var NYHETER = [
 
   function vyArkiv(ar) {
     if (revision) return vyRevisionInfo();
-    if (lasLage()) return DEMO ? vyDemoOneDrive() : vyOneDrive() + vyRoller();
+    if (lasLage()) return DEMO ? vyDemoOneDrive() : vyOneDrive() + vyRollerMedOversikt();
     var varningar = ar.grovkopia ? [] : K.kontroller(ar);
     var arLast = ar.lastTom === ar.slut;
-    var html = (DEMO ? vyDemoOneDrive() : OVNING ? '' : vyOneDrive() + vyRoller()) + vyOvning() + vyRevisionspaket(ar) + vyExcelHistorik() + vySieArkiv();
+    var html = (DEMO ? vyDemoOneDrive() : OVNING ? '' : vyOneDrive() + vyRollerMedOversikt()) + vyOvning() + vyRevisionspaket(ar) + vyExcelHistorik() + vySieArkiv();
     if (ar.grovkopia) return html + vyArkivRest(ar);
     html += '<h2>Kontroller</h2><div class="card">' + (varningar.length
       ? '<ul>' + varningar.map(function (w) { return '<li>' + esc(w.meddelande) + '</li>'; }).join('') + '</ul>'
@@ -14468,6 +14526,17 @@ var NYHETER = [
     return '<div class="card" style="border-left:4px solid var(--guld)"><strong>Läsläge.</strong> ' + esc(f.skrivratt ? K.visaPerson(f, f.skrivratt) : 'Ingen') + ' har skrivrätten just nu' + (aktiv ? ' och har appen öppen' : '') + '. ' +
       (K.kanTaSkrivratt(f, mig()) ? '<button class="btn btn-secondary btn-small" data-action="skrivratt-ta">Ta skrivrätten</button>' : 'Be kassören lämna över den när du ska bokföra.') + '</div>';
   }
+
+  // Tabell med bockar över vad rollerna får göra. mina: de roller som ska markeras (den som tittar).
+  function rollOversiktKort(mina) {
+    var o = K.rollOversikt(), mark = function (k) { return (mina || []).some(function (r) { return k.roller.indexOf(r) >= 0; }); };
+    var tecken = { ja: '<span class="ro-ja" aria-label="ja">✓</span>', las: '<span class="ro-las">läsa</span>', nej: '<span class="ro-nej" aria-label="nej">–</span>' };
+    return '<h2 id="rolloversikt">Vad får varje roll göra?</h2><div class="card"><p class="faint" style="margin-top:0">Styrelsen är ordförande, vice ordförande, sekreterare, ledamot och suppleant. En person kan ha flera roller och får då allt som rollerna ger tillsammans. Svep i sidled i tabellen för att se alla roller.</p>' +
+      '<div class="scroll rolloversikt"><table><thead><tr><th></th>' + o.kolumner.map(function (k) { return '<th' + (mark(k) ? ' class="ro-min"' : '') + '>' + esc(k.namn).replace('Systemadministratör', 'System&shy;administratör') + (mark(k) ? '<br><span class="tag">du</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      o.rader.map(function (x) { return '<tr><th scope="row">' + esc(x.text) + '</th>' + o.kolumner.map(function (k) { return '<td' + (mark(k) ? ' class="ro-min"' : '') + '>' + tecken[x.varden[k.id]] + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table></div></div>';
+  }
+  function vyRollerMedOversikt() { var h = vyRoller(); return h ? h + rollOversiktKort(K.rollerFor(odNu.roller, mig())) : ''; }
 
   function vyRoller() {
     if (!odAnslutet() || !odNu.roller) return '';
@@ -16191,7 +16260,7 @@ var NYHETER = [
         '<button class="btn btn-small" data-action="demo-bjud-in">Bjud in</button></div>' +
         '<p class="faint">På riktigt delar Plätt mapparna i OneDrive efter rollen, och Microsoft skickar en inbjudan med länk till appen. I demon skickas inget.</p>';
     } else html += '<p class="faint">Kassören eller systemadministratören bjuder in personer och ger dem roller. Byt till Kassör överst för att prova.</p>';
-    return html + '</div>';
+    return html + '</div>' + rollOversiktKort(minaRoller());
   }
 
   function demoBanner() {
@@ -16202,7 +16271,7 @@ var NYHETER = [
     return '<div class="card ovning-banner demo-banner" style="background:#fff3c4;color:#5a4500;border-left:4px solid var(--guld)"><strong>DEMO</strong> – Dansföreningen Kvarnbacken är påhittad. Inget sparas i OneDrive. ' +
       '<span class="row" style="display:inline-flex;margin:6px 0 0;align-items:center;gap:6px;flex-wrap:wrap"><label for="demoRoll" style="margin:0;font-weight:600">Visa som</label>' +
       '<select id="demoRoll" data-demoroll style="width:auto">' + K.DEMO_ROLLER.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === roll ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
-      '<button class="btn btn-secondary btn-small" data-action="demo-borja-om">Börja om</button></span>' +
+      '<button class="btn btn-secondary btn-small" data-action="demo-borja-om">Börja om</button><button class="lank-text" data-action="demo-rolloversikt">Vad ser varje roll?</button></span>' +
       '<div style="margin-top:6px">' + esc(vad) + '</div></div>';
   }
 
@@ -17430,7 +17499,7 @@ var NYHETER = [
   var STYRHANDLINGAR = /^(uppg-meddela|uppg-fran-protokoll|ai-protokoll|ai-verksamhet|ai-kallelse|su-|stadgar-|kontakt-|kommentar-ny|paminn-|utskick-)/;
   // Val som bara gäller den egna enheten eller vad som visas.
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -18342,6 +18411,7 @@ var NYHETER = [
     'manad-visa': function (t) { valdManad = t.dataset.manad; render(); },
     'textstod': function (t) { textstodKor(t.dataset.id, t.dataset.lage); },
     'textstod-dolj': function (t) { delete textstodOppen[t.dataset.id]; render(); },
+    'demo-rolloversikt': function () { vy = 'arkiv'; render(); setTimeout(function () { var e = document.getElementById('rolloversikt'); if (e) e.scrollIntoView({ block: 'start' }); }, 50); },
     'demo-synka': function () { synkInfoOppen = false; visa('Allt är sparat. I demon sparas allt bara i den här webbläsaren.'); },
     'demo-bjud-in': function () {
       var epost = String(varde('demoEpost') || '').trim().toLowerCase(), roll = varde('demoNyRoll');
