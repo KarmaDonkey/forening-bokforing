@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Långa texter i hjälpen att läsa (testversion 1.98-test.1)
+
+- Rättat: hela stadgar och andra långa texter gav "Svaret blev för långt". `delaText` i kärnan delar texten i delar på högst 4 000 tecken, helst vid tomma rader (paragrafer), annars vid § och numrerade punkter, radbrytningar och meningar. Varje del skickas för sig (`textstodUppdrag` med del och antal delar, högre gräns för svaret) och svaren sätts ihop i ordning. Knappen visar "del 2 av 4". Ett begripligt felmeddelande om något ändå går fel.
+
 ## Version 1.97 (släppt till alla 2026-11-30)
 
 - Samlar testversionerna 1.97-test.1 till test.9: SIE-inläsning som arkivkopia, demo med påhittad förening, rollbyte, påhittade AI-svar och påhittad OneDrive, hjälp att läsa texter på lättläst svenska och valfritt språk, och skala och belopp i månadsdiagrammet.
