@@ -1,0 +1,85 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { K } from './ladda-karna.mjs';
+
+// Demoföreningen är påhittad. Testerna kontrollerar att den går ihop och täcker appens delar.
+const json = (x) => JSON.parse(JSON.stringify(x));
+const html = readFileSync(fileURLToPath(new URL('../test/index.html', import.meta.url)), 'utf8');
+
+describe('demoföreningen', () => {
+  const idag = '2026-11-30';
+  const d = K.demoForening(idag);
+  const b = d.bokforing;
+  test('har ett arkivår från SIE, ett år med bokslut och ett öppet år', () => {
+    assert.deepEqual(Object.keys(b.ar).sort(), ['2024', '2025', '2026']);
+    assert.equal(b.ar['2024'].grovkopia.kalla, 'sie');
+    assert.equal(b.ar['2025'].lastTom, '2025-12-31');
+    assert.equal(b.ar['2026'].lastTom, null);
+    assert.equal(b.aktivt, '2026');
+  });
+  test('alla år är giltiga och varje år går ihop', () => {
+    Object.keys(b.ar).forEach((id) => {
+      assert.deepEqual(json(K.valideraAr(b.ar[id])), [], id);
+      assert.deepEqual(json(b.ar[id].grovkopia ? b.ar[id].grovkopia.avvikelser : []), [], id);
+      const s = K.saldon(b.ar[id]);
+      assert.equal(Object.keys(s).reduce((x, k) => x + s[k], 0), 0, id);
+    });
+  });
+  test('utgående balans blir nästa års ingående balans', () => {
+    assert.deepEqual(json(K.ubMotIb(b.ar['2024'], b.ar['2025'])), []);
+    const ub = K.saldon(b.ar['2025']), ib = b.ar['2026'].ingaendeBalans;
+    assert.equal(ib['1930'], ub['1930']);
+  });
+  test('inget bokförs efter dagens datum', () => {
+    Object.keys(b.ar).forEach((id) => b.ar[id].verifikationer.forEach((v) => assert.ok(v.datum <= idag, id + ' ' + v.datum)));
+    const tidigt = K.demoForening('2026-02-01');
+    assert.ok(tidigt.bokforing.ar['2026'].verifikationer.every((v) => v.datum <= '2026-02-01'));
+    assert.deepEqual(json(K.valideraAr(tidigt.bokforing.ar['2026'])), []);
+  });
+  test('medlemsbetalningarna pekar på verifikationer med samma belopp', () => {
+    assert.ok(d.medlemsregister.medlemmar.length >= 20);
+    assert.ok(d.medlemsregister.betalningar.length > 40);
+    d.medlemsregister.betalningar.forEach((p) => {
+      const v = b.ar[p.arId].verifikationer.find((x) => x.nr === p.ver);
+      assert.ok(v, 'verifikation ' + p.ver);
+      assert.equal(v.rader.find((r) => r.konto === '1930').belopp, p.belopp);
+    });
+  });
+  test('styrelsen har möten, uppgifter, ärenden, kontakter och förtroendeuppdrag', () => {
+    const s = d.styrelsen;
+    assert.ok(s.moten.some((m) => m.typ === 'arsmote'));
+    assert.ok(s.moten.some((m) => m.paket), 'ett möte med utskickade handlingar');
+    assert.ok(s.uppgifter.some((u) => u.klar) && s.uppgifter.some((u) => !u.klar));
+    assert.equal(s.arenden.length, 2);
+    assert.ok(s.kontakter.length >= 3);
+    assert.ok(s.kommentarer.length >= 1);
+    assert.equal(d.uppdrag.uppdrag.length, K.DEMO_PERSONER.length);
+    assert.ok(d.signera.length >= 4);
+  });
+  test('varje roll i rollbytet finns hos en person i rollfilen', () => {
+    K.DEMO_ROLLER.forEach((r) => assert.ok(K.harRoll(d.roller, r[2], r[0]), r[0]));
+    assert.equal(d.roller.skrivratt, 'jonas@kvarnbacken.example');
+  });
+  test('rollerna ser olika mycket', () => {
+    const beh = (r) => json(K.behorighet(K.rollerFor(d.roller, K.DEMO_ROLLER.find((x) => x[0] === r)[2])));
+    assert.deepEqual(beh('kassor'), { data: 'write', reg: 'write', styr: 'write', uppdrag: 'write' });
+    assert.deepEqual(beh('ordforande'), { data: 'read', reg: 'read', styr: 'write', uppdrag: 'write' });
+    assert.deepEqual(beh('revisor'), { data: 'read', reg: null, styr: 'read', uppdrag: 'read' });
+    assert.deepEqual(beh('valberedning'), { data: null, reg: null, styr: null, uppdrag: 'read' });
+  });
+  test('inga riktiga uppgifter: påhittade adresser och organisationsnummer', () => {
+    const text = JSON.stringify(d);
+    const adresser = text.match(/[\w.+-]+@[\w.-]+/g) || [];
+    assert.ok(adresser.length > 0);
+    adresser.forEach((a) => assert.match(a, /\.example$/, a));
+    assert.equal(b.forening.orgnr, '000000-0000');
+  });
+  test('demon täcker varje vy i nyhetslistan', () => {
+    const lista = html.match(/var NYHETER = \[([\s\S]*?)\n\];/)[1];
+    const vyer = [...new Set([...lista.matchAll(/vy: '([^']+)'/g)].map((m) => m[1]))];
+    assert.ok(vyer.length > 5);
+    vyer.forEach((v) => assert.ok(K.DEMO_VYER[v], 'Demon saknar innehåll för vyn ' + v + '. Lägg till det i demoForening och i DEMO_VYER.'));
+  });
+});
