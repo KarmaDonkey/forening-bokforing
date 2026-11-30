@@ -286,12 +286,12 @@
   .tal-stapel { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
   .tal-stapel span { display: block; height: 100%; background: var(--guld); border-radius: 3px; }
   /* Staplarna står på en baslinje 22 px ovanför underkanten (månadens namn är 16 px högt, plus 6 px mellanrum). */
-  .manadsdiagram { position: relative; display: flex; align-items: flex-end; gap: 10px; padding: 10px 0 0 56px; }
+  .manadsdiagram { position: relative; display: flex; align-items: flex-end; gap: 10px; padding: 10px 0 0 30px; }
   .manadsdiagram .manad { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; font-size: 12px; color: var(--ink-soft);
     background: none; border: 0; padding: 0; cursor: pointer; position: relative; z-index: 1; }
   .manadsdiagram .manad > span:last-child { height: 16px; line-height: 16px; border-bottom: 2px solid transparent; }
   .manadsdiagram .manad[aria-pressed="true"] > span:last-child { color: var(--ink); font-weight: 600; border-bottom-color: var(--guld); }
-  .skallinje { position: absolute; left: 56px; right: 0; border-top: 1px solid var(--hairline); }
+  .skallinje { position: absolute; left: 30px; right: 0; border-top: 1px solid var(--hairline); }
   .skallinje.noll { border-top-color: var(--ink-soft); opacity: .5; }
   .skallinje span { position: absolute; right: calc(100% + 6px); top: -8px; font-size: 11px; line-height: 16px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .manad-detalj { margin: 10px 0 0; font-size: 14px; }
@@ -523,8 +523,7 @@
     .tal-kort { padding: 12px; border-radius: 12px; }
     .tal-varde { font-size: 20px; }
     .tal-not { font-size: 12px; }
-    .manadsdiagram { gap: 4px; padding-left: 48px; }
-    .skallinje { left: 48px; }
+    .manadsdiagram { gap: 4px; }
     .manadsdiagram .staplar span { width: 12px; }
     .wrap { padding-top: 10px; }
     /* 16 px förhindrar att iPhone zoomar in när man trycker i ett fält. */
@@ -635,6 +634,12 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.97-test.9', datum: '2026-11-30',
+    nyheter: [
+      'Skalan i månadsdiagrammet har högst tre tecken: kronor, tusental, miljoner eller miljarder efter föreningens belopp, till exempel 0, 20 och 40 eller 0, 400 och 800. Diagrammet börjar längre till vänster.'
+    ]
+  },
   {
     version: '1.97-test.8', datum: '2026-11-30',
     nyheter: [
@@ -2206,18 +2211,20 @@ var NYHETER = [
   // Nyckeltal till översikten: likvida medel (1900–1999), årets intäkter och kostnader och samma sak per månad.
   // Intäkter är konto 3000–3999 (positivt belopp), kostnader 4000–8989. opt.tom: räkna t.o.m. det datumet.
   // Beloppsskala för diagram: bara en linje i mitten och en överst. Toppen är ett jämnt tal (1, 2, 4, 6 eller 8 gånger en
-  // tiopotens i hela kronor) på eller över det största beloppet, så att mitten också blir jämn. Från 2 000 kr skrivs
-  // etiketterna i tusental. Ger { topp, linjer, tusental } i ören.
+  // tiopotens i hela kronor) på eller över det största beloppet, så att mitten också blir jämn. Etiketterna räknas i kronor,
+  // tusental, miljoner eller miljarder, så att de har högst tre tecken. Ger { topp, linjer, enhet } i ören.
   function diagramSkala(maxOre) {
     var maxKr = Math.max(1, Math.ceil(Math.max(0, maxOre || 0) / 100)), topp = 0;
     for (var p = 100; !topp; p *= 10) topp = [1, 2, 4, 6, 8, 10].map(function (f) { return f * p; }).find(function (x) { return x >= maxKr; }) || 0;
-    return { topp: topp * 100, linjer: [0, topp * 50, topp * 100], tusental: topp >= 2000 };
+    var enhet = 1;
+    while (topp / enhet >= 1000) enhet *= 1000;
+    return { topp: topp * 100, linjer: [0, topp * 50, topp * 100], enhet: enhet * 100 };
   }
 
-  // Etiketten vid en linje: '10' (tusental) eller '500' (kronor), utan enhet. De som läser diagrammet lär sig vad talen står för.
+  // Etiketten vid en linje, utan enhet: '20', '800' eller '0,5'. De som läser diagrammet lär sig vad talen står för.
   function diagramEtikett(ore, skala) {
-    var tal = skala.tusental ? Math.round(ore / 100000) : Math.round(ore / 100);
-    return String(tal).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+    var tal = Math.round(ore * 10 / skala.enhet) / 10;
+    return String(tal).replace('.', ',');
   }
 
   function oversiktstal(ar, opt) {
