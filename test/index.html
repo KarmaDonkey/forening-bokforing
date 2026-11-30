@@ -644,7 +644,7 @@
     </div>
   </header>
   <div id="navbar"><nav id="nav" aria-label="Huvudmeny"></nav><nav id="undernav" aria-label="Undermeny"></nav></div>
-  <div class="sidofot ej-utskrift"><div id="narvaro" class="narvaro" aria-label="Du och andra som har appen öppen"></div><div id="synkstatus" role="status"></div><button class="lank-knapp ai-status" data-action="till-ai-installning" id="aiStatus" title="Till inställningen för AI-hjälp" hidden></button><button class="lank-knapp" data-vy="om" id="versionLank"></button></div>
+  <div class="sidofot ej-utskrift"><div id="narvaro" class="narvaro" aria-label="Du och andra som har appen öppen"></div><div id="synkstatus" role="status"></div><button class="lank-knapp ai-status" data-action="till-ai-installning" id="aiStatus" title="Till inställningen för AI-hjälp" hidden></button><button class="lank-knapp" data-vy="om" id="versionLank"></button><button class="lank-knapp" data-action="tyck-till" id="tyckTillLank">Tyck till</button></div>
 </aside>
 <div class="innehall">
 <div class="wrap">
@@ -670,6 +670,13 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.98-test.10', datum: '2026-11-30',
+    nyheter: [
+      'Tyck till: fungerar något inte, eller saknar du något? Längst ner i sidomenyn, under Om Plätt och i Fråga Plätt finns Tyck till. Välj vad det gäller och skriv, så öppnas ett färdigt mejl till Plätts support i ditt mejlprogram.',
+      'Bara appens version, sidan du var på, webbläsare, enhet och roll följer med. Inga uppgifter om föreningen. Du ser exakt vad som skickas innan du skickar.'
+    ]
+  },
   {
     version: '1.98-test.9', datum: '2026-11-30',
     nyheter: [
@@ -7105,6 +7112,26 @@ var NYHETER = [
     var d = String(epost || '').toLowerCase().split('@')[1] || '';
     return MICROSOFT_DOMANER.indexOf(d) >= 0;
   }
+  // Tyck till: ett färdigt mejl till Plätts support. Bara appens version, sidan, enheten och rollen följer med,
+  // aldrig något ur föreningens bokföring, register eller styrelsematerial.
+  var SUPPORTADRESS = 'plattsupport@kitsor.se';
+  var TYCKTILL_TYPER = [['fel', 'Något fungerar inte'], ['forslag', 'Förslag'], ['fraga', 'Fråga']];
+  function supportMejl(o) {
+    o = o || {};
+    var typ = (TYCKTILL_TYPER.find(function (t) { return t[0] === o.typ; }) || TYCKTILL_TYPER[1]);
+    var text = utanPersonnummer(String(o.text || '').trim()).slice(0, 4000);
+    var info = ['Version: ' + (o.version || '') + (o.kanal ? ' (' + o.kanal + ')' : ''), 'Sida: ' + (o.sida || ''), 'Enhet: ' + (o.enhet || ''), 'Roll: ' + (o.roll || ''), 'Tid: ' + (o.tid || '')];
+    return { till: SUPPORTADRESS, amne: 'Plätt – ' + typ[1] + (o.version ? ' (' + o.version + ')' : ''),
+      text: (text || '[Skriv här vad det gäller]') + '\n\n– – –\nSkickas med automatiskt (inga uppgifter om föreningen):\n' + info.join('\n') };
+  }
+  // En kort beskrivning av enheten utan detaljer som kan peka ut någon: webbläsare och operativsystem.
+  function enhetFran(ua) {
+    ua = String(ua || '');
+    var os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'annat';
+    var wb = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'annan webbläsare';
+    return wb + ' på ' + os;
+  }
+
   function mailtoLank(m) { return 'mailto:' + encodeURIComponent(m.till) + '?subject=' + encodeURIComponent(m.amne) + '&body=' + encodeURIComponent(m.text); }
   function grafMejl(m) {
     return { message: { subject: m.amne, body: { contentType: 'Text', content: m.text }, toRecipients: [{ emailAddress: { address: m.till } }] }, saveToSentItems: true };
@@ -9041,7 +9068,7 @@ var NYHETER = [
     uppgifterIProtokoll: uppgifterIProtokoll,
     filtreraUppgifter: filtreraUppgifter,
     uppgiftsmejl: uppgiftsmejl,
-    mailtoLank: mailtoLank,
+    mailtoLank: mailtoLank, supportMejl: supportMejl, enhetFran: enhetFran, SUPPORTADRESS: SUPPORTADRESS, TYCKTILL_TYPER: TYCKTILL_TYPER,
     grafMejl: grafMejl,
     KONTAKTGRUPPER: KONTAKTGRUPPER,
     laggTillStyrKontakt: laggTillStyrKontakt,
@@ -9764,7 +9791,7 @@ var NYHETER = [
       : kvot.pausad ? '<p class="hc-not">Fråga Plätt är pausad resten av dagen efter flera frågor som inte gällde föreningen. Välkommen tillbaka i morgon.</p>'
       : !kvot.kvar ? '<p class="hc-not">Du har använt dagens ' + hjalpTak() + ' frågor. Välkommen tillbaka i morgon.</p>'
       : '<div class="hc-fraga"><textarea id="hcFraga" rows="2" maxlength="' + 600 + '" placeholder="Fråga om appen eller föreningen" aria-label="Din fråga"></textarea><button class="btn btn-small" data-action="hjalp-skicka"' + (chatt.arbetar ? ' disabled' : '') + '>Skicka</button></div>' +
-        '<p class="faint hc-not">Svaren kommer från AI och kan vara fel. Plätt svarar bara om appen och föreningen. ' + antal(kvot.kvar, 'fråga', 'frågor') + ' kvar i dag.</p>';
+        '<p class="faint hc-not">Svaren kommer från AI och kan vara fel. Plätt svarar bara om appen och föreningen. ' + antal(kvot.kvar, 'fråga', 'frågor') + ' kvar i dag. <button class="lank-text" data-action="tyck-till">Tyck till om Plätt</button></p>';
     el.innerHTML = html;
     var lista = document.getElementById('hcMeddelanden'); if (lista) lista.scrollTop = lista.scrollHeight;
   }
@@ -14733,6 +14760,23 @@ var NYHETER = [
     return html + '</div>';
   }
 
+  // Tyck till: formuläret under Om Plätt. Sidan man kom från sparas när man går dit.
+  var tyckTillFran = '', tyckTillTyp = 'forslag';
+  function tyckTillUppgifter(text) {
+    var vyNamn = (VYER.find(function (v) { return v[0] === (tyckTillFran || vy); }) || [tyckTillFran || vy, tyckTillFran || vy])[1];
+    return K.supportMejl({ typ: tyckTillTyp, text: text, version: SYNLIGA_VERSIONER[0].version, kanal: KANAL === 'test' ? 'testversionen' : 'huvudversionen' + (DEMO ? ', demo' : ''),
+      sida: vyNamn, enhet: K.enhetFran(navigator.userAgent), roll: minaRoller().map(rollnamn).join(', ') || (odAnslutet() ? 'ingen roll' : 'utan OneDrive'), tid: new Date().toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) });
+  }
+  function tyckTillKort() {
+    var m = tyckTillUppgifter('');
+    var info = m.text.split('Skickas med automatiskt (inga uppgifter om föreningen):\n')[1] || '';
+    return '<h2 id="tyck-till">Tyck till</h2><div class="card"><p style="margin-top:0">Fungerar något inte, eller saknar du något? Skriv till den som utvecklar Plätt. Det blir ett mejl från ditt eget mejlprogram till ' + esc(K.SUPPORTADRESS) + '.</p>' +
+      '<label for="tyckTillTyp">Vad gäller det?</label><select id="tyckTillTyp" data-tycktill="typ" style="width:auto">' + K.TYCKTILL_TYPER.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === tyckTillTyp ? ' selected' : '') + '>' + esc(t[1]) + '</option>'; }).join('') + '</select>' +
+      '<label for="tyckTillText">Beskriv</label><textarea id="tyckTillText" rows="5" style="width:100%;font:inherit" placeholder="Till exempel: på telefonen går det inte att trycka på … / Jag skulle vilja kunna …"></textarea>' +
+      '<details style="margin-top:8px"><summary class="faint">Det här skickas med automatiskt</summary><pre class="faint" style="white-space:pre-wrap;font:inherit;margin:6px 0">' + esc(info) + '</pre><p class="faint" style="margin:0">Inga namn, belopp eller andra uppgifter om föreningen. En skärmbild kan du bifoga i mejlet.</p></details>' +
+      '<div class="row" style="margin-top:10px"><button class="btn btn-small" data-action="tyck-till-skicka">Skriv mejlet</button></div></div>';
+  }
+
   function vyOm() {
     var html = '<h2>Om Plätt</h2><div class="card">' +
       '<p class="om-slogan">Gör bokföring och styrelsearbete lätt för ideella föreningar.</p>' +
@@ -14740,7 +14784,7 @@ var NYHETER = [
       '<p><strong>Plätt ' + esc(SYNLIGA_VERSIONER[0].version) + '</strong> · ' + esc(SYNLIGA_VERSIONER[0].datum) + '</p>' +
       '<p>Ett enkelt bokföringsverktyg för små ideella föreningar. Läs in fakturor, kvitton och kontoutdrag, låt appen föreslå verifikationerna och ta fram resultaträkning, balansräkning och underlag till årsmötet.</p>' +
       '<p class="faint">' + (odAnslutet() ? 'Bokföringen och underlagen sparas i föreningens OneDrive-mapp.' : 'Bokföringen sparas i den här webbläsaren tills appen kopplas till OneDrive under År och arkiv.') + '</p>' +
-      '<p class="faint">Källkoden finns på <a href="https://github.com/KarmaDonkey/forening-bokforing" target="_blank" rel="noopener">GitHub</a>.</p></div>';
+      '<p class="faint">Källkoden finns på <a href="https://github.com/KarmaDonkey/forening-bokforing" target="_blank" rel="noopener">GitHub</a>.</p></div>' + tyckTillKort();
     html += '<h2>Kassörens årshjul</h2><div class="card">' + hjalpInnehall(HJALP.arshjul) + '</div>';
     html += '<h2>För revisorerna</h2><div class="card">' + hjalpInnehall(HJALP.revisorn) + (aktivt() ? '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen (Word)</button></div>' : '') + '</div>';
     html += '<h2>Förklaringar</h2><div class="card"><label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="visaHjalp" style="width:auto"' + (visaHjalp() ? ' checked' : '') + '> Visa frågetecken med förklaringar vid rubrikerna</label></div>';
@@ -18377,7 +18421,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['tyck-till', 'tyck-till-skicka', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -18557,6 +18601,7 @@ var NYHETER = [
       else { x[t.dataset.excel] = t.checked; render(); }
       return;
     }
+    if (t.dataset.tycktill === 'typ') { tyckTillTyp = t.value; return; }
     if (t.dataset.bans) {
       var bk = t.dataset.bans, bvv = bk === 'sokt' || bk === 'beviljat' ? Math.round(Number(t.value || 0)) * 100 : t.value;
       var band = {}; band[bk] = bvv;
@@ -19604,6 +19649,20 @@ var NYHETER = [
     'bidrag-ta-bort': function (t) {
       if (!window.confirm('Ta bort ansökan från listan?')) return;
       andraStyr('styr', K.taBortAnsokan(styrData(), t.dataset.id)); render();
+    },
+    'tyck-till': function () {
+      if (vy !== 'om') tyckTillFran = vy;
+      chatt.oppen = false; ritaChatt();
+      vy = 'om'; render();
+      setTimeout(function () { var e = document.getElementById('tyck-till'); if (e) e.scrollIntoView({ block: 'start' }); var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
+    },
+    'tyck-till-skicka': function () {
+      var text = (document.getElementById('tyckTillText') || {}).value || '';
+      if (!text.trim()) throw new Error('Skriv vad det gäller först.');
+      var m = tyckTillUppgifter(text);
+      if (DEMO) { visa('I demon skickas inget. På riktigt öppnas ett färdigt mejl till ' + K.SUPPORTADRESS + ' i ditt mejlprogram.'); return; }
+      window.location.href = K.mailtoLank(m);
+      visa('Mejlet öppnas i ditt mejlprogram. Tack! Skicka det därifrån.');
     },
     'bidrag-aktuell': function (t) {
       var p = bidragsprofil(), id = t.dataset.id;
