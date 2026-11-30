@@ -269,6 +269,14 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Bidrag, steg 1: Bidragskollen (testversion 1.98-test.5)
+
+- Ny del i menyn, Bidrag (`b-kollen`, `b-profil`), för den som får ändra styrelsens material. Flikraden på telefon har sex knappar; Inställningar heter Inställn. där.
+- Kärnan: `BIDRAGSKATALOG` (Stockholms stad, RF, Region Stockholm, Arvsfonden, Fritidskortet; kontrollerad `BIDRAG_KONTROLLERAD`), `normaliseraBidragsprofil`, `bidragskoll(profil, idag)` med bedömning (passar, kanske, passar inte), uppskattat belopp i ören och nästa frist, `bidragssummering`, `bidragsfristerInom`. Tester i `tester/bidrag.test.mjs`.
+- Profilen sparas i styrelsens fil (`bidragsprofil`, och ansökningar i `bidrag`), som slås ihop post för post.
+- Översikten visar pengar att söka och nästa frist; Att göra påminner 30 dagar före en frist. Demon har en ifylld profil.
+- Plan: steg 2 guide per stöd, underlagspaket och ansökningar; steg 3 AI-utkast, vad som saknas, bidragscoach och AI-sökning efter nya utlysningar; steg 4 koppling till bokföringen och återrapporter. Katalogen uppdateras regelbundet.
+
 ## Medlemsansvarig (testversion 1.98-test.4)
 
 - Ny roll `medlemsansvarig`: läser bokföringen (appen öppnas från bokföringsmappen) och får ändra i medlemsregistrets mapp. `registerNiva` i kärnan ger 'full' (kassör, systemadministratör, bokförare), 'medlemmar' (medlemsansvarig), 'las' eller null. Appen släpper igenom medlemshandlingarna (`MEDLEMSHANDLINGAR`) och medlemsfälten utan skrivrätt till bokföringen, och sparar registret om `regKanSkriva()`.
