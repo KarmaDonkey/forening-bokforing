@@ -5,24 +5,34 @@ import { K } from './ladda-karna.mjs';
 // Beloppsskalan i översiktens diagram. Belopp i ören.
 const json = (x) => JSON.parse(JSON.stringify(x));
 
-test('jämna steg på 1, 2 eller 5 gånger en tiopotens, högst fyra steg', () => {
-  assert.deepEqual(json(K.diagramSkala(3240000)), { topp: 4000000, steg: 1000000, linjer: [0, 1000000, 2000000, 3000000, 4000000] });
-  assert.deepEqual(json(K.diagramSkala(1800000)).linjer, [0, 500000, 1000000, 1500000, 2000000]);
-  assert.deepEqual(json(K.diagramSkala(4500000)).linjer, [0, 2000000, 4000000, 6000000]);
-  assert.deepEqual(json(K.diagramSkala(25000)).linjer, [0, 10000, 20000, 30000]);
+test('bara mitt och topp, med en jämn topp på eller över det största beloppet', () => {
+  assert.deepEqual(json(K.diagramSkala(1700000)), { topp: 2000000, linjer: [0, 1000000, 2000000], tusental: true });
+  assert.deepEqual(json(K.diagramSkala(2700000)).linjer, [0, 2000000, 4000000]);
+  assert.deepEqual(json(K.diagramSkala(450000)).linjer, [0, 300000, 600000]);
+  assert.deepEqual(json(K.diagramSkala(80000)), { topp: 80000, linjer: [0, 40000, 80000], tusental: false });
 });
 
-test('toppen ligger på eller över det största beloppet', () => {
-  [1, 99, 100, 12345, 99999, 100000, 731250, 5000000, 123456789].forEach((max) => {
+test('toppen täcker alltid det största beloppet', () => {
+  [1, 99, 100, 12345, 99999, 199999, 200000, 731250, 5000000, 123456789].forEach((max) => {
     const s = K.diagramSkala(max);
     assert.ok(s.topp >= max, String(max));
-    assert.ok(s.linjer.length >= 2 && s.linjer.length <= 5, String(max));
-    assert.equal(s.linjer[s.linjer.length - 1], s.topp);
-    assert.equal(s.steg % 100, 0, 'hela kronor');
+    assert.equal(s.linjer.length, 3);
+    assert.equal(s.linjer[1] * 2, s.topp);
+    assert.equal(s.linjer[1] % 100, 0, 'mitten i hela kronor');
+    if (s.tusental) assert.equal(s.linjer[1] % 100000, 0, 'mitten i hela tusental');
   });
 });
 
+test('etiketter i tusental från 2 000 kr, annars kronor, med enhet överst', () => {
+  const s = K.diagramSkala(1700000);
+  assert.deepEqual(json(s.linjer.map((l, i) => K.diagramEtikett(l, s, i === 2))), ['0', '10', '20 tkr']);
+  const stor = K.diagramSkala(150000000);
+  assert.equal(K.diagramEtikett(stor.topp, stor, true), '2 000 tkr');
+  const liten = K.diagramSkala(80000);
+  assert.deepEqual(json(liten.linjer.map((l, i) => K.diagramEtikett(l, liten, i === 2))), ['0', '400', '800 kr']);
+});
+
 test('inget eller negativt belopp ger en minsta skala', () => {
-  assert.deepEqual(json(K.diagramSkala(0)), { topp: 100, steg: 100, linjer: [0, 100] });
-  assert.deepEqual(json(K.diagramSkala(-500)), { topp: 100, steg: 100, linjer: [0, 100] });
+  assert.deepEqual(json(K.diagramSkala(0)), { topp: 10000, linjer: [0, 5000, 10000], tusental: false });
+  assert.deepEqual(json(K.diagramSkala(-500)).topp, 10000);
 });
