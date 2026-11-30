@@ -441,7 +441,7 @@
   @media (max-width: 700px) {
     /* Kompakt toppfält: Plätts plätt, föreningen och året på en rad. */
     .app { display: block; }
-    .sidomeny { position: sticky; top: calc(-1 * var(--topphojd, 0px)); z-index: 40; height: auto; width: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--hairline); padding: calc(10px + env(safe-area-inset-top)) 14px 8px; }
+    .sidomeny { position: sticky; top: calc(-1 * var(--topphojd, 0px)); z-index: 40; height: auto; width: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--hairline); padding: calc(4px + env(safe-area-inset-top)) 14px 8px; }
     /* Plätts märke till vänster, föreningen centrerad, bilden till höger (i .narvaro, som ligger ovanpå den tredje kolumnen). */
     header { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 4px; }
     header::after { content: ''; }
@@ -625,6 +625,12 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '1.94-test.3', datum: '2026-11-30',
+    nyheter: [
+      'Rubriken på telefon: föreningens namn, året och OneDrive ligger lite högre, och Plätts cirkel och din bild ligger i mitten av dem, med samma mittpunkt.'
+    ]
+  },
   {
     version: '1.94-test.2', datum: '2026-11-30',
     nyheter: [
@@ -9267,6 +9273,7 @@ var NYHETER = [
     el.className = '';
     el.innerHTML = '<button type="button" class="synk-chip sl-' + lage + '" data-action="synk-info" aria-expanded="' + synkInfoOppen + '" title="' + esc(beskr) + '" aria-label="' + esc(namn + ': ' + beskr) + '">' + esc(namn) + ' <span class="synk-m" aria-hidden="true">' + mark + '</span></button>' + info;
     if (synkInfoOppen) { var r0 = el.getBoundingClientRect(); document.documentElement.style.setProperty('--synkinfo-y', Math.round(r0.bottom + 6) + 'px'); }
+    justeraBild();
   }
   document.addEventListener('click', function (e) {
     if (synkInfoOppen && !(e.target.closest && e.target.closest('#synkstatus'))) { synkInfoOppen = false; ritaSynkstatus(); }
@@ -12202,17 +12209,25 @@ var NYHETER = [
     var h = window.innerWidth <= 700 && un.offsetHeight ? sm.offsetHeight - un.offsetHeight : 0;
     document.documentElement.style.setProperty('--topphojd', h + 'px');
   }
-  // På telefon: mitten av bilden (och de andras bilder) i samma höjd som mitten av Plätts gula cirkel.
+  // På telefon: Plätts gula cirkel i mitten av mittendelen (föreningens namn, året och OneDrive),
+  // och mitten av bilden (och de andras bilder) i samma höjd som mitten av cirkeln.
   function justeraBild() {
-    var nv = document.getElementById('narvaro');
-    if (!nv) return;
-    if (window.innerWidth > 700) { nv.style.top = ''; return; }
-    var sv = document.querySelector('header .platt-marke svg'), sm = document.querySelector('.sidomeny');
-    if (!sv || !sm || !nv.offsetHeight) return;
-    var c = sv.getBoundingClientRect(), r0 = sm.getBoundingClientRect();
-    nv.style.top = Math.round(c.top + c.height / 2 - r0.top - nv.offsetHeight / 2) + 'px';
+    var nv = document.getElementById('narvaro'), pm = document.querySelector('header .platt-marke');
+    if (window.innerWidth > 700) { if (nv) nv.style.top = ''; if (pm) pm.style.transform = ''; return; }
+    var sv = pm && pm.querySelector('svg'), sm = document.querySelector('.sidomeny'), fo = document.querySelector('header .forening');
+    if (!sv || !sm || !fo) return;
+    pm.style.transform = '';
+    var st = document.querySelector('#synkstatus .synk-chip');
+    var topp = fo.getBoundingClientRect().top, botten = st ? st.getBoundingClientRect().bottom : fo.getBoundingClientRect().bottom;
+    var c0 = sv.getBoundingClientRect();
+    var flytt = Math.round((topp + botten) / 2 - (c0.top + c0.height / 2));
+    pm.style.transform = 'translateY(' + flytt + 'px)';
+    if (!nv || !nv.offsetHeight) return;
+    var r0 = sm.getBoundingClientRect(), mitt = c0.top + c0.height / 2 + flytt;
+    nv.style.top = Math.round(mitt - r0.top - nv.offsetHeight / 2) + 'px';
   }
   window.addEventListener('resize', function () { justeraBild(); });
+  (function () { var lg = document.getElementById('logo'); if (lg) lg.addEventListener('load', function () { justeraBild(); }); })();
   function markeraNavSlut() {
     var nav = document.getElementById('undernav');
     nav.classList.toggle('i-slutet', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4);

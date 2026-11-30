@@ -272,6 +272,7 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 ## Rubriken på telefon, finjustering (testversion 1.94-test.2)
 
 - Bilden (`#narvaro`) placeras så att dess mitt ligger i höjd med mitten av Plätts cirkel (`justeraBild`, vid ritning, närvaro och ändrad storlek).
+- 1.94-test.3: Plätts cirkel flyttas (translateY) till mitten av mittendelen, från namnets överkant till statusradens underkant, och bilden följer cirkeln. Mindre luft ovanför namnet.
 - Statusraden låg efter flikraden i sidomenyn och hamnade över flikarna på sidor med flikar. På telefon ordnas sidomenyn nu som rubrik, statusrad och flikar (flex med `order`), så att bara flikarna ligger kvar högst upp vid scrollning.
 
 ## Underskrifter i årsrapporten (testversion 1.94-test.1)
