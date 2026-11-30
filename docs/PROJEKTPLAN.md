@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Översikt över rollerna (testversion 1.98-test.3)
+
+- `rollOversikt()` i kärnan räknar fram en tabell ur `behorighet`, `kanFaSkrivratt`, `kanTaSkrivratt` och `revisionsBehorighet`, med kolumnerna Systemadministratör, Kassör, Styrelsen, Bokförare, Revisor och Valberedning (`ROLLKOLUMNER`). Visas under År och arkiv (efter Roller och skrivrätt) och i demon. Den egna rollen markeras.
+- Året i rutan för räkenskapsår är centrerat.
+
 ## Svar i delar från Claude (testversion 1.98-test.2)
 
 - Rättat: Anthropics bibliotek stoppar anrop utan streaming när taket för svaret är högt ("Streaming is required…"), vilket drabbade samlad granskning (taket 24 000). Claude och Claude i Microsoft Foundry anropas nu med `messages.stream(…).finalMessage()`. Kostnaden beror bara på hur mycket som faktiskt skrivs.
