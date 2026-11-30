@@ -269,6 +269,14 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Demo med rollbyte (testversion 1.97-test.2)
+
+- Adressen `?demo` öppnar en påhittad förening (Dansföreningen Kvarnbacken). Demon är ett övningsläge med egen lagring (`demo:` i webbläsaren); den riktiga appens inställningar (OneDrive, välkomstkort, sedda nyheter) rörs inte.
+- `demoForening(idag)` i kärnan bygger allt med appens egna funktioner: arkivår från en påhittad SIE-fil (`demoSie`), förra året med bokslut, i år fram till dagens datum, medlemsregister med betalningar kopplade till verifikationer, möten (protokoll som skrivs under när demon startas, ett som väntar på justeraren, nästa möte med utskickade handlingar), uppgifter, kommentarer, ärenden, kontakter, förtroendeuppdrag och en rollfil.
+- Visa som: kassör, ordförande, ledamot, revisor och valberedning (`DEMO_ROLLER`). Behörigheten kommer från `behorighet` i kärnan, samma som i den riktiga appen.
+- Tester i `tester/demo.test.mjs`: åren går ihop, UB blir IB, inget efter dagens datum, betalningarna pekar på verifikationer, bara påhittade adresser, och `DEMO_VYER` täcker varje vy i nyhetslistan, så att testet larmar när en ny funktion saknas i demon.
+- Kvar: påhittade AI-svar (1.97-test.3) och påhittad OneDrive med delning och e-underskrift (1.97-test.4).
+
 ## SIE-inläsning som arkivkopia (testversion 1.97-test.1)
 
 - Under Inställningar, År och arkiv: "Tidigare år från ett annat bokföringsprogram". En eller flera SIE-filer (typ 1–4) läses i webbläsaren och blir låsta arkivkopior (`grovkopia.kalla = 'sie'`).
