@@ -626,6 +626,18 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.95', datum: '2026-11-30',
+    nyheter: [
+      'Rubriken på telefon: linjen genom mitten av Plätts cirkel och din bild går längs överkanten på rutan med året.'
+    ]
+  },
+  {
+    version: '1.95-test.1', datum: '2026-11-30',
+    nyheter: [
+      'Rubriken på telefon: linjen genom mitten av Plätts cirkel och din bild går nu längs överkanten på rutan med året.'
+    ]
+  },
+  {
     version: '1.94', datum: '2026-11-30',
     nyheter: [
       'Årsrapportens underskriftssida fylls i med namn och roll för den ordinarie styrelsen enligt förtroendeuppdragen, en ruta per person, med ort och datum från Årsmötet. Den som inte ska skriva under kan kryssas bort.',
@@ -12218,7 +12230,7 @@ var NYHETER = [
     var h = window.innerWidth <= 700 && un.offsetHeight ? sm.offsetHeight - un.offsetHeight : 0;
     document.documentElement.style.setProperty('--topphojd', h + 'px');
   }
-  // På telefon: Plätts gula cirkel i mitten av mittendelen (föreningens namn, året och OneDrive),
+  // På telefon: Plätts gula cirkel med mitten i höjd med överkanten på årsrutan,
   // och mitten av bilden (och de andras bilder) i samma höjd som mitten av cirkeln.
   function justeraBild() {
     var nv = document.getElementById('narvaro'), pm = document.querySelector('header .platt-marke');
@@ -12226,10 +12238,11 @@ var NYHETER = [
     var sv = pm && pm.querySelector('svg'), sm = document.querySelector('.sidomeny'), fo = document.querySelector('header .forening');
     if (!sv || !sm || !fo) return;
     pm.style.transform = '';
-    var st = document.querySelector('#synkstatus .synk-chip');
-    var topp = fo.getBoundingClientRect().top, botten = st ? st.getBoundingClientRect().bottom : fo.getBoundingClientRect().bottom;
+    // Linjen genom cirklarnas mitt går längs överkanten på årsrutan (utan år: mitten av mittendelen).
+    var ar0 = document.getElementById('valjAr'), st = document.querySelector('#synkstatus .synk-chip');
     var c0 = sv.getBoundingClientRect();
-    var flytt = Math.round((topp + botten) / 2 - (c0.top + c0.height / 2));
+    var mal = ar0 && ar0.offsetHeight ? ar0.getBoundingClientRect().top : (fo.getBoundingClientRect().top + (st ? st.getBoundingClientRect().bottom : fo.getBoundingClientRect().bottom)) / 2;
+    var flytt = Math.round(mal - (c0.top + c0.height / 2));
     pm.style.transform = 'translateY(' + flytt + 'px)';
     if (!nv || !nv.offsetHeight) return;
     var r0 = sm.getBoundingClientRect(), mitt = c0.top + c0.height / 2 + flytt;
