@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Släppt: 2.1 (2026-12-01)
+
+- Huvudversionen får 2.1-test.1 och 2.1-test.2: låsningen fungerar på mobilen efter släckt skärm och omladdning, och förslag på belopp i kronor med ECB:s referenskurs för underlag i utländsk valuta.
+
 ## Valutakurser som förslag (testversion 2.1-test.2)
 
 - `kursUrl`, `tolkaKurs` och `kursForslag` i kärnan; kursen hämtas från Frankfurter (`api.frankfurter.dev`, ECB:s referenskurser, tillåter anrop från webbläsaren) för underlagets datum (aldrig framtiden; helger ger senaste bankdag före). Riksbankens API (`api.riksbank.se`) svarar inte på anrop från andra webbplatser och kan därför inte användas direkt från appen.
