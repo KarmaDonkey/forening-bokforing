@@ -30,3 +30,19 @@ test('aktiv, varning den sista minuten och sedan låst', () => {
   assert.deepEqual(json(K.inaktivitet(start, start + 30 * 60000, 30)), { lage: 'last', kvar: 0 });
   assert.deepEqual(json(K.inaktivitet(start, start + 99 * 60000, 0)), { lage: 'aktiv', kvar: null });
 });
+
+test('pågående arbete räknas som aktivitet i högst 10 minuter', () => {
+  const t = 5_000_000;
+  assert.equal(K.arbeteRaknas(t, t + 9 * 60000), true);
+  assert.equal(K.arbeteRaknas(t, t + 10 * 60000), false);
+  assert.equal(K.arbeteRaknas(null, t), false);
+});
+
+test('en omladdning börjar från den sparade tiden, inte från noll', () => {
+  const nu = 9_000_000;
+  assert.equal(K.startAktivitet(String(nu - 45 * 60000), nu), nu - 45 * 60000);
+  assert.equal(K.startAktivitet(null, nu), nu);
+  assert.equal(K.startAktivitet('skräp', nu), nu);
+  assert.equal(K.startAktivitet(String(nu + 60000), nu), nu);
+  assert.equal(K.inaktivitet(K.startAktivitet(String(nu - 45 * 60000), nu), nu, 15).lage, 'last');
+});

@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Låsningen på mobilen (testversion 2.1-test.1)
+
+- Felet: på mobilen stannar timern när skärmen släcks, och första trycket nollställde den innan tiden kontrollerades. När webbläsaren laddade om sidan började timern från noll.
+- Rättat: `aktivitet` låser om tiden redan har gått (`tidenHarGatt`). Senaste aktivitet sparas i webbläsaren (var tionde sekund, när sidan döljs och vid `pagehide`) och läses vid start (`startAktivitet`); `render` visar låsskärmen direkt om tiden har gått eller låsning pågår. Pågående arbete räknas i högst 10 minuter (`arbeteRaknas`), synkning inte alls. Inloggning nollställer timern.
+
 ## Släppt: 2.0 (2026-12-01)
 
 - Huvudversionen får 2.0-test.1: lås vid inaktivitet (standard 30 minuter) med varning, ny inloggning hos Microsoft för att fortsätta och föreningens val av tid och rensning.

@@ -696,6 +696,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.1-test.1', datum: '2026-12-01',
+    nyheter: [
+      'Rättat: på mobilen låstes Plätt inte efter inaktivitet. När skärmen varit släckt nollställde första trycket timern, och när webbläsaren laddade om sidan började timern om. Nu kontrolleras tiden först, och senaste aktivitet sparas så att Plätt låses direkt om tiden har gått.',
+      'Pågående arbete, som ett AI-utkast, håller Plätt olåst i högst 10 minuter, och synkningen räknas inte som aktivitet.'
+    ]
+  },
+  {
     version: '2.0', datum: '2026-12-01',
     nyheter: [
       'Plätt låses efter 30 minuter utan aktivitet, som en internetbank. En minut innan visas en ruta med nedräkning där du kan välja Fortsätt arbeta. Allt sparas i OneDrive innan låsningen, och för att fortsätta loggar du in med Microsoft igen.',
@@ -2333,6 +2340,12 @@ var NYHETER = [
     if (!f) return e;
     return e && e < f ? e : f;
   }
+  // Pågående arbete (AI, säkerhetskopia, revisionspaket) håller appen öppen i högst 10 minuter. Ett anrop som
+  // avbröts när mobilen somnade ska inte hålla appen olåst hur länge som helst.
+  var LAS_ARBETE_MAX_MIN = 10;
+  function arbeteRaknas(sedan, nu) { return sedan != null && nu - sedan < LAS_ARBETE_MAX_MIN * 60000; }
+  // Senaste aktivitet när sidan startar: den sparade tiden, så att en omladdning inte nollställer timern.
+  function startAktivitet(sparad, nu) { var t = Number(sparad) || 0; return t > 0 && t <= nu ? t : nu; }
   // { lage: 'aktiv' | 'varning' | 'last', kvar: sekunder kvar till låsning }
   function inaktivitet(senastAktiv, nu, minuter) {
     if (!minuter) return { lage: 'aktiv', kvar: null };
@@ -9304,7 +9317,7 @@ var NYHETER = [
     kopplaVerTillBidrag: kopplaVerTillBidrag, slappVerFranBidrag: slappVerFranBidrag, bidragsredovisning: bidragsredovisning, aterrapportUppdrag: aterrapportUppdrag,
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
-    LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet,
+    LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet, arbeteRaknas: arbeteRaknas, startAktivitet: startAktivitet,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
     noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
@@ -9662,28 +9675,37 @@ var NYHETER = [
   // Vem och med vilken version en verifikation registreras (behandlingshistorik).
   // ---------- Lås vid inaktivitet ----------
   var EGEN_LASTID = LSF + 'egen-lastid', AKTIV_NYCKEL = LSF + 'senast-aktiv';
-  var lasNu = { senast: Date.now(), delad: 0, varning: false, timer: null, laser: false };
+  var lasNu = { senast: Date.now(), delad: 0, varning: false, timer: null, laser: false, arbeteSedan: null };
+  try { lasNu.senast = K.startAktivitet(localStorage.getItem(AKTIV_NYCKEL), Date.now()); lasNu.delad = lasNu.senast; } catch (e) { /* tomt */ }
   function egenLastid() { try { return Number(localStorage.getItem(EGEN_LASTID)) || 0; } catch (e) { return 0; } }
   function lasningGaller() { return !DEMO && !OVNING && !revision && !!(od.clientId && od.mapp) && !arLast(); }
   function arLast() { return !DEMO && !OVNING && !revision && !!od.last; }
   function aktuellLastid() { return K.lastidFor(store.forening, egenLastid()); }
+  // Synkningen räknas inte: Plätt sparar ändå allt innan appen låses.
   function arbetarNagot() {
     var upptagen = function (o) { return Object.keys(o || {}).some(function (k) { return !!o[k]; }); };
-    return !!(aiUtkast.arbetar || chatt.arbetar || paketArbetar || kopiaStatus || paketStatus || odNu.synkar || upptagen(bidragArbetar) || upptagen(textstodArbetar));
+    var nu = !!(aiUtkast.arbetar || chatt.arbetar || paketArbetar || kopiaStatus || paketStatus || upptagen(bidragArbetar) || upptagen(textstodArbetar));
+    if (!nu) { lasNu.arbeteSedan = null; return false; }
+    if (lasNu.arbeteSedan == null) lasNu.arbeteSedan = Date.now();
+    return K.arbeteRaknas(lasNu.arbeteSedan, Date.now());
   }
+  function senastAktiv() { var d = 0; try { d = Number(localStorage.getItem(AKTIV_NYCKEL)) || 0; } catch (e) { /* tomt */ } return Math.max(lasNu.senast, d); }
+  function sparaAktivitet() { lasNu.delad = lasNu.senast; try { if (lasNu.senast > (Number(localStorage.getItem(AKTIV_NYCKEL)) || 0)) localStorage.setItem(AKTIV_NYCKEL, String(lasNu.senast)); } catch (e) { /* tomt */ } }
+  function tidenHarGatt() { return lasningGaller() && !lasNu.laser && !arbetarNagot() && K.inaktivitet(senastAktiv(), Date.now(), aktuellLastid()).lage === 'last'; }
   function aktivitet(e) {
+    // Har tiden redan gått (t.ex. när mobilen vaknar och man trycker på skärmen) låses appen i stället för att timern nollställs.
+    if (tidenHarGatt()) { lasAppen(); return; }
     // När varningen visas räknas bara klick och tangenter, så att rutan inte försvinner när musen rör sig mot knappen.
     if (lasNu.varning && (!e || ['pointerdown', 'keydown', 'touchstart'].indexOf(e.type) < 0 || (e.target && e.target.closest && e.target.closest('#lasVarning')))) return;
     lasNu.senast = Date.now();
     if (lasNu.varning) stangLasVarning();
-    // Andra flikar räknar med samma aktivitet. Skrivs högst var tionde sekund.
-    if (lasNu.senast - lasNu.delad > 10000) { lasNu.delad = lasNu.senast; try { localStorage.setItem(AKTIV_NYCKEL, String(lasNu.senast)); } catch (e) { /* tomt */ } }
+    // Andra flikar och nästa sidladdning räknar med samma aktivitet. Skrivs högst var tionde sekund.
+    if (lasNu.senast - lasNu.delad > 10000) sparaAktivitet();
   }
   function kontrolleraInaktivitet() {
     if (!lasningGaller() || lasNu.laser) { if (lasNu.varning) stangLasVarning(); return; }
     if (arbetarNagot()) { lasNu.senast = Date.now(); return; }
-    var delad = 0; try { delad = Number(localStorage.getItem(AKTIV_NYCKEL)) || 0; } catch (e) { /* tomt */ }
-    var l = K.inaktivitet(Math.max(lasNu.senast, delad), Date.now(), aktuellLastid());
+    var l = K.inaktivitet(senastAktiv(), Date.now(), aktuellLastid());
     if (l.lage === 'last') lasAppen();
     else if (l.lage === 'varning') visaLasVarning(l.kvar);
     else if (lasNu.varning) stangLasVarning();
@@ -9743,7 +9765,10 @@ var NYHETER = [
     ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (h) { window.addEventListener(h, aktivitet, { passive: true, capture: true }); });
     var senastRorelse = 0;
     window.addEventListener('mousemove', function (e) { var n = Date.now(); if (n - senastRorelse > 2000) { senastRorelse = n; aktivitet(e); } }, { passive: true });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) kontrolleraInaktivitet(); });
+    // När sidan döljs sparas exakt tid för senaste aktivitet; när den visas igen kontrolleras tiden direkt.
+    document.addEventListener('visibilitychange', function () { if (document.hidden) sparaAktivitet(); else kontrolleraInaktivitet(); });
+    window.addEventListener('pagehide', sparaAktivitet);
+    window.addEventListener('pageshow', kontrolleraInaktivitet);
     // En annan flik som låser appen låser den här också.
     window.addEventListener('storage', function (e) {
       if (e.key !== OD_NYCKEL || !e.newValue) return;
@@ -11545,7 +11570,7 @@ var NYHETER = [
         sparaOd(); location.reload(); return;
       }
     }
-    lasNu.senast = Date.now();
+    lasNu.senast = Date.now(); sparaAktivitet();
     sparaOd();
   }
 
@@ -14195,7 +14220,10 @@ var NYHETER = [
   };
   function render() {
     if (VYALIAS[vy]) VYALIAS[vy]();
-    if (arLast()) {
+    // Har tiden gått när sidan laddas (mobilen laddade om den) låses appen innan något av bokföringen visas.
+    var latt = !arLast() && tidenHarGatt();
+    if (latt) lasAppen();
+    if (arLast() || latt || lasNu.laser) {
       document.getElementById('nav').innerHTML = ''; document.getElementById('undernav').innerHTML = '';
       document.getElementById('main').innerHTML = lasskarmHtml();
       return;
@@ -20355,7 +20383,7 @@ var NYHETER = [
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
-    'las-fortsatt': function () { lasNu.senast = Date.now(); stangLasVarning(); },
+    'las-fortsatt': function () { lasNu.senast = Date.now(); sparaAktivitet(); stangLasVarning(); },
     'las-nu': function () { lasAppen('manuellt'); },
     'las-upp-inloggning': function () { startaInloggning(false, 'upplasning'); },
     'sakerhetskopia': function () {
