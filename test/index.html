@@ -697,6 +697,12 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.2-test.1', datum: '2026-12-01',
+    nyheter: [
+      'Betalningsbevis: en bild av en enskild transaktion från internetbanken (till exempel Transaktionsinformation) läses inte längre in som kontoutdrag, eftersom den saknar saldo och inte kan stämmas av. Den sparas som betalningsbevis, och Plätt föreslår verifikationen med samma belopp och datum så att beviset kan bifogas den.'
+    ]
+  },
+  {
     version: '2.1', datum: '2026-12-01',
     nyheter: [
       'Kvitton och fakturor i euro, dollar och andra valutor får ett förslag på belopp i kronor med Europeiska centralbankens referenskurs för betalningsdagen. Ett tryck på Använd fyller i beloppet, och kursen och källan står i verifikationens text. Vid utlägg gäller beloppet på personens kontoutdrag i första hand.',
@@ -3837,7 +3843,19 @@ var NYHETER = [
 
   // Ett underlag i utländsk valuta där beloppet i kronor inte är känt än (det avgörs av bankens belopp).
   function valutaUtanSek(u) { return !!(u && u.valuta && !u.belopp && u.originalbelopp > 0); }
-  function arBetalbartUnderlag(u) { return u.dokumenttyp !== 'kontoutdrag' && (u.belopp > 0 || valutaUtanSek(u)); }
+  function arBetalbartUnderlag(u) { return u.dokumenttyp !== 'kontoutdrag' && u.dokumenttyp !== 'betalningsbevis' && (u.belopp > 0 || valutaUtanSek(u)); }
+  // Betalningsbevis som inte har bifogats någon verifikation än.
+  function okoppladeBevis(ar) { return (ar.underlag || []).filter(function (u) { return u.dokumenttyp === 'betalningsbevis' && u.verifikation == null; }); }
+  // Verifikationer som kan höra till beviset: samma belopp på ett bankkonto (19xx) inom fem dagar, närmast först.
+  function verifikationerForBevis(ar, u) {
+    if (!u || !(u.belopp > 0)) return [];
+    var tecken = u.riktning === 'intakt' ? 1 : -1;
+    return (ar.verifikationer || []).filter(function (v) {
+      return v.rattar == null && !(ar.verifikationer || []).some(function (x) { return x.rattar === v.nr; }) &&
+        v.rader.some(function (r) { return /^19/.test(r.konto) && r.belopp === tecken * u.belopp; }) &&
+        (!u.datum || Math.abs(dagarMellan(u.datum, v.datum)) <= 5);
+    }).sort(function (a, b) { return Math.abs(dagarMellan(u.datum || a.datum, a.datum)) - Math.abs(dagarMellan(u.datum || b.datum, b.datum)) || a.nr - b.nr; });
+  }
 
   // Kursen som framgår av kronbeloppet och originalbeloppet, t.ex. "354,45 EUR, kurs 11,10". Med kursens källa om den
   // kom från ett kursförslag och kronbeloppet inte har ändrats, t.ex. "kurs 11,21 (ECB 2026-11-27)".
@@ -4227,7 +4245,7 @@ var NYHETER = [
     additionalProperties: false,
     required: ['dokumenttyp', 'motpart', 'datum', 'forfallodatum', 'belopp', 'valuta', 'belopp_sek', 'moms', 'fakturanummer', 'ocr', 'beskrivning', 'riktning', 'foreslaget_konto', 'stalld_till_foreningen', 'osakerhet', 'transaktioner', 'insattningar'],
     properties: {
-      dokumenttyp: { type: 'string', enum: ['faktura', 'kvitto', 'kreditnota', 'kontoutdrag', 'insattningsuppgift', 'annat'] },
+      dokumenttyp: { type: 'string', enum: ['faktura', 'kvitto', 'kreditnota', 'kontoutdrag', 'betalningsbevis', 'insattningsuppgift', 'annat'] },
       motpart: { type: 'string', description: 'Säljare, avsändare eller bidragsgivare.' },
       datum: { type: 'string', description: 'Fakturadatum, köpdatum eller dokumentets datum som ÅÅÅÅ-MM-DD. Tom sträng om det saknas.' },
       forfallodatum: { type: 'string', description: 'Förfallodatum som ÅÅÅÅ-MM-DD, annars tom sträng.' },
@@ -9051,6 +9069,7 @@ var NYHETER = [
       'Föreningen är inte momsregistrerad, så kostnader bokförs med hela beloppet inklusive moms.',
       'Välj foreslaget_konto ur kontoplanen nedan efter vad underlaget gäller, inte efter vem som skickat det. Bidrag (t.ex. LOK-stöd, aktivitetsstöd, RF-bidrag) bokförs på 3980.',
       'Fritidskortet är inget bidrag till föreningen: det är ett barns avgift som betalas med barnets fritidskort, och bokförs som terminsavgift.',
+      'En bild eller PDF av en enskild transaktion eller betalning från bankens app eller internetbank (till exempel Transaktionsinformation, Transaktionsdetaljer, Kontohändelse eller Betalningen är genomförd) är dokumenttyp "betalningsbevis", aldrig "kontoutdrag": motpart = mottagare eller avsändare, datum = transaktionsdatum, belopp = beloppet utan tecken, riktning = utgift för uttag och intakt för insättning, beskrivning = meddelandet, ocr = bankens referens, transaktioner = tom lista.',
       'Kontoplan:',
       ar.kontoplan.filter(function (k) { return Number(k.nr) >= 3000 && Number(k.nr) < 8900; }).map(function (k) { return k.nr + ' ' + k.namn; }).join('\n')
     ].concat(tidigare.length ? [
@@ -9065,6 +9084,19 @@ var NYHETER = [
     var str = function (v) { return v == null ? '' : String(v).trim(); };
     if (t.osakerhet) varningar.push(str(t.osakerhet));
     if (t.stalld_till_foreningen === 'nej') varningar.push('Underlaget verkar inte vara ställt till föreningen.');
+    // En enskild transaktion utan saldo (en bild från internetbanken) kan inte stämmas av och blir aldrig en bankrad,
+    // utan ett betalningsbevis som bifogas verifikationen. Gäller också ett "kontoutdrag" med en enda rad utan saldo.
+    var enRad = t.dokumenttyp === 'kontoutdrag' && (t.transaktioner || []).length === 1 && tolkaBankbelopp(t.transaktioner[0].saldo) == null ? t.transaktioner[0] : null;
+    if (t.dokumenttyp === 'betalningsbevis' || enRad) {
+      var bb = enRad ? tolkaBankbelopp(enRad.belopp) : null;
+      var bbBelopp = enRad ? Math.abs(bb || 0) : Math.abs(tolkaBankbelopp(t.belopp) || 0);
+      return {
+        underlag: { id: opt.id, filnamn: opt.filnamn, dokumenttyp: 'betalningsbevis', motpart: str(t.motpart) || (enRad ? str(enRad.text) : ''),
+          datum: tolkaDatum(enRad ? enRad.datum : t.datum) || tolkaDatum(t.datum) || '', belopp: bbBelopp,
+          riktning: enRad ? (bb > 0 ? 'intakt' : 'utgift') : (t.riktning === 'intakt' ? 'intakt' : 'utgift'), beskrivning: str(t.beskrivning), referens: str(t.ocr) },
+        varningar: varningar.concat(['Det här är en enskild transaktion utan saldo, så den läses inte in som kontoutdrag. Den sparas som betalningsbevis som kan bifogas verifikationen. Läs in kontoutdraget från banken (CSV eller Excel) för att få med transaktionen på kontot.'])
+      };
+    }
     if (t.dokumenttyp === 'kontoutdrag') {
       var rader = (t.transaktioner || []).map(function (x) {
         return { datum: tolkaDatum(x.datum), text: str(x.text), referens: '', belopp: tolkaBankbelopp(x.belopp), saldo: tolkaBankbelopp(x.saldo) };
@@ -9227,7 +9259,7 @@ var NYHETER = [
     taBortUnderlag: taBortUnderlag,
     oppnaUnderlag: oppnaUnderlag,
     valutaUtanSek: valutaUtanSek,
-    valutaText: valutaText, kursUrl: kursUrl, tolkaKurs: tolkaKurs, kursForslag: kursForslag,
+    valutaText: valutaText, okoppladeBevis: okoppladeBevis, verifikationerForBevis: verifikationerForBevis, kursUrl: kursUrl, tolkaKurs: tolkaKurs, kursForslag: kursForslag,
     matchaUnderlag: matchaUnderlag,
     forslagForBankrad: forslagForBankrad,
     bokforKopplat: bokforKopplat,
@@ -12755,6 +12787,13 @@ var NYHETER = [
     if (n.bankrader) {
       setAktivt(K.laggTillUnderlag(aktivt(), n.underlag));
       logga(fil.name + ' (kontoutdrag): ' + importeraRader(n.bankrader, kontoForInlasning(JSON.stringify(n), fil.name)));
+    } else if (n.underlag.dokumenttyp === 'betalningsbevis') {
+      var bu = n.underlag, bArId = arForDatum(bu.datum) || oppetAr();
+      store.ar[bArId] = K.laggTillUnderlag(store.ar[bArId], bu);
+      spara();
+      var passar = K.verifikationerForBevis(store.ar[bArId], bu);
+      logga(fil.name + ': betalningsbevis, ' + (bu.motpart || 'okänd mottagare') + ', ' + kr(bu.belopp) + ' kr' +
+        (passar.length ? '. Passar verifikation ' + passar[0].nr + '; bifoga det under Betalningsbevis att bifoga.' : '. Bifoga det till rätt verifikation under Betalningsbevis att bifoga.'));
     } else {
       var u = n.underlag;
       var regel = K.hittaMotpartsregel(store.motpartsregler, u.motpart);
@@ -14527,6 +14566,31 @@ var NYHETER = [
       (location.protocol === 'file:' || snabb ? '' : '<p class="muted">Finns bokföringen redan i OneDrive, eller ska du läsa en mapp som delats med dig? Koppla appen till OneDrive här:</p>' + vyOneDrive());
   }
 
+  // Betalningsbevis (bilder av enskilda transaktioner) som ska bifogas en verifikation. De blir aldrig bankrader.
+  function betalningsbevisHtml(ar) {
+    var lista = K.okoppladeBevis(ar);
+    if (!lista.length) return '';
+    var alla = (ar.verifikationer || []).slice().reverse();
+    var html = '<h2>Betalningsbevis att bifoga (' + lista.length + ')</h2><p class="faint" style="margin-top:0">Bilder av enskilda transaktioner från internetbanken. De har inget saldo och läses därför inte in som kontoutdrag. Bifoga dem till verifikationen de hör till.</p>';
+    lista.forEach(function (u) {
+      var forslag = K.verifikationerForBevis(ar, u);
+      var vText = function (v) { return 'Ver ' + v.nr + ', ' + v.datum + ': ' + v.text; };
+      html += '<div class="card"><div><strong>' + esc(u.motpart || u.filnamn) + '</strong> · ' + esc(u.datum || '') + ' · ' + (u.riktning === 'intakt' ? '' : '−') + esc(kr(u.belopp)) + ' kr' +
+        (u.beskrivning ? '<div class="faint">' + esc(u.beskrivning) + '</div>' : '') + underlagChip(u) + '</div>' +
+        (lasLage() ? '' : '<div class="row" style="margin-top:8px">' +
+          forslag.slice(0, 3).map(function (v) { return '<button class="btn btn-small" data-action="koppla-bevis" data-id="' + esc(u.id) + '" data-nr="' + v.nr + '">Bifoga till ' + esc(vText(v)) + '</button>'; }).join('') +
+          '<select data-action-change="koppla-bevis-val" data-id="' + esc(u.id) + '" style="width:auto;max-width:100%" aria-label="Välj verifikation"><option value="">' + (forslag.length ? 'Annan verifikation…' : 'Välj verifikation…') + '</option>' +
+          alla.map(function (v) { return '<option value="' + v.nr + '">' + esc(vText(v)) + '</option>'; }).join('') + '</select>' +
+          '<button class="btn btn-secondary btn-small" data-action="ta-bort-underlag" data-id="' + esc(u.id) + '" aria-label="Ta bort betalningsbeviset">×</button></div>') + '</div>';
+    });
+    return html;
+  }
+  function kopplaBevis(id, nr) {
+    setAktivt(K.kopplaUnderlagTillVerifikation(aktivt(), Number(nr), id, new Date().toISOString()));
+    render();
+    visa('Betalningsbeviset är bifogat verifikation ' + nr + '.');
+  }
+
   function underlagChip(u) {
     return '<button class="tag knapp-tag" data-action="visa-fil" data-id="' + esc(u.id) + '" title="Visa ' + esc(u.filnamn) + '">' + esc(u.filnamn) + '</button>';
   }
@@ -14624,6 +14688,7 @@ var NYHETER = [
       });
       html += '</tbody></table></div>';
     }
+    html += betalningsbevisHtml(ar);
     html += vyUtlagg(ar);
 
     K.bankkontonIAr(ar).forEach(function (konto) {
@@ -14719,10 +14784,10 @@ var NYHETER = [
       }).join(' ') + '</p>';
     }
     if (!lasLage() && v.rattar == null) {
-      var vantande = K.oppnaUnderlag(ar);
+      var vantande = K.oppnaUnderlag(ar).concat(K.okoppladeBevis(ar));
       html += '<div class="row ej-utskrift" style="margin:6px 0"><button class="btn btn-secondary btn-small" data-action="bifoga-fil" data-nr="' + v.nr + '">Bifoga fil</button>' +
         (vantande.length ? '<select data-action-change="koppla-ver" data-nr="' + v.nr + '" style="width:auto;max-width:100%"><option value="">Koppla väntande underlag…</option>' +
-          vantande.map(function (u) { return '<option value="' + esc(u.id) + '">' + esc((u.datum || '') + ' ' + (u.motpart || u.filnamn)) + ' ' + kr(u.belopp) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+          vantande.map(function (u) { return '<option value="' + esc(u.id) + '">' + esc((u.datum || '') + ' ' + (u.motpart || u.filnamn)) + ' ' + kr(u.belopp) + (u.dokumenttyp === 'betalningsbevis' ? ' (betalningsbevis)' : '') + '</option>'; }).join('') + '</select>' : '') + '</div>';
     }
     if (v.underlagKommentar) html += '<p class="faint">' + esc(v.underlagKommentar) + '</p>';
     if (v.registrerad) html += '<p class="faint">Registrerad ' + esc(lokalTid(v.registrerad)) + (v.av ? ' av ' + esc(namnFor(v.av)) + (namnFor(v.av) !== v.av ? ' (' + esc(v.av) + ')' : '') : '') + (v.version ? ', Plätt ' + esc(v.version) : '') + '</p>';
@@ -19578,6 +19643,11 @@ var NYHETER = [
         spara();
       } catch (err) { visa(err.message, true); }
     }
+    if (t.dataset.actionChange === 'koppla-bevis-val' && t.value) {
+      if (lasLage()) { visa('Endast läsning.', true); return; }
+      try { kopplaBevis(t.dataset.id, t.value); } catch (err) { visa(err.fel ? err.fel.join(' ') : err.message, true); }
+      return;
+    }
     if (t.dataset.actionChange === 'koppla-ver' && t.value) {
       if (lasLage()) { visa('Endast läsning.', true); return; }
       try {
@@ -20462,6 +20532,7 @@ var NYHETER = [
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
+    'koppla-bevis': function (t) { kopplaBevis(t.dataset.id, t.dataset.nr); },
     'anvand-kurs': function (t) {
       var u = (aktivt().underlag || []).find(function (x) { return x.id === t.dataset.id; });
       var url = u && K.kursUrl(u.valuta, u.datum, idag()), c = url && kurser[url], f = c && c.kurs && K.kursForslag(u, c);
