@@ -269,6 +269,17 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Systemdokumentation och behandlingshistorik (från 1.99-test.1)
+
+Bokföringslagen 5 kap. 11 § och BFNAR 2013:2 kapitel 9 kräver systemdokumentation och behandlingshistorik. Plätt räknas inte som ett enkelt system (punkt 9.5) när moms, fakturor eller regler för kontering används, så den fullständiga dokumentationen behövs då.
+
+- [x] Steg 1 (1.99-test.1): logg över ändringar i systemet. `systemlage`, `systemandringar` och `uppdateraSystemlogg` jämför årets sparade läge (kontoplan, regler för bankrader och motparter, moms, Plätt-version) och loggar skillnaderna i `ar.systemlogg` med tid, e-post och version. Körs när appen visas och innan den sparar; arkivkopior och helt låsta år ändras inte. Rutan Ändringar i bokföringssystemet under År och arkiv.
+- [x] Steg 2 (1.99-test.1): varje ny verifikation får `av` (e-post) och `version` utöver `registrerad`, även rättelser, momsavräkning, årets resultat och resultatdisposition. Visas i verifikationen och som signatur i SIE-exporten.
+- [ ] Steg 3: behandlingshistorik att visa och skriva ut (verifikationer i registreringsordning med systemloggen och låsningarna).
+- [ ] Steg 4: systemdokumentationen (`arEnkeltSystem`, `systemdokumentation`), kort eller fullständig, under År och arkiv.
+- [ ] Steg 5: arkivplan och säkerhetskopia på annan plats, med påminnelse i bokslutet.
+- [ ] Steg 6: med i bokslutet och revisionspaketet; PDF:er sparas i årets mapp när året låses.
+
 ## Släppt: 1.98 (2026-12-01)
 
 - Huvudversionen får testversionerna 1.98-test.1 till 1.98-test.17: Bidrag (Bidragskollen, Ansökningar, guide, AI-utkast, sökning och återrapport), rollen medlemsansvarig med logg och Ångra, rollöversikten, Tyck till, stekpannan och rättelserna för långa texter och långa AI-svar.
