@@ -275,8 +275,8 @@ Bokföringslagen 5 kap. 11 § och BFNAR 2013:2 kapitel 9 kräver systemdokumenta
 
 - [x] Steg 1 (1.99-test.1): logg över ändringar i systemet. `systemlage`, `systemandringar` och `uppdateraSystemlogg` jämför årets sparade läge (kontoplan, regler för bankrader och motparter, moms, Plätt-version) och loggar skillnaderna i `ar.systemlogg` med tid, e-post och version. Körs när appen visas och innan den sparar; arkivkopior och helt låsta år ändras inte. Rutan Ändringar i bokföringssystemet under År och arkiv.
 - [x] Steg 2 (1.99-test.1): varje ny verifikation får `av` (e-post) och `version` utöver `registrerad`, även rättelser, momsavräkning, årets resultat och resultatdisposition. Visas i verifikationen och som signatur i SIE-exporten.
-- [ ] Steg 3: behandlingshistorik att visa och skriva ut (verifikationer i registreringsordning med systemloggen och låsningarna).
-- [ ] Steg 4: systemdokumentationen (`arEnkeltSystem`, `systemdokumentation`), kort eller fullständig, under År och arkiv.
+- [x] Steg 3 (1.99-test.2): `behandlingshistorik(ar)` ger verifikationerna i registreringsordning (utan registreringstid först) med systemloggen och låsningarna; `behandlingshistorikDokument` med filter (allt, poster, system). PDF via `dokumentPdf`, som visar ett dokument från kärnan (rubriker, stycken, listor, tabeller).
+- [x] Steg 4 (1.99-test.2): `arEnkeltSystem` (punkt 9.5: moms, fakturor och kvitton i Plätt eller regler för kontering gör systemet icke enkelt), `arkivplan` och `systemdokumentation`: kort (om bokföringen, verifikationer och rättelser, läsbar form, behandlingshistorik, arkivplan, roller) eller fullständig (även kontoplan, sammanställning, samlingsplan och flöden, behandlingsregler). Rutan Systemdokumentation och behandlingshistorik under År och arkiv.
 - [ ] Steg 5: arkivplan och säkerhetskopia på annan plats, med påminnelse i bokslutet.
 - [ ] Steg 6: med i bokslutet och revisionspaketet; PDF:er sparas i årets mapp när året låses.
 
