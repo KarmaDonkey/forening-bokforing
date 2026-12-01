@@ -277,8 +277,8 @@ Bokföringslagen 5 kap. 11 § och BFNAR 2013:2 kapitel 9 kräver systemdokumenta
 - [x] Steg 2 (1.99-test.1): varje ny verifikation får `av` (e-post) och `version` utöver `registrerad`, även rättelser, momsavräkning, årets resultat och resultatdisposition. Visas i verifikationen och som signatur i SIE-exporten.
 - [x] Steg 3 (1.99-test.2): `behandlingshistorik(ar)` ger verifikationerna i registreringsordning (utan registreringstid först) med systemloggen och låsningarna; `behandlingshistorikDokument` med filter (allt, poster, system). PDF via `dokumentPdf`, som visar ett dokument från kärnan (rubriker, stycken, listor, tabeller).
 - [x] Steg 4 (1.99-test.2): `arEnkeltSystem` (punkt 9.5: moms, fakturor och kvitton i Plätt eller regler för kontering gör systemet icke enkelt), `arkivplan` och `systemdokumentation`: kort (om bokföringen, verifikationer och rättelser, läsbar form, behandlingshistorik, arkivplan, roller) eller fullständig (även kontoplan, sammanställning, samlingsplan och flöden, behandlingsregler). Rutan Systemdokumentation och behandlingshistorik under År och arkiv.
-- [ ] Steg 5: arkivplan och säkerhetskopia på annan plats, med påminnelse i bokslutet.
-- [ ] Steg 6: med i bokslutet och revisionspaketet; PDF:er sparas i årets mapp när året låses.
+- [x] Steg 5 (1.99-test.3): säkerhetskopia (zip) med bokföringsfilen, och per år SIE, systemdokumentation, behandlingshistorik och underlag; nedladdning med egen knapp när den är klar. `noteraKopia` sparar tid och e-post i `store.sakerhetskopior`; `kopiaKontroll` i bokslutets kontrollista (klar när kopian är nyare än årets senaste registrering). Arkivplanen finns i systemdokumentationen (`arkivplan`).
+- [x] Steg 6 (1.99-test.3): när året låses helt sparas systemdokumentationen och behandlingshistoriken som PDF i årets mapp i OneDrive (`sparaArsdokument`, ersätter tidigare versioner). Revisionspaketet har båda i mappen Rapporter. Inte provat mot en riktig OneDrive här.
 
 ## Släppt: 1.98 (2026-12-01)
 

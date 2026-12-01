@@ -688,6 +688,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.99-test.3', datum: '2026-12-01',
+    nyheter: [
+      'Säkerhetskopia att förvara på annan plats: under Inställningar, År och arkiv skapar Plätt en zip-fil med bokföringen för alla år, SIE-filer, underlagen, systemdokumentationen och behandlingshistoriken. Plätt kommer ihåg när och av vem den senaste kopian sparades.',
+      'Bokslutets kontrollista påminner om en säkerhetskopia som är nyare än årets senaste verifikation.',
+      'När ett räkenskapsår låses sparas systemdokumentationen och behandlingshistoriken som PDF i årets mapp i OneDrive, och revisionspaketet innehåller båda.'
+    ]
+  },
+  {
     version: '1.99-test.2', datum: '2026-12-01',
     nyheter: [
       'Systemdokumentation: under Inställningar, År och arkiv tar Plätt fram föreningens systemdokumentation som PDF. Plätt avgör om bokföringen är ett enkelt system (kort dokumentation) eller inte (fullständig, med kontoplan, informationsflöden, regler för kontering, arkivplan och roller).',
@@ -2828,7 +2836,19 @@ var NYHETER = [
     };
   }
 
-  function bokslutsKontroller(ar) {
+  // Säkerhetskopia på annan plats (BFNAR 2013:2 punkt 8.2). kopior = [{ tid, av }]. Klar om en kopia sparats efter årets senaste registrering.
+  function noteraKopia(kopior, post) { return (kopior || []).concat([{ tid: post.tid || null, av: String(post.av || '').trim().toLowerCase() }]).slice(-20); }
+  function kopiaKontroll(ar, kopior) {
+    var senastReg = (ar.verifikationer || []).reduce(function (m, v) { return v.registrerad && v.registrerad > m ? v.registrerad : m; }, '');
+    var senastKopia = (kopior || []).reduce(function (m, k) { return k.tid && k.tid > m ? k.tid : m; }, '');
+    var klar = !!senastKopia && senastKopia >= (senastReg || ar.start);
+    return { id: 'kopia', klar: klar, varning: true, senast: senastKopia || null,
+      text: klar ? 'En säkerhetskopia sparades ' + senastKopia.slice(0, 10) + ', efter årets senaste verifikation.'
+        : (senastKopia ? 'Senaste säkerhetskopian sparades ' + senastKopia.slice(0, 10) + ', före årets senaste verifikation.' : 'Ingen säkerhetskopia har sparats.') + ' Spara en och förvara den på en annan plats än OneDrive.' };
+  }
+
+  function bokslutsKontroller(ar, opt) {
+    opt = opt || {};
     var obokforda = oppnaBankrader(ar).length;
     var avst = samladAvstamning(ar);
     var utanUnderlag = kontroller(ar).filter(function (w) { return w.typ === 'saknarUnderlag'; }).length;
@@ -2845,6 +2865,7 @@ var NYHETER = [
       { id: 'balans', klar: balansrakning(ar).balanserar, text: balansrakning(ar).balanserar ? 'Balansräkningen går ihop.' : 'Balansräkningen går inte ihop.' },
       { id: 'resultat', klar: (s['8999'] || 0) !== 0 || resultat === 0,
         text: (s['8999'] || 0) !== 0 ? 'Årets resultat är bokfört mot eget kapital.' : resultat === 0 ? 'Årets resultat är noll.' : 'Årets resultat (' + formatBelopp(resultat) + ' kr) är inte bokfört mot eget kapital än.' },
+      kopiaKontroll(ar, opt.kopior),
       { id: 'last', klar: ar.lastTom === ar.slut, text: ar.lastTom === ar.slut ? 'Året är låst.' : 'Året är inte låst.' }
     ];
     return lista;
@@ -9228,7 +9249,7 @@ var NYHETER = [
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
-    behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
+    noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
@@ -14652,8 +14673,9 @@ var NYHETER = [
   function vyBokslut(ar) {
     if (ar.grovkopia) return vyGrovkopia(ar);
     var namn = K.arNamn(ar);
-    var lista = K.bokslutsKontroller(ar);
+    var lista = K.bokslutsKontroller(ar, { kopior: store.sakerhetskopior });
     var steg = {
+      kopia: kopiaKnapp(true) + '<span id="kopiaStatus" class="faint">' + esc(kopiaStatus || '') + '</span>',
       bank: '<button class="btn btn-secondary btn-small" data-vy="inlasning">Gå till Läs in</button>',
       avstamning: '<button class="btn btn-secondary btn-small" data-action="till-bankavstamning">Visa bankavstämning</button>',
       underlag: '<button class="btn btn-secondary btn-small" data-vy="verifikationer">Visa verifikationer</button>',
@@ -15243,11 +15265,86 @@ var NYHETER = [
         : '<p class="faint" style="margin-bottom:0">Inga ändringar loggade för ' + esc(K.arNamn(ar)) + ' ännu.</p>') + '</div>';
   }
 
+  var kopiaStatus = null, kopiaKlar = null;
+  function kopiaKnapp(liten) {
+    return kopiaKlar ? '<button class="btn' + (liten ? ' btn-small' : '') + '" data-action="sakerhetskopia-ladda">Ladda ner säkerhetskopian</button>'
+      : '<button class="btn' + (liten ? ' btn-secondary btn-small' : '') + '" data-action="sakerhetskopia"' + (kopiaStatus ? ' disabled' : '') + '>' + (liten ? 'Spara säkerhetskopia' : 'Spara säkerhetskopia (zip)') + '</button>';
+  }
+  function kopiaRad() {
+    var k = (store.sakerhetskopior || []).slice(-1)[0];
+    return k ? '<span class="faint">Senaste säkerhetskopia: ' + esc(lokalTid(k.tid)) + (k.av ? ' av ' + esc(namnFor(k.av)) : '') + '.</span>' : '<span class="faint">Ingen säkerhetskopia sparad ännu.</span>';
+  }
+  function behandlingshistorikFor(ar, filter) {
+    return K.behandlingshistorikDokument(ar, { forening: store.forening, filter: filter || 'alla', tid: lokalTid, namn: function (e) { var n = namnFor(e); return n !== e ? n + ' (' + e + ')' : e; } });
+  }
+  function systemOptFor(arId) { return Object.assign(systemOpt(), { arId: arId }); }
+  // Allt i en zip-fil: bokföringsfilen, SIE och dokument per år, underlagen och en läs mig-fil.
+  async function skapaSakerhetskopia() {
+    var JSZip = await laddaJsZip(), zip = new JSZip();
+    var steg = function (t) { kopiaStatus = t; var el = document.getElementById('kopiaStatus'); if (el) el.textContent = t; };
+    zip.file('Föreningsbokföring.json', JSON.stringify(bokforingsdata(), null, 2));
+    var ids = Object.keys(store.ar).sort(), saknas = [];
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i], ar = store.ar[id], namn = arFilnamn(ar), mapp = K.sakertNamn(namn) + '/';
+      steg('Förbereder ' + K.arNamn(ar) + '…');
+      if (!ar.grovkopia) {
+        zip.file(mapp + K.sakertNamn('Bokföring ' + namn + '.se'), K.tillCp437(K.sieExport(ar, { forening: store.forening, genererad: idag() })));
+        zip.file(mapp + K.sakertNamn('Systemdokumentation ' + namn + '.pdf'), await dokumentPdf(K.systemdokumentation(ar, systemOptFor(id))));
+        zip.file(mapp + K.sakertNamn('Behandlingshistorik ' + namn + '.pdf'), await dokumentPdf(behandlingshistorikFor(ar)));
+      }
+      var lista = ar.underlag || [];
+      for (var j = 0; j < lista.length; j++) {
+        steg('Hämtar underlag ' + (j + 1) + ' av ' + lista.length + ' för ' + K.arNamn(ar) + '…');
+        var rec = await hamtaFil(lista[j].id).catch(function () { return null; });
+        if (!rec && odAnslutet()) rec = await hamtaFilFranOneDrive(lista[j].id).catch(function () { return null; });
+        if (rec) zip.file(mapp + K.underlagSokvag(id, lista[j]).split('/').slice(1).join('/'), rec.blob); else saknas.push(K.arNamn(ar) + ': ' + lista[j].filnamn);
+      }
+    }
+    zip.file('Läs mig.txt', [
+      'Säkerhetskopia av bokföringen för ' + (store.forening.namn || 'föreningen') + '.',
+      'Sparad ' + lokalTid(new Date().toISOString()) + ' med Plätt ' + VERSIONER[0].version + (mig() ? ' av ' + mig() : '') + '.',
+      '',
+      'Förvara kopian på en annan plats än föreningens OneDrive (BFNAR 2013:2 punkt 8.2) och spara räkenskapsinformationen i sju år.',
+      'Föreningsbokföring.json kan läsas in i Plätt under Inställningar, År och arkiv, Läs in säkerhetskopia.',
+      'Varje år har en mapp med SIE-filen (för andra bokföringsprogram), systemdokumentationen, behandlingshistoriken och underlagen.',
+      'Medlemsregistret ingår inte, eftersom det innehåller personuppgifter.',
+      saknas.length ? '\r\nUnderlag som inte kunde hämtas: ' + saknas.join('; ') : ''
+    ].join('\r\n'));
+    steg('Packar…');
+    var blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    kopiaStatus = null;
+    return { blob: blob, saknas: saknas };
+  }
+  // När ett år låses sparas systemdokumentationen och behandlingshistoriken som PDF i årets mapp i OneDrive.
+  async function sparaArsdokument(arId) {
+    var ar = store.ar[arId];
+    if (!ar || ar.grovkopia || !odAnslutet() || DEMO || OVNING) return false;
+    var namn = arFilnamn(ar), mapp = K.sakertNamn(String(arId).replace('/', '-'));
+    var filer = [['Systemdokumentation ' + namn + '.pdf', await dokumentPdf(K.systemdokumentation(ar, systemOptFor(arId)))],
+      ['Behandlingshistorik ' + namn + '.pdf', await dokumentPdf(behandlingshistorikFor(ar))]];
+    await sakerstallMapp(mapp);
+    for (var i = 0; i < filer.length; i++) {
+      await graf(iMappen(mapp + '/' + K.sakertNamn(filer[i][0])) + '/content?@microsoft.graph.conflictBehavior=replace', { method: 'PUT', body: filer[i][1] });
+    }
+    return true;
+  }
+  function efterLasning(arId) {
+    var ar = store.ar[arId];
+    if (!ar || ar.lastTom !== ar.slut) return;
+    sparaArsdokument(arId).then(function (sparat) {
+      if (sparat) visa('Räkenskapsåret ' + K.arNamn(ar) + ' är låst. Systemdokumentationen och behandlingshistoriken är sparade som PDF i årets mapp i OneDrive.');
+    }, function (err) { visa('Året är låst, men systemdokumentationen kunde inte sparas i OneDrive: ' + err.message + ' Den kan sparas under År och arkiv.', true); });
+  }
+
   function vyArkivRest(ar) {
     var html = '';
     html += '<h2>Säkerhetskopia och export</h2><div class="card"><p>' + (odAnslutet()
       ? 'Bokföringen och underlagen sparas i OneDrive. En säkerhetskopia (JSON) är ändå bra att ta ibland, till exempel inför årsbokslutet.'
-      : 'Bokföringen sparas bara i den här webbläsaren. Exportera en säkerhetskopia regelbundet, eller koppla appen till OneDrive ovan. Inlästa filer ingår inte i säkerhetskopian.') + '</p><div class="row">' +
+      : 'Bokföringen sparas bara i den här webbläsaren. Exportera en säkerhetskopia regelbundet, eller koppla appen till OneDrive ovan.') +
+      '</p><p><strong>Säkerhetskopia att förvara på annan plats.</strong> En zip-fil med bokföringen för alla år, SIE-filer, underlagen, systemdokumentationen och behandlingshistoriken. ' +
+      'Spara den på ett annat ställe än föreningens OneDrive, till exempel ett USB-minne eller en annan molntjänst (BFNAR 2013:2 punkt 8.2). ' + kopiaRad() + '</p><div class="row">' +
+      kopiaKnapp(false) + '<span id="kopiaStatus" class="faint">' + esc(kopiaStatus || '') + '</span></div>' +
+      '<p class="faint" style="margin-bottom:6px">Bara bokföringsfilen, eller ett år som SIE-fil:</p><div class="row">' +
       '<button class="btn btn-secondary" data-action="exportera">Exportera allt (JSON)</button>' +
       '<button class="btn btn-secondary" data-action="importera">Läs in säkerhetskopia</button>' +
       (ar.grovkopia ? '' : '<button class="btn btn-secondary" data-action="sie">Exportera ' + esc(K.arNamn(ar)) + ' som SIE 4</button>') + '</div></div>';
@@ -17782,6 +17879,9 @@ var NYHETER = [
     if (!ar.grovkopia) {
       try { zip.file('Rapporter/' + arsmoteFilnamn(ar), await skapaArsmotePdf(ar)); } catch (e) { /* årsmöteshandlingarna är frivilliga */ }
       zip.file(K.sakertNamn('Bokföring ' + namn.replace('/', '-') + '.se'), K.tillCp437(K.sieExport(ar, { forening: store.forening, genererad: idag() })));
+      steg('Skapar systemdokumentation och behandlingshistorik…');
+      zip.file('Rapporter/' + K.sakertNamn('Systemdokumentation ' + namn.replace('/', '-') + '.pdf'), await dokumentPdf(K.systemdokumentation(ar, systemOptFor(arId))));
+      zip.file('Rapporter/' + K.sakertNamn('Behandlingshistorik ' + namn.replace('/', '-') + '.pdf'), await dokumentPdf(behandlingshistorikFor(ar)));
     }
     var lista = ar.underlag || [];
     for (var j = 0; j < lista.length; j++) {
@@ -17801,7 +17901,7 @@ var NYHETER = [
       '2. Tryck på "Öppna revisionspaket" och välj den här zip-filen.',
       '3. Läs verifikationer, huvudbok och rapporter, och öppna underlagen genom att trycka på dem.',
       '',
-      'Rapporterna finns också som PDF i mappen Rapporter, och underlagen i mappen Underlag.',
+      'Rapporterna finns också som PDF i mappen Rapporter, tillsammans med systemdokumentationen och behandlingshistoriken. Underlagen ligger i mappen Underlag.',
       ar.grovkopia ? '' : 'Filen med ändelsen .se är bokföringen i SIE-format, för den som har ett eget redovisningsprogram.',
       saknas.length ? '\nUnderlag som saknas i paketet: ' + saknas.join(', ') : '',
       '',
@@ -18816,7 +18916,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -20052,14 +20152,31 @@ var NYHETER = [
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
+    'sakerhetskopia': function () {
+      if (kopiaStatus) return;
+      kopiaStatus = 'Börjar…'; render();
+      skapaSakerhetskopia().then(function (res) {
+        kopiaKlar = { blob: res.blob, namn: 'sakerhetskopia-plattbokforing-' + idag() + '.zip' };
+        render();
+        visa('Säkerhetskopian är klar. Tryck på Ladda ner säkerhetskopian och flytta filen till en annan plats än OneDrive.' + (res.saknas.length ? ' Underlag som inte kunde hämtas: ' + res.saknas.join('; ') + '.' : ''), !!res.saknas.length);
+      }, function (err) { kopiaStatus = null; render(); visa('Säkerhetskopian kunde inte skapas: ' + err.message, true); });
+    },
+    'sakerhetskopia-ladda': function () {
+      if (!kopiaKlar) return;
+      laddaNer(kopiaKlar.namn, kopiaKlar.blob, 'application/zip');
+      kopiaKlar = null;
+      try { localStorage.setItem(LSF + 'senaste-kopia', idag()); } catch (e) { /* tomt */ }
+      if (!lasLage()) { store.sakerhetskopior = K.noteraKopia(store.sakerhetskopior, { tid: new Date().toISOString(), av: mig() }); spara(); }
+      meddelande = null; render();
+      visa('Säkerhetskopian är sparad i Hämtade filer. Flytta den till en annan plats än OneDrive.');
+    },
     'visa-systemdok': function () {
       var ar = aktivt();
       dokumentPdf(K.systemdokumentation(ar, systemOpt())).then(function (blob) { visaPdf(blob, 'Systemdokumentation ' + arFilnamn(ar) + '.pdf'); }, function (err) { visa(err.message, true); });
     },
     'visa-behandlingshistorik': function () {
       var ar = aktivt(), filter = (document.getElementById('bhFilter') || {}).value || 'alla';
-      var dok = K.behandlingshistorikDokument(ar, { forening: store.forening, filter: filter, tid: lokalTid, namn: function (e) { var n = namnFor(e); return n !== e ? n + ' (' + e + ')' : e; } });
-      dokumentPdf(dok).then(function (blob) { visaPdf(blob, 'Behandlingshistorik ' + arFilnamn(ar) + '.pdf'); }, function (err) { visa(err.message, true); });
+      dokumentPdf(behandlingshistorikFor(ar, filter)).then(function (blob) { visaPdf(blob, 'Behandlingshistorik ' + arFilnamn(ar) + '.pdf'); }, function (err) { visa(err.message, true); });
     },
     'tycktill-typ': function (t) {
       tyckTillTyp = t.dataset.typ;
@@ -20770,6 +20887,7 @@ var NYHETER = [
       if (!window.confirm('Lås hela räkenskapsåret ' + K.arNamn(ar) + '? Därefter kan inget bokföras med datum i året. (En upplåsning går att göra men loggas.)')) return;
       setAktivt(K.lasPeriod(ar, ar.slut, new Date().toISOString()));
       visa('Räkenskapsåret ' + K.arNamn(ar) + ' är låst.');
+      efterLasning(store.aktivt);
     },
     'bokfor-disposition': function (t) {
       var id = t.dataset.ar;
@@ -20919,6 +21037,7 @@ var NYHETER = [
       if (!window.confirm('Lås allt till och med ' + datum + '? Därefter går det inte att bokföra eller ändra något med datum till och med ' + datum + '.')) return;
       setAktivt(K.lasPeriod(aktivt(), datum, new Date().toISOString()));
       visa('Perioden är låst till och med ' + datum + '.');
+      efterLasning(store.aktivt);
     },
     'las-upp': function () {
       var ar = aktivt();
