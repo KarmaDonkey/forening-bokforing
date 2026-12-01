@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Släppt: 1.98 (2026-12-01)
+
+- Huvudversionen får testversionerna 1.98-test.1 till 1.98-test.17: Bidrag (Bidragskollen, Ansökningar, guide, AI-utkast, sökning och återrapport), rollen medlemsansvarig med logg och Ångra, rollöversikten, Tyck till, stekpannan och rättelserna för långa texter och långa AI-svar.
+
 ## Tyck till som egen sida (testversion 1.98-test.17)
 
 - Vyn `tyck-till` (`vyTyckTill`) ligger under Inställningar efter Om Plätt, med ikon i undermenyn (`FLIK_IKON`). Typen väljs med tre knappar med ikoner (`tycktill-typ`). Länken i sidomenyns fot är borttagen; Om Plätt och Fråga Plätt länkar till sidan.
