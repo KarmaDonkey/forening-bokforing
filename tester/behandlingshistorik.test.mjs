@@ -168,3 +168,29 @@ describe('systemdokumentation', () => {
     assert.deepEqual(json(d.avsnitt[9].tabell.rader), [['Kim (kim@exempel.se)', 'Kassör']]);
   });
 });
+
+describe('säkerhetskopia på annan plats', () => {
+  const rader = [{ konto: '1930', belopp: 10000 }, { konto: '3100', belopp: -10000 }];
+  const ar = K.bokfor(nyttAr(), { datum: '2026-02-01', text: 'Avgift', rader, registrerad: '2026-02-01T09:00:00.000Z' }).ar;
+
+  test('noteraKopia sparar tid och e-post och högst 20 kopior', () => {
+    let k = [];
+    for (let i = 0; i < 22; i++) k = K.noteraKopia(k, { tid: '2026-03-' + String(i + 1).padStart(2, '0') + 'T10:00:00.000Z', av: 'Kim@Exempel.se' });
+    assert.equal(k.length, 20);
+    assert.equal(k[19].av, 'kim@exempel.se');
+    assert.match(k[0].tid, /^2026-03-03/);
+  });
+
+  test('kontrollen är klar bara om kopian är nyare än årets senaste verifikation', () => {
+    assert.equal(K.kopiaKontroll(ar, []).klar, false);
+    assert.match(K.kopiaKontroll(ar, []).text, /^Ingen säkerhetskopia har sparats\. Spara en/);
+    const fore = K.kopiaKontroll(ar, [{ tid: '2026-01-15T10:00:00.000Z' }]);
+    assert.equal(fore.klar, false);
+    assert.match(fore.text, /sparades 2026-01-15, före årets senaste verifikation/);
+    const efter = K.kopiaKontroll(ar, [{ tid: '2026-01-15T10:00:00.000Z' }, { tid: '2026-02-02T10:00:00.000Z' }]);
+    assert.equal(efter.klar, true);
+    assert.equal(efter.varning, true);
+    assert.match(efter.text, /sparades 2026-02-02, efter/);
+    assert.equal(K.bokslutsKontroller(ar, { kopior: [{ tid: '2026-02-02T10:00:00.000Z' }] }).find((x) => x.id === 'kopia').klar, true);
+  });
+});

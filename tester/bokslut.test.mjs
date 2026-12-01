@@ -46,7 +46,7 @@ test('resultatdisposition i nästa år, en gång', () => {
 test('bokslutskontroller', () => {
   let ar = aret();
   const k1 = Object.fromEntries(K.bokslutsKontroller(ar).map((x) => [x.id, x.klar]));
-  eq(k1, { bank: true, avstamning: false, underlag: false, balans: true, resultat: false, last: false });
+  eq(k1, { bank: true, avstamning: false, underlag: false, balans: true, resultat: false, kopia: false, last: false });
   ar = K.bokfor(ar, K.aretsResultatUtkast(ar)).ar;
   ar = K.lasPeriod(ar, '2030-12-31');
   const k2 = Object.fromEntries(K.bokslutsKontroller(ar).map((x) => [x.id, x.klar]));
