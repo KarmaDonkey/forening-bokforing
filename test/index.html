@@ -686,6 +686,17 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98', datum: '2026-12-01',
+    nyheter: [
+      'Bidrag: en ny del i menyn. Bidragskollen visar vilka bidrag och stöd som kan passa föreningen och när fristerna är. Under Ansökningar finns en guide steg för steg, vad som behövs, AI-utkast till ansökan och återrapport, påminnelser och kopplingen till bokföringen. AI-hjälpen kan också söka på nätet efter fler stiftelser och stipendier.',
+      'Ny roll: medlemsansvarig. Tränare eller den som har hand om medlemmarna kan lägga till och rätta medlemmar och betalare utan att kunna ändra bokföringen. Ändringar loggas, kan ångras och visas på Översikt, och ändringar som görs samtidigt slås ihop rad för rad.',
+      'Under Inställningar, År och arkiv visar en tabell vad varje roll får se och göra.',
+      'Tyck till: en egen sida under Inställningar, direkt under Om Plätt. Skriv om något inte fungerar, om förslag eller frågor, så öppnas ett färdigt mejl till Plätts support. Föreningens namn och org.nr följer med om du vill, men inga belopp, medlemmar eller bokföring.',
+      'När Plätt arbetar steks en plätt i pannan.',
+      'Rättat: Förklara enkelt klarar långa texter som hela stadgar, och långa granskningar med Claude avbryts inte längre efter tio minuter.'
+    ]
+  },
+  {
     version: '1.98-test.17', datum: '2026-12-01',
     nyheter: [
       'Tyck till har en egen sida under Inställningar, direkt under Om Plätt, med ikoner och tre knappar för vad det gäller: Något fungerar inte, Förslag eller Fråga.'
@@ -1938,6 +1949,9 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.98', rubrik: 'Bidrag', text: 'Se vilka bidrag som kan passa föreningen och när fristerna är, och få hjälp steg för steg med ansökan och återrapporten.', vy: 'b-kollen', roller: STYR },
+  { version: '1.98', rubrik: 'Ny roll: medlemsansvarig', text: 'Låt tränare eller den som har hand om medlemmarna rätta i medlemsregistret utan att kunna ändra bokföringen. Ändringar kan ångras.', vy: 'm-lista', roller: ['admin', 'kassor', 'medlemsansvarig'] },
+  { version: '1.98', rubrik: 'Tyck till', text: 'Fungerar något inte, eller saknar du något? Skriv till Plätts support direkt från appen.', vy: 'tyck-till' },
   { version: '1.97', rubrik: 'Tidigare år från andra bokföringsprogram', text: 'Läs in SIE-filer från till exempel Fortnox, Visma eller Bokio. Varje år blir en låst arkivkopia, och nästa år kan börja med ingående balans från den.', vy: 'arkiv', roller: BOK },
   { version: '1.97', rubrik: 'Hjälp att läsa texter', text: 'Förklara enkelt skriver om protokoll, handlingar, stadgar och ärenden på lättläst svenska. Under Min sida kan du välja ett språk och få texterna översatta.', vy: 'min', roller: STYR.concat(['revisor']) },
   { version: '1.97', rubrik: 'Belopp i månadsdiagrammet', text: 'Diagrammet i översikten har en skala, och när du trycker på en månad visas intäkter, kostnader och resultat.', vy: 'oversikt' },
@@ -5204,7 +5218,8 @@ var NYHETER = [
     'st-uppgifter': 'Uppgifter med ansvariga och kommentarer', arsmote: 'Årsmötet med ärenden', 'st-arenden': 'Ärenden under Årsmötet', 'st-stadgar': 'Föreningens stadgar, redo att granskas',
     'b-kollen': 'Bidragskollen med uppskattade belopp', 'b-ansokningar': 'Ansökningar med status och påminnelser', 'b-profil': 'Frågorna om föreningen för bidragen',
     'st-uppdrag': 'Förtroendeuppdrag med mandattider', 'st-kontakter': 'Kontakter hos kommun, lokal och bank', 'st-utskick': 'Utskick under Kontakter', 'in-forening': 'Föreningens uppgifter',
-    arkiv: 'År och arkiv med SIE-inläsning', 'in-ai': 'AI-hjälp med påhittade svar', min: 'Min sida för rollen du valt', om: 'Om Plätt'
+    arkiv: 'År och arkiv med SIE-inläsning', 'in-ai': 'AI-hjälp med påhittade svar', min: 'Min sida för rollen du valt', om: 'Om Plätt',
+    'm-lista': 'Medlemmar med logg över ändringar', 'tyck-till': 'Tyck till (i demon skickas inget)'
   };
 
   function demoDatum(y, mmdd) { return y + '-' + mmdd; }
