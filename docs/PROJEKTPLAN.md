@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Betalningsbevis (testversion 2.2-test.1)
+
+- En bild av en enskild transaktion från internetbanken har inget saldo och kan inte stämmas av, så den blir aldrig bankrader. AI-tolkningen har dokumenttypen `betalningsbevis`, och `normaliseraTolkning` gör också ett "kontoutdrag" med en enda rad utan saldo till ett betalningsbevis.
+- Betalningsbevis väntar inte på betalning (`arBetalbartUnderlag`). `okoppladeBevis` och `verifikationerForBevis` (samma belopp på ett bankkonto 19xx inom fem dagar, inte rättade) ger rutan Betalningsbevis att bifoga under Läs in, och beviset kan också kopplas i verifikationen. Tester i `tester/betalningsbevis.test.mjs`.
+
 ## Släppt: 2.1 (2026-12-01)
 
 - Huvudversionen får 2.1-test.1 och 2.1-test.2: låsningen fungerar på mobilen efter släckt skärm och omladdning, och förslag på belopp i kronor med ECB:s referenskurs för underlag i utländsk valuta.
