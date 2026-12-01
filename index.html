@@ -201,6 +201,14 @@
   #nav .nav-under button.med-ikon { display: flex; align-items: center; gap: 6px; padding-left: 18px; }
   .med-ikon svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   #undernav button.med-ikon { display: inline-flex; align-items: center; gap: 5px; }
+  .las-varning { position: fixed; inset: 0; z-index: 2500; display: grid; place-items: center; background: rgba(20, 22, 28, .45); padding: 16px; }
+  .las-varning .ruta, .lasskarm .ruta { background: var(--surface); color: var(--ink); border-radius: 16px; padding: 22px; max-width: 400px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .las-varning h2, .lasskarm h2 { margin: 0 0 6px; }
+  .las-nedrakning { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
+  .lasskarm { position: fixed; inset: 0; z-index: 2600; display: grid; place-items: center; background: var(--bg); padding: 16px; }
+  .lasskarm .ruta { text-align: center; }
+  .lasskarm .lasikon { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--guld) 22%, transparent); }
+  .lasskarm .lasikon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .systemlogg { margin: 0 0 6px; padding-left: 18px; }
   .systemlogg li { margin: 3px 0; }
   .tt-hero { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
@@ -687,6 +695,20 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '2.0', datum: '2026-12-01',
+    nyheter: [
+      'Plätt låses efter 30 minuter utan aktivitet, som en internetbank. En minut innan visas en ruta med nedräkning där du kan välja Fortsätt arbeta. Allt sparas i OneDrive innan låsningen, och för att fortsätta loggar du in med Microsoft igen.',
+      'Systemadministratören kan ändra tiden för hela föreningen (15, 30 eller 60 minuter, eller ingen låsning) under Inställningar, Föreningen, och välja att bokföringen tas bort från enheten när Plätt låses. Under Min sida kan du välja en kortare tid för din enhet och låsa direkt.'
+    ]
+  },
+  {
+    version: '2.0-test.1', datum: '2026-12-01',
+    nyheter: [
+      'Plätt låses när ingen har använt appen på en stund, som en internetbank: en minut innan visas en ruta med nedräkning och Fortsätt arbeta. Allt sparas i OneDrive innan låsningen, och för att fortsätta loggar man in med Microsoft igen.',
+      'Systemadministratören väljer tiden för hela föreningen under Inställningar, Föreningen: 15, 30 (standard) eller 60 minuter, eller ingen låsning, och om bokföringen ska tas bort från enheten när Plätt låses. Under Min sida kan var och en välja en kortare tid och låsa direkt.'
+    ]
+  },
   {
     version: '1.99', datum: '2026-12-01',
     nyheter: [
@@ -1982,6 +2004,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.0', rubrik: 'Plätt låses efter 30 minuter utan aktivitet', text: 'Som en internetbank: en minut innan får du en fråga om du är kvar. Allt sparas först, och du fortsätter genom att logga in med Microsoft igen. Systemadministratören kan ändra tiden under Inställningar, Föreningen.', vy: 'in-forening' },
   { version: '1.99', rubrik: 'Systemdokumentation och behandlingshistorik', text: 'Plätt tar fram dokumentationen som bokföringslagen kräver, och loggar vem som bokförde och vad som ändrats i systemet.', vy: 'arkiv', roller: BOK },
   { version: '1.99', rubrik: 'Säkerhetskopia på annan plats', text: 'Spara allt i en zip-fil och förvara den utanför OneDrive. Bokslutet påminner om en färsk kopia.', vy: 'arkiv', roller: BOK },
   { version: '1.98', rubrik: 'Bidrag', text: 'Se vilka bidrag som kan passa föreningen och när fristerna är, och få hjälp steg för steg med ansökan och återrapporten.', vy: 'b-kollen', roller: STYR },
@@ -2293,6 +2316,28 @@ var NYHETER = [
 
   function rattadAv(ar, nr) {
     return ar.verifikationer.find(function (v) { return v.rattar === nr; }) || null;
+  }
+
+  // ---------- Lås vid inaktivitet ----------
+  // Föreningen (systemadministratören) väljer tid och om datorn ska rensas. Var och en kan välja en kortare tid på sin enhet.
+  var LASTIDER = [0, 15, 30, 60], LAS_STANDARD = 30, LAS_VARNING_SEK = 60;
+  function normaliseraInloggningskrav(x) {
+    x = x || {};
+    var m = Number(x.minuter);
+    return { minuter: x.minuter != null && LASTIDER.indexOf(m) >= 0 ? m : LAS_STANDARD, rensa: !!x.rensa };
+  }
+  // Tiden som gäller på enheten: föreningens, eller den egna om den är kortare. 0 = låses inte.
+  function lastidFor(forening, egen) {
+    var f = normaliseraInloggningskrav(forening && forening.inloggning).minuter, e = Number(egen) || 0;
+    if (LASTIDER.indexOf(e) < 0) e = 0;
+    if (!f) return e;
+    return e && e < f ? e : f;
+  }
+  // { lage: 'aktiv' | 'varning' | 'last', kvar: sekunder kvar till låsning }
+  function inaktivitet(senastAktiv, nu, minuter) {
+    if (!minuter) return { lage: 'aktiv', kvar: null };
+    var kvar = Math.ceil((senastAktiv + minuter * 60000 - nu) / 1000);
+    return { lage: kvar <= 0 ? 'last' : kvar <= LAS_VARNING_SEK ? 'varning' : 'aktiv', kvar: Math.max(0, kvar) };
   }
 
   // ---------- Behandlingshistorik: ändringar i bokföringssystemet ----------
@@ -9259,6 +9304,7 @@ var NYHETER = [
     kopplaVerTillBidrag: kopplaVerTillBidrag, slappVerFranBidrag: slappVerFranBidrag, bidragsredovisning: bidragsredovisning, aterrapportUppdrag: aterrapportUppdrag,
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
+    LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
     noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
@@ -9614,6 +9660,122 @@ var NYHETER = [
 
   // Sparar i webbläsaren och, när appen är kopplad till OneDrive, även där en kort stund senare.
   // Vem och med vilken version en verifikation registreras (behandlingshistorik).
+  // ---------- Lås vid inaktivitet ----------
+  var EGEN_LASTID = LSF + 'egen-lastid', AKTIV_NYCKEL = LSF + 'senast-aktiv';
+  var lasNu = { senast: Date.now(), delad: 0, varning: false, timer: null, laser: false };
+  function egenLastid() { try { return Number(localStorage.getItem(EGEN_LASTID)) || 0; } catch (e) { return 0; } }
+  function lasningGaller() { return !DEMO && !OVNING && !revision && !!(od.clientId && od.mapp) && !arLast(); }
+  function arLast() { return !DEMO && !OVNING && !revision && !!od.last; }
+  function aktuellLastid() { return K.lastidFor(store.forening, egenLastid()); }
+  function arbetarNagot() {
+    var upptagen = function (o) { return Object.keys(o || {}).some(function (k) { return !!o[k]; }); };
+    return !!(aiUtkast.arbetar || chatt.arbetar || paketArbetar || kopiaStatus || paketStatus || odNu.synkar || upptagen(bidragArbetar) || upptagen(textstodArbetar));
+  }
+  function aktivitet(e) {
+    // När varningen visas räknas bara klick och tangenter, så att rutan inte försvinner när musen rör sig mot knappen.
+    if (lasNu.varning && (!e || ['pointerdown', 'keydown', 'touchstart'].indexOf(e.type) < 0 || (e.target && e.target.closest && e.target.closest('#lasVarning')))) return;
+    lasNu.senast = Date.now();
+    if (lasNu.varning) stangLasVarning();
+    // Andra flikar räknar med samma aktivitet. Skrivs högst var tionde sekund.
+    if (lasNu.senast - lasNu.delad > 10000) { lasNu.delad = lasNu.senast; try { localStorage.setItem(AKTIV_NYCKEL, String(lasNu.senast)); } catch (e) { /* tomt */ } }
+  }
+  function kontrolleraInaktivitet() {
+    if (!lasningGaller() || lasNu.laser) { if (lasNu.varning) stangLasVarning(); return; }
+    if (arbetarNagot()) { lasNu.senast = Date.now(); return; }
+    var delad = 0; try { delad = Number(localStorage.getItem(AKTIV_NYCKEL)) || 0; } catch (e) { /* tomt */ }
+    var l = K.inaktivitet(Math.max(lasNu.senast, delad), Date.now(), aktuellLastid());
+    if (l.lage === 'last') lasAppen();
+    else if (l.lage === 'varning') visaLasVarning(l.kvar);
+    else if (lasNu.varning) stangLasVarning();
+  }
+  function visaLasVarning(kvar) {
+    var el = document.getElementById('lasVarning');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'lasVarning'; el.className = 'las-varning ej-utskrift';
+      el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'lasVarningRubrik');
+      el.innerHTML = '<div class="ruta"><h2 id="lasVarningRubrik">Är du kvar?</h2><p style="margin:0">Plätt låses snart eftersom ingen har använt appen på ett tag. Allt sparas i OneDrive först.</p>' +
+        '<div class="las-nedrakning" aria-live="polite"><span id="lasKvar"></span> s</div>' +
+        '<div class="row"><button class="btn" data-action="las-fortsatt">Fortsätt arbeta</button><button class="btn btn-secondary" data-action="las-nu">Lås nu</button></div></div>';
+      document.body.appendChild(el);
+      lasNu.varning = true;
+      setTimeout(function () { var b = el.querySelector('[data-action="las-fortsatt"]'); if (b) b.focus(); }, 0);
+    }
+    document.getElementById('lasKvar').textContent = kvar;
+  }
+  function stangLasVarning() { var el = document.getElementById('lasVarning'); if (el) el.remove(); lasNu.varning = false; }
+  // Sparar det som inte är sparat, glömmer inloggningen och visar låsskärmen. Med rensning tas bokföringen bort från enheten.
+  async function lasAppen(orsak) {
+    if (lasNu.laser || arLast()) return;
+    lasNu.laser = true;
+    stangLasVarning();
+    var osparat = false;
+    try { clearTimeout(odNu.timer); await synkaUpp(); } catch (e) { osparat = true; }
+    try { if (typeof synkaStyrelsen === 'function') { clearTimeout(styrTimer); await synkaStyrelsen(); } } catch (e) { osparat = true; }
+    if (od.smutsig || odNu.konflikt) osparat = true;
+    od.last = { tid: new Date().toISOString(), konto: od.konto || '', orsak: orsak || 'inaktiv', osparat: osparat };
+    od.refreshToken = null;
+    odNu.token = null;
+    sparaOd();
+    lasNu.laser = false;
+    chatt.oppen = false; try { ritaChatt(); } catch (e) { /* tomt */ }
+    stangPdf();
+    if (K.normaliseraInloggningskrav(store.forening.inloggning).rensa && !osparat) { await rensaEnheten(); location.reload(); return; }
+    render();
+  }
+  // Tar bort föreningens data i den här webbläsaren (bokföring, register, styrelsen, underlag). Inloggningsuppgifterna om mappen finns kvar.
+  async function rensaEnheten() {
+    // AI-nyckeln hämtas från den egna appmappen i OneDrive igen efter inloggningen.
+    var bort = ['v1', 'styrelsen', 'medlemsregister', 'revision', 'avsandare', 'senaste-kopia', 'senast-aktiv'].map(function (k) { return LSF + k; }).concat([NYCKEL, NYCKEL_UTGAR]);
+    bort.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* tomt */ } });
+    await new Promise(function (ok) { try { var q = indexedDB.deleteDatabase(FILDB); q.onsuccess = q.onerror = q.onblocked = function () { ok(); }; } catch (e) { ok(); } });
+  }
+  function lasskarmHtml() {
+    var l = od.last || {};
+    return '<div class="lasskarm" role="dialog" aria-modal="true" aria-labelledby="lasRubrik"><div class="ruta">' +
+      '<div class="lasikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>' +
+      '<h2 id="lasRubrik">Plätt är låst</h2><p style="margin-top:0">' + (l.orsak === 'manuellt' ? 'Appen låstes.' : 'Appen låstes eftersom ingen använde den på ' + aktuellLastid() + ' minuter.') +
+      ' Logga in med Microsoft för att fortsätta' + (l.konto ? ' som ' + esc(l.konto) : '') + '.</p>' +
+      (l.osparat ? '<p class="fel" style="text-align:left">Några ändringar hann inte sparas i OneDrive. De finns kvar på den här enheten och sparas när du har loggat in.</p>' : '') +
+      '<div class="row" style="justify-content:center"><button class="btn" data-action="las-upp-inloggning">Logga in med Microsoft</button></div>' +
+      '<p class="faint" style="margin-bottom:0">Är det inte du? Den som loggar in med ett annat konto börjar från början, och föreningens data på den här enheten tas bort.</p></div></div>';
+  }
+  (function () {
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (h) { window.addEventListener(h, aktivitet, { passive: true, capture: true }); });
+    var senastRorelse = 0;
+    window.addEventListener('mousemove', function (e) { var n = Date.now(); if (n - senastRorelse > 2000) { senastRorelse = n; aktivitet(e); } }, { passive: true });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) kontrolleraInaktivitet(); });
+    // En annan flik som låser appen låser den här också.
+    window.addEventListener('storage', function (e) {
+      if (e.key !== OD_NYCKEL || !e.newValue) return;
+      try { var ny = JSON.parse(e.newValue); if (ny && ny.last && !od.last) { od = ny; odNu.token = null; stangLasVarning(); render(); } } catch (x) { /* tomt */ }
+    });
+    lasNu.timer = setInterval(kontrolleraInaktivitet, 1000);
+  })();
+  function lasInstKort() {
+    // Systemadministratören, eller ägaren av mappen när föreningen inte har någon rollfil.
+    var x = K.normaliseraInloggningskrav(store.forening.inloggning), kan = !lasLage() && (odNu.roller ? K.harRoll(odNu.roller, mig(), 'admin') : od.lage !== 'lasare' && od.lage !== 'medarbetare');
+    var dis = kan ? '' : ' disabled';
+    return '<div class="card"><h3 style="margin-top:0">Inloggning och låsning</h3>' +
+      '<p style="margin-top:0">Plätt låses när ingen har använt appen på en stund, som en internetbank. En minut innan visas en ruta med nedräkning. För att fortsätta loggar man in med Microsoft igen. Gäller alla i föreningen.</p>' +
+      '<label for="lasTid">Lås efter</label><select id="lasTid" data-inlogg="minuter" style="width:auto"' + dis + '>' + K.LASTIDER.map(function (m) {
+        return '<option value="' + m + '"' + (m === x.minuter ? ' selected' : '') + '>' + (m ? m + ' minuters inaktivitet' : 'Låses inte') + '</option>';
+      }).join('') + '</select>' +
+      '<label class="vaxel" style="margin-top:10px"><input type="checkbox" data-inlogg="rensa"' + (x.rensa ? ' checked' : '') + dis + '> <span><strong>Ta bort bokföringen från enheten när Plätt låses</strong></span></label>' +
+      '<p class="faint" style="margin-bottom:0">Säkrare på datorer som flera använder: allt hämtas från OneDrive igen efter inloggningen, vilket tar några sekunder. ' +
+      (kan ? '' : 'Bara systemadministratören kan ändra detta. ') + 'Det bästa skyddet är ändå tvåstegsverifiering på allas Microsoft-konton.</p></div>';
+  }
+  function egenLasKort() {
+    if (!od.clientId || !od.mapp || DEMO || OVNING) return '';
+    var f = K.normaliseraInloggningskrav(store.forening.inloggning).minuter, e = egenLastid();
+    var val = K.LASTIDER.filter(function (m) { return m && (!f || m < f); });
+    return '<div class="card"><h3 style="margin-top:0">Låsning på den här enheten</h3><p style="margin-top:0">' +
+      (f ? 'Föreningen låser Plätt efter ' + f + ' minuters inaktivitet.' : 'Föreningen låser inte Plätt.') + (val.length ? ' Du kan välja en kortare tid för den här enheten.' : '') + '</p>' +
+      (val.length ? '<select data-egenlas style="width:auto" aria-label="Lås efter"><option value="0">' + (f ? 'Som föreningen (' + f + ' minuter)' : 'Låses inte') + '</option>' + val.map(function (m) {
+        return '<option value="' + m + '"' + (m === e ? ' selected' : '') + '>' + m + ' minuter</option>';
+      }).join('') + '</select>' : '') +
+      '<div class="row" style="margin-top:10px"><button class="btn btn-secondary btn-small" data-action="las-nu">Lås Plätt nu</button></div></div>';
+  }
+
   function lokalTid(iso) { var d = new Date(iso); return isNaN(d) ? String(iso || '') : d.toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }
   function stampel() { return { registrerad: new Date().toISOString(), av: mig(), version: VERSIONER[0].version }; }
   // Loggar ändringar i kontoplan, regler, moms och Plätt-version i varje öppet år innan det sparas.
@@ -10528,7 +10690,7 @@ var NYHETER = [
   }
   function vyMin() {
     var jag = mig();
-    var html = '<h2>Min sida</h2>' + kontoKort() + foreningarKort();
+    var html = '<h2>Min sida</h2>' + kontoKort() + foreningarKort() + egenLasKort();
     if (arAdmin() && !OVNING && komIgangVal().dold && komIgangLage().kvar > 0) html += '<div class="card"><strong>Kom igång</strong> · ' + antal(komIgangLage().kvar, 'steg', 'steg') + ' kvar. <button class="lank-text" data-action="komigang-visa">Visa listan i översikten</button></div>';
     if (odAnslutet() && jag) {
       var f = odNu.roller, p = f && f.personer.find(function (y) { return y.epost === jag; });
@@ -11116,6 +11278,8 @@ var NYHETER = [
       scope: avs ? K.AVSANDARE_OMFANG : odOmfang(), code_challenge: utmaning, code_challenge_method: 'S256', state: tillstand
     });
     if (avs) { p.set('prompt', 'select_account'); if (avsandare.konto) p.set('login_hint', avsandare.konto); }
+    // Upplåsning: Microsoft ska alltid fråga efter lösenord (eller nyckel), även om man redan är inloggad i webbläsaren.
+    if (syfte === 'upplasning') { p.set('prompt', 'login'); if (od.last && od.last.konto) p.set('login_hint', od.last.konto); }
     if (tyst) { p.set('prompt', 'none'); try { localStorage.setItem(LS + 'tyst-inloggning', String(Date.now())); } catch (e) { /* tomt */ } }
     location.assign((avs ? K.odAuktoritet(avsandare.kontotyp) : odAuth()) + '/oauth2/v2.0/authorize?' + p.toString());
   }
@@ -11371,6 +11535,17 @@ var NYHETER = [
     await tokenAnrop({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: omdirigering(), code_verifier: sparad.verifierare });
     var jag = await graf('/me');
     od.konto = jag.userPrincipalName || jag.mail || jag.displayName || 'Microsoft-konto';
+    if (od.last) {
+      // Låst app: samma person fortsätter. Ett annat konto börjar från början, utan föreningens data på enheten.
+      var sammaKonto = String(od.last.konto || '').toLowerCase() === mig();
+      od.last = null;
+      if (!sammaKonto) {
+        await rensaEnheten();
+        od = { clientId: od.clientId, refreshToken: od.refreshToken, konto: od.konto, kontotyp: od.kontotyp, mapp: null, lage: null, eTag: null, senast: null, smutsig: false };
+        sparaOd(); location.reload(); return;
+      }
+    }
+    lasNu.senast = Date.now();
     sparaOd();
   }
 
@@ -14020,6 +14195,11 @@ var NYHETER = [
   };
   function render() {
     if (VYALIAS[vy]) VYALIAS[vy]();
+    if (arLast()) {
+      document.getElementById('nav').innerHTML = ''; document.getElementById('undernav').innerHTML = '';
+      document.getElementById('main').innerHTML = lasskarmHtml();
+      return;
+    }
     // Loggen startar när bokföringen öppnas, så att första ändringen också kommer med. Sparas vid nästa sparning.
     if (!revision && !lasLage()) loggaSystemandringar();
     K.sattEgnaNummer(K.egnaNummerFor(store.forening));
@@ -15025,7 +15205,8 @@ var NYHETER = [
     return vyForening() +
       '<div class="card"><h3 style="margin-top:0">Stockholms stad</h3><label class="vaxel"><input type="checkbox" data-staden' + (stad ? ' checked' : '') + (las ? ' disabled' : '') + '> <span><strong>Föreningen får stöd från Stockholms stad</strong></span></label>' +
       '<p class="faint" style="margin-bottom:0">Då visar Årsmötet ett steg för de årliga handlingarna i Idrottsportalen.</p></div>' +
-      (styrBeh('styr') ? avsandarKort().replace('>Avsändare</h3>', '>Avsändare för mejl</h3>') : '');
+      (styrBeh('styr') ? avsandarKort().replace('>Avsändare</h3>', '>Avsändare för mejl</h3>') : '') +
+      (DEMO || OVNING ? '' : lasInstKort());
   }
   function vyForening() {
     var f = store.forening;
@@ -18927,7 +19108,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['las-fortsatt', 'las-nu', 'las-upp-inloggning', 'sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -19207,6 +19388,17 @@ var NYHETER = [
       if (lasLage()) return;
       var fs = Object.assign({}, store.forening); if (t.checked) delete fs.staden; else fs.staden = false;
       store.forening = fs; spara(); render(); return;
+    }
+    if (t.dataset.inlogg) {
+      var ik = K.normaliseraInloggningskrav(store.forening.inloggning);
+      if (t.dataset.inlogg === 'minuter') ik.minuter = Number(t.value); else ik.rensa = t.checked;
+      store.forening.inloggning = ik; spara(); render();
+      visa(ik.minuter ? 'Plätt låses efter ' + ik.minuter + ' minuters inaktivitet för alla i föreningen.' : 'Plätt låses inte vid inaktivitet.');
+      return;
+    }
+    if (t.dataset.egenlas !== undefined) {
+      try { if (Number(t.value)) localStorage.setItem(EGEN_LASTID, t.value); else localStorage.removeItem(EGEN_LASTID); } catch (e) { /* tomt */ }
+      render(); return;
     }
     if (t.dataset.momsinst) {
       if (lasLage()) return;
@@ -20163,6 +20355,9 @@ var NYHETER = [
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
+    'las-fortsatt': function () { lasNu.senast = Date.now(); stangLasVarning(); },
+    'las-nu': function () { lasAppen('manuellt'); },
+    'las-upp-inloggning': function () { startaInloggning(false, 'upplasning'); },
     'sakerhetskopia': function () {
       if (kopiaStatus) return;
       kopiaStatus = 'Börjar…'; render();
@@ -21423,7 +21618,7 @@ var NYHETER = [
       });
     }
     if (!od.clientId || !od.mapp) return;
-    if (!od.refreshToken) { odNu.inloggningKravs = true; sattStatus('Inte inloggad i OneDrive', true); return; }
+    if (!od.refreshToken) { odNu.inloggningKravs = true; sattStatus(od.last ? '' : 'Inte inloggad i OneDrive', !od.last); return; }
     sattStatus('Hämtar från OneDrive…');
     return hamtaFranOneDrive().then(function () {
       return lasAppinstallningar().then(function (inst) {
@@ -21441,7 +21636,7 @@ var NYHETER = [
     // Försök logga in tyst i bakgrunden högst en gång i timmen; annars visas en knapp.
     var senast = 0;
     try { senast = Number(localStorage.getItem(LS + 'tyst-inloggning')) || 0; } catch (e) { /* tomt */ }
-    if (odNu.inloggningKravs && od.clientId && od.mapp && Date.now() - senast > 3600000) startaInloggning(true);
+    if (odNu.inloggningKravs && od.clientId && od.mapp && !od.last && Date.now() - senast > 3600000) startaInloggning(true);
   }).then(render);
 
   // En inbjudningslänk som öppnas i en flik där appen redan är öppen.

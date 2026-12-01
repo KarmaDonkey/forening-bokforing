@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Släppt: 2.0 (2026-12-01)
+
+- Huvudversionen får 2.0-test.1: lås vid inaktivitet (standard 30 minuter) med varning, ny inloggning hos Microsoft för att fortsätta och föreningens val av tid och rensning.
+
 ## Lås vid inaktivitet (testversion 2.0-test.1)
 
 - Kärnan: `normaliseraInloggningskrav` (föreningens `forening.inloggning`: minuter 0, 15, 30 eller 60, standard 30, och `rensa`), `lastidFor` (den egna tiden får bara vara kortare) och `inaktivitet` (aktiv, varning den sista minuten, låst). Tester i `tester/lasning.test.mjs`.
