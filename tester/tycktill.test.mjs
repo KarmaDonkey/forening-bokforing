@@ -26,3 +26,15 @@ test('enheten beskrivs bara med webbläsare och operativsystem', () => {
   assert.equal(K.enhetFran('Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0'), 'Firefox på Linux');
   assert.equal(K.enhetFran(''), 'annan webbläsare på annat');
 });
+
+test('föreningens namn och org.nr följer med när de skickas in, annars inte', () => {
+  const med = K.supportMejl({ typ: 'fraga', text: 'Hej', forening: { namn: 'Påhittade föreningen', orgnr: '000000-0000' } });
+  assert.match(med.text, /Förening: Påhittade föreningen \(org\.nr 000000-0000\)/);
+  assert.doesNotMatch(med.text, /inga uppgifter om föreningen/);
+  assert.match(med.info, /^Förening:/);
+  const utanOrg = K.supportMejl({ text: 'Hej', forening: { namn: 'Påhittade föreningen' } });
+  assert.match(utanOrg.text, /Förening: Påhittade föreningen\n/);
+  const utan = K.supportMejl({ text: 'Hej', forening: null });
+  assert.doesNotMatch(utan.text, /Förening:/);
+  assert.match(utan.text, /inga uppgifter om föreningen/);
+});
