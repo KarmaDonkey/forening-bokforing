@@ -688,6 +688,15 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.99', datum: '2026-12-01',
+    nyheter: [
+      'Systemdokumentation och behandlingshistorik, som bokföringslagen kräver: under Inställningar, År och arkiv tar Plätt fram föreningens systemdokumentation och årets behandlingshistorik som PDF. Plätt avgör om bokföringen är ett enkelt system (kort dokumentation) eller inte (fullständig, med kontoplan, informationsflöden, regler för kontering, arkivplan och roller).',
+      'Plätt loggar ändringar som påverkar hur bokföringen behandlas, som konton i kontoplanen, regler för kontering, moms och ny version av Plätt, med tid och vem. Varje ny verifikation sparar vem som registrerade den och med vilken version.',
+      'Säkerhetskopia att förvara på annan plats: en zip-fil med bokföringen för alla år, SIE-filer, underlagen och dokumenten. Bokslutets kontrollista påminner om en färsk kopia.',
+      'När ett år låses sparas systemdokumentationen och behandlingshistoriken i årets mapp i OneDrive, och revisionspaketet innehåller båda.'
+    ]
+  },
+  {
     version: '1.99-test.3', datum: '2026-12-01',
     nyheter: [
       'Säkerhetskopia att förvara på annan plats: under Inställningar, År och arkiv skapar Plätt en zip-fil med bokföringen för alla år, SIE-filer, underlagen, systemdokumentationen och behandlingshistoriken. Plätt kommer ihåg när och av vem den senaste kopian sparades.',
@@ -1973,6 +1982,8 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '1.99', rubrik: 'Systemdokumentation och behandlingshistorik', text: 'Plätt tar fram dokumentationen som bokföringslagen kräver, och loggar vem som bokförde och vad som ändrats i systemet.', vy: 'arkiv', roller: BOK },
+  { version: '1.99', rubrik: 'Säkerhetskopia på annan plats', text: 'Spara allt i en zip-fil och förvara den utanför OneDrive. Bokslutet påminner om en färsk kopia.', vy: 'arkiv', roller: BOK },
   { version: '1.98', rubrik: 'Bidrag', text: 'Se vilka bidrag som kan passa föreningen och när fristerna är, och få hjälp steg för steg med ansökan och återrapporten.', vy: 'b-kollen', roller: STYR },
   { version: '1.98', rubrik: 'Ny roll: medlemsansvarig', text: 'Låt tränare eller den som har hand om medlemmarna rätta i medlemsregistret utan att kunna ändra bokföringen. Ändringar kan ångras.', vy: 'm-lista', roller: ['admin', 'kassor', 'medlemsansvarig'] },
   { version: '1.98', rubrik: 'Tyck till', text: 'Fungerar något inte, eller saknar du något? Skriv till Plätts support direkt från appen.', vy: 'tyck-till' },

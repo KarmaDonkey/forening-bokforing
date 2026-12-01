@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Släppt: 1.99 (2026-12-01)
+
+- Huvudversionen får 1.99-test.1 till 1.99-test.3: systemdokumentation, behandlingshistorik med logg över ändringar i systemet och vem som bokförde, säkerhetskopia på annan plats och dokumenten i årets mapp och revisionspaketet.
+
 ## Systemdokumentation och behandlingshistorik (från 1.99-test.1)
 
 Bokföringslagen 5 kap. 11 § och BFNAR 2013:2 kapitel 9 kräver systemdokumentation och behandlingshistorik. Plätt räknas inte som ett enkelt system (punkt 9.5) när moms, fakturor eller regler för kontering används, så den fullständiga dokumentationen behövs då.
