@@ -688,6 +688,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.99-test.2', datum: '2026-12-01',
+    nyheter: [
+      'Systemdokumentation: under Inställningar, År och arkiv tar Plätt fram föreningens systemdokumentation som PDF. Plätt avgör om bokföringen är ett enkelt system (kort dokumentation) eller inte (fullständig, med kontoplan, informationsflöden, regler för kontering, arkivplan och roller).',
+      'Behandlingshistorik: verifikationerna i den ordning de registrerades, med vem och Plätt-version, och ändringarna i systemet och låsningarna, som PDF att visa, dela eller skriva ut. Välj allt i en tidslinje, bara bokföringsposter eller bara ändringar i systemet.'
+    ]
+  },
+  {
     version: '1.99-test.1', datum: '2026-12-01',
     nyheter: [
       'Behandlingshistorik: Plätt loggar ändringar som påverkar hur bokföringen behandlas, som konton i kontoplanen, regler för kontering, moms och ny version av Plätt, med tid och vem. Loggen visas under Inställningar, År och arkiv.',
@@ -2330,6 +2337,136 @@ var NYHETER = [
     }
     var post = function (t) { return { tid: meta.tid || null, av: String(meta.av || '').trim().toLowerCase(), version: nu.version, text: t }; };
     return Object.assign({}, ar, { systemlage: nu, systemlogg: (ar.systemlogg || []).concat(texter.map(post)) });
+  }
+
+  // Behandlingshistoriken som en tidslinje: verifikationerna i registreringsordning, ändringar i systemet och låsningar.
+  // Poster utan registreringstid (från före 1.53 eller inlästa) kommer först, i nummerordning.
+  function behandlingshistorik(ar) {
+    var h = [];
+    (ar.verifikationer || []).forEach(function (v) {
+      var rattad = (ar.verifikationer || []).find(function (x) { return x.rattar === v.nr; });
+      h.push({ typ: 'ver', tid: v.registrerad || null, nr: v.nr, datum: v.datum, text: v.text, av: v.av || '', version: v.version || '',
+        belopp: v.rader.reduce(function (s, x) { return s + (x.belopp > 0 ? x.belopp : 0); }, 0),
+        rattar: v.rattar != null ? v.rattar : null, rattadAv: rattad ? rattad.nr : null });
+    });
+    (ar.systemlogg || []).forEach(function (l) { h.push({ typ: 'system', tid: l.tid || null, text: l.text, av: l.av || '', version: l.version || '' }); });
+    (ar.laslogg || []).forEach(function (l) {
+      h.push({ typ: 'las', tid: l.tid || null, text: (l.handling === 'upplåst' ? 'Låstes upp' : 'Låstes') + ' till och med ' + l.tom + (l.orsak ? ' (' + l.orsak + ')' : '') + '.', av: '', version: '' });
+    });
+    var ordning = { ver: 0, system: 1, las: 2 };
+    return h.map(function (x, i) { x.i = i; return x; }).sort(function (a, b) {
+      if (!a.tid !== !b.tid) return a.tid ? 1 : -1;
+      if (a.tid && b.tid && a.tid !== b.tid) return a.tid < b.tid ? -1 : 1;
+      if (a.typ === 'ver' && b.typ === 'ver') return a.nr - b.nr;
+      return ordning[a.typ] - ordning[b.typ] || a.i - b.i;
+    }).map(function (x) { delete x.i; return x; });
+  }
+  function handelseText(x) {
+    if (x.typ !== 'ver') return x.text;
+    return 'Ver ' + x.nr + ', ' + x.datum + ': ' + x.text + ', ' + formatBelopp(x.belopp) + ' kr' +
+      (x.rattar != null ? ' (rättar ver ' + x.rattar + ')' : '') + (x.rattadAv != null ? ' (rättad av ver ' + x.rattadAv + ')' : '');
+  }
+  // Dokument = { titel, underrubrik, avsnitt: [{ rubrik, stycken, lista, tabell: { kolumner, rader } }] }. Appen visar det och gör PDF.
+  // o = { forening, tid: function(iso) → text, namn: function(epost) → namn, filter: 'alla' | 'poster' | 'system' }
+  function behandlingshistorikDokument(ar, o) {
+    o = o || {};
+    var tid = o.tid || function (t) { return t ? String(t).slice(0, 16).replace('T', ' ') : ''; };
+    var namn = o.namn || function (e) { return e; };
+    var alla = behandlingshistorik(ar), f = o.filter || 'alla';
+    var urval = alla.filter(function (x) { return f === 'alla' || (f === 'poster' ? x.typ === 'ver' : x.typ !== 'ver'); });
+    var start = (ar.systemlogg || [])[0];
+    return {
+      titel: 'Behandlingshistorik', underrubrik: ((o.forening && o.forening.namn) ? o.forening.namn + ', r' : 'R') + 'äkenskapsåret ' + ar.start + ' – ' + ar.slut,
+      avsnitt: [
+        { rubrik: 'Om behandlingshistoriken', stycken: [
+          'Behandlingshistoriken visar de bokföringsposter som har tillförts bokföringen, med registreringsdatum, och de ändringar i bokföringssystemet som påverkar hur posterna behandlas (bokföringslagen 5 kap. 11 §, BFNAR 2013:2 punkt 9.16).',
+          start ? 'Loggen över ändringar i systemet började föras ' + tid(start.tid) + '. Poster utan registreringstid registrerades innan Plätt sparade den, eller lästes in från ett annat program.'
+            : 'Loggen över ändringar i systemet har inte börjat föras för det här året.'] },
+        { rubrik: f === 'poster' ? 'Bokföringsposter i registreringsordning' : f === 'system' ? 'Ändringar i bokföringssystemet' : 'Tidslinje',
+          tabell: { kolumner: ['Registrerad', 'Händelse', 'Av', 'Version'], bredder: [30, 100, 35, 15],
+            rader: urval.map(function (x) { return [x.tid ? tid(x.tid) : '–', handelseText(x), x.av ? namn(x.av) : '', x.version || '']; }) },
+          stycken: urval.length ? [] : ['Inget att visa.'] }
+      ]
+    };
+  }
+
+  // ---------- Systemdokumentation (bokföringslagen 5 kap. 11 §, BFNAR 2013:2 kapitel 9) ----------
+  // Enkelt system enligt punkt 9.5: standardiserat program utan automatkonteringar och utan andra datorbaserade delar.
+  // o = { moms, regler, motpartsregler, dokument }. Ger { enkelt, skal: [...] }.
+  function arEnkeltSystem(ar, o) {
+    o = o || {};
+    var skal = [];
+    if (o.moms && o.moms.registrerad) skal.push('Föreningen är momsregistrerad: Plätt räknar ut momsen och bokför den på egna rader (automatkontering).');
+    if ((o.dokument || []).some(function (d) { return !d.makulerad; })) skal.push('Fakturor och kvitton skapas i Plätt och bokförs därifrån (en datorbaserad del utöver bokföringen).');
+    if ((o.regler || []).length || (o.motpartsregler || []).length) skal.push('Föreningen har regler som föreslår konto för bankrader och motparter (behandlingsregler).');
+    return { enkelt: !skal.length, skal: skal };
+  }
+  // Var bokföringen arkiveras, relativt föreningens mapp i OneDrive.
+  function arkivplan(arId, o) {
+    o = o || {};
+    var m = arMapp(arId), rot = o.rot ? o.rot + '/' : '';
+    return [
+      ['Bokföringen (verifikationer, kontoplan, balanser, behandlingshistorik)', rot + 'Bokföring/' + 'Föreningsbokföring.json'],
+      ['Underlag till bokförda verifikationer, namngivna med verifikationsnummer', rot + 'Bokföring/' + m + '/Bokföringsunderlag/Verifikationer'],
+      ['Kontoutdrag', rot + 'Bokföring/' + m + '/Bokföringsunderlag/Kontoutdrag'],
+      ['Underlag som ännu inte bokförts', rot + 'Bokföring/' + m + '/Bokföringsunderlag/Osorterat'],
+      ['Föreningens egna fakturor och kvitton', rot + 'Bokföring/' + m + '/Fakturor och kvitton'],
+      ['Medlemsregistret (personuppgifter, delas inte med revisorn)', rot + 'Medlemsregister'],
+      ['Protokoll och styrelsens material', rot + 'Styrelsearbete']
+    ];
+  }
+  // o = { forening, arId, version, moms, regler, motpartsregler, dokument, roller (rollfilen), rollnamn: function, aiTjanst, rot, tid }
+  function systemdokumentation(ar, o) {
+    o = o || {};
+    var f = o.forening || {}, enk = arEnkeltSystem(ar, o), A = [];
+    var anvanda = (ar.kontoplan || []).filter(function (k) { return kontoAnvands(ar, k.nr); });
+    var rollnamn = o.rollnamn || function (r) { return r; };
+    A.push({ rubrik: '1. Om bokföringen', stycken: [
+      'Förening: ' + (f.namn || '(namn saknas)') + (f.orgnr ? ', org.nr ' + f.orgnr : '') + '.',
+      'Räkenskapsår: ' + ar.start + ' – ' + ar.slut + '.',
+      'Program: Plätt ' + (o.version || '') + ', ett standardiserat bokföringsprogram för ideella föreningar som körs i webbläsaren. Bokföringen och underlagen sparas i föreningens OneDrive.',
+      enk.enkelt ? 'Bokföringssystemet är enkelt enligt BFNAR 2013:2 punkt 9.5: bokföringen görs i ett standardiserat program utan automatkonteringar och utan andra datorbaserade delar, och den kan förstås direkt utifrån verifikationerna. Därför är dokumentationen kortare (punkt 9.2 andra stycket).'
+        : 'Bokföringssystemet är inte enkelt enligt BFNAR 2013:2 punkt 9.5, och dokumentationen är därför fullständig. Skälen:'],
+      lista: enk.enkelt ? [] : enk.skal });
+    if (!enk.enkelt) {
+      A.push({ rubrik: '2. Kontoplan', stycken: ['Kontoplanen bygger på BAS. Här visas de konton som används under året (' + anvanda.length + ' av ' + (ar.kontoplan || []).length + '). Hela kontoplanen finns i Plätt under Bokföring, Kontoplan, och loggen visar när konton lagts till, bytt namn eller tagits bort.'],
+        tabell: { kolumner: ['Konto', 'Namn'], bredder: [20, 160], rader: anvanda.map(function (k) { return [k.nr, k.namn]; }) } });
+      A.push({ rubrik: '3. Hur kontona sammanställs', stycken: ['Kontona sammanställs efter kontonumret när resultat- och balansräkningen tas fram:'],
+        lista: ['1000–1999 tillgångar (balansräkningen)', '2000–2099 eget kapital (balansräkningen). Årets resultat bokförs på 2069 i bokslutet och förs efter årsmötets beslut till 2067.',
+          '2100–2999 skulder (balansräkningen)', '3000–3999 intäkter (resultaträkningen)', '4000–7999 kostnader (resultaträkningen)', '8000–8999 finansiella poster och årets resultat (resultaträkningen)'] });
+      A.push({ rubrik: '4. Samlingsplan och informationsflöden', stycken: ['Bokföringssystemet består av Plätt och föreningens OneDrive. Så här går informationen från underlag till bokslut:'],
+        lista: [
+          'Kvitton och fakturor läses in som PDF eller bild och sparas i Osorterat. ' + (o.aiTjanst ? 'AI-tjänsten (' + o.aiTjanst + ') föreslår datum, belopp, motpart och konto. ' : '') + 'Förslaget granskas och godkänns av den som bokför och blir då en verifikation. Underlaget flyttas till Verifikationer med verifikationsnumret först i filnamnet.',
+          'Kontoutdrag läses in som CSV, Excel eller PDF och blir bankrader. Plätt föreslår konto med föreningens regler. Varje rad bokförs efter godkännande och kopplas till verifikationen.',
+          'Fakturor och kvitton som föreningen skapar i Plätt får egna nummer och bokförs som verifikationer när de godkänns.',
+          'Verifikationerna visas i registreringsordning (grundbok) och i systematisk ordning (huvudbok). Därifrån tas resultat- och balansräkning, årsrapport och SIE-fil fram.',
+          'Bokslutet: årets resultat bokförs på 2069, året låses och nästa år får ingående balanser från utgående balanser.'] });
+    }
+    A.push({ rubrik: (enk.enkelt ? '2' : '5') + '. Verifikationer och rättelser', stycken: [
+      'Verifikationerna numreras i en enda löpande serie per räkenskapsår, från 1 och utan luckor. Varje verifikation har datum, text, konton och belopp, underlag, registreringstid och vem som registrerade den.',
+      'En bokförd verifikation kan inte ändras eller tas bort i Plätt. Fel rättas med en rättelseverifikation med omvända belopp som hänvisar till den rättade verifikationen (BFNAR 2013:2 punkt 2.17). Perioder kan låsas; varje låsning och upplåsning loggas.'] });
+    if (!enk.enkelt) {
+      var regler = [];
+      (o.regler || []).forEach(function (x) { regler.push(['Bankrad', '"' + x.monster + '"' + (RIKTNING_TEXT[x.riktning] ? ' (' + RIKTNING_TEXT[x.riktning] + ')' : ''), x.konto]); });
+      (o.motpartsregler || []).forEach(function (x) { regler.push(['Motpart', x.namn || x.monster, x.konto]); });
+      A.push({ rubrik: '6. Behandlingsregler', stycken: [
+        'Behandlingsregler som påverkar konto eller belopp (BFNAR 2013:2 punkt 9.9). Inga regler bokför något själva: varje förslag visas och godkänns innan det blir en verifikation.'],
+        lista: [
+          o.moms && o.moms.registrerad ? 'Moms: priset och momssatsen anges, och Plätt räknar ut momsen och bokför den på momskonto i kontoklass 26. Momsavräkningen för varje period bokförs efter godkännande.' : 'Moms: föreningen är inte momsregistrerad och Plätt räknar inte ut moms.',
+          'Regler för konto: när en bankrad eller motpart bokförs på ett konto kommer Plätt ihåg det och föreslår samma konto nästa gång. Föreningens regler visas nedan och ändringar loggas i behandlingshistoriken.',
+          o.aiTjanst ? 'AI-tolkning: ' + o.aiTjanst + ' läser underlag och föreslår uppgifter och konto. AI-tjänsten bokför aldrig själv.' : 'AI-tolkning används inte.',
+          'Årets resultat och resultatdisposition: Plätt tar fram verifikationerna från saldona, och de bokförs efter godkännande.'],
+        tabell: regler.length ? { kolumner: ['Regel för', 'Gäller', 'Konto'], bredder: [25, 135, 20], rader: regler } : null });
+    }
+    var n = enk.enkelt ? 3 : 7;
+    A.push({ rubrik: (n++) + '. Bokföringen i läsbar form', stycken: ['Bokföringen kan när som helst tas fram i läsbar form (BFNAR 2013:2 punkt 9.12): grundbok och huvudbok skrivs ut eller sparas som PDF, årsrapporten och underlagen visas som PDF, och året kan exporteras som SIE 4-fil och som säkerhetskopia (JSON).'] });
+    A.push({ rubrik: (n++) + '. Behandlingshistorik', stycken: ['Behandlingshistoriken skapas automatiskt i Plätt och sparas i bokföringsfilen (punkt 9.15): varje verifikation har registreringstid, vem som registrerade den och Plätt-version, och ändringar i kontoplan, regler, moms och programversion loggas med tid och vem. Den visas och skrivs ut under Inställningar, År och arkiv.'] });
+    A.push({ rubrik: (n++) + '. Arkivplan', stycken: ['Räkenskapsinformationen sparas i föreningens mapp i OneDrive' + (o.rot ? ' (' + o.rot + ')' : '') + ' i sju år efter räkenskapsårets slut (bokföringslagen 7 kap. 2 §). En säkerhetskopia bör förvaras på en annan plats än OneDrive (BFNAR 2013:2 punkt 8.2).'],
+      tabell: { kolumner: ['Vad', 'Var'], bredder: [90, 90], rader: arkivplan(o.arId || arNamn(ar), o) } });
+    var personer = ((o.roller && o.roller.personer) || []).filter(function (p) { return (p.roller || []).length; });
+    A.push({ rubrik: (n++) + '. Vem gör vad', stycken: personer.length ? ['Behörigheter i Plätt enligt föreningens rollfil:'] : ['Plätt används utan rollfil: den som har tillgång till mappen i OneDrive kan bokföra.'],
+      tabell: personer.length ? { kolumner: ['Person', 'Roller'], bredder: [80, 100], rader: personer.map(function (p) { return [p.apelido ? p.apelido + ' (' + p.epost + ')' : p.epost, p.roller.map(rollnamn).join(', ')]; }) } : null });
+    return { titel: 'Systemdokumentation', underrubrik: (f.namn ? f.namn + ', r' : 'R') + 'äkenskapsåret ' + ar.start + ' – ' + ar.slut + (o.datum ? '. Framtagen ' + o.datum : ''), enkelt: enk.enkelt, avsnitt: A };
   }
 
   // Rättelse = ny verifikation med omvända belopp. Inget raderas.
@@ -9091,6 +9228,7 @@ var NYHETER = [
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
+    behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
@@ -12783,6 +12921,63 @@ var NYHETER = [
   }
   function krPdf(ore) { return pt(kr(ore)) + ' kr'; }
 
+  // Ett dokument från kärnan ({ titel, underrubrik, avsnitt }) som PDF: rubriker, stycken, punktlistor och tabeller.
+  async function dokumentPdf(dok) {
+    var doc = nyPdf(await laddaJsPdf());
+    var V = 15, H = 195, NED = 280, y;
+    var nySidaOm = function (behov) { if (y + behov > NED) { doc.addPage(); y = 20; } };
+    var logoH = ritaLogo(doc, V, 14, 24, 18);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor.apply(doc, SKIFFER);
+    doc.text(pt(dok.titel), H, 22, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(26, 26, 26);
+    doc.splitTextToSize(pt(dok.underrubrik || ''), 120).forEach(function (rad, i) { doc.text(rad, H, 28 + i * 4.5, { align: 'right' }); });
+    y = Math.max(14 + (logoH || 0) + 8, 42);
+    dok.avsnitt.forEach(function (a) {
+      nySidaOm(18);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor.apply(doc, SKIFFER);
+      doc.text(pt(a.rubrik), V, y);
+      doc.setDrawColor.apply(doc, SKIFFER); doc.setLineWidth(0.3); doc.line(V, y + 1.6, H, y + 1.6);
+      doc.setTextColor(26, 26, 26); y += 7;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+      (a.stycken || []).forEach(function (t) {
+        doc.splitTextToSize(pt(t), H - V).forEach(function (rad) { nySidaOm(5); doc.text(rad, V, y); y += 4.4; });
+        y += 1.8;
+      });
+      (a.lista || []).forEach(function (t) {
+        doc.splitTextToSize(pt(t), H - V - 5).forEach(function (rad, i) { nySidaOm(5); if (!i) doc.text('-', V + 1, y); doc.text(rad, V + 5, y); y += 4.4; });
+        y += 1;
+      });
+      if (a.tabell && a.tabell.rader.length) {
+        var t = a.tabell, summa = t.bredder.reduce(function (s, b) { return s + b; }, 0);
+        var b = t.bredder.map(function (x) { return x * (H - V) / summa; });
+        var rubrikrad = function () {
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor.apply(doc, GRA);
+          var x = V; t.kolumner.forEach(function (k, i) { doc.text(pt(k), x, y); x += b[i]; });
+          doc.setDrawColor.apply(doc, LINJE); doc.line(V, y + 1.4, H, y + 1.4);
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(26, 26, 26); y += 5;
+        };
+        y += 1; nySidaOm(12); rubrikrad();
+        doc.setFontSize(8.5);
+        t.rader.forEach(function (rad) {
+          var celler = rad.map(function (c, i) { return doc.splitTextToSize(pt(c), b[i] - 2); });
+          var h = Math.max.apply(null, celler.map(function (c) { return c.length; })) * 3.8;
+          if (y + h > NED) { doc.addPage(); y = 20; rubrikrad(); doc.setFontSize(8.5); }
+          var x = V; celler.forEach(function (c, i) { c.forEach(function (l, j) { doc.text(l, x, y + j * 3.8); }); x += b[i]; });
+          y += h + 1.2;
+        });
+        y += 3;
+      }
+      y += 3;
+    });
+    var sidor = doc.getNumberOfPages();
+    for (var i = 1; i <= sidor; i++) {
+      doc.setPage(i); doc.setFontSize(8); doc.setTextColor.apply(doc, GRA);
+      doc.text(pt(dok.titel + (dok.underrubrik ? ' - ' + dok.underrubrik.split('. ')[0] : '')), V, 290);
+      doc.text('Sida ' + i + ' av ' + sidor, H, 290, { align: 'right' });
+    }
+    return doc.output('blob');
+  }
+
   var SKIFFER = [55, 63, 81], GRA = [85, 85, 85], LINJE = [200, 203, 210];
 
   function nyPdf(JsPdf, liggande) {
@@ -15022,6 +15217,12 @@ var NYHETER = [
     return html;
   }
 
+  function systemOpt() {
+    return { forening: store.forening, arId: store.aktivt, version: VERSIONER[0].version, moms: momsInst(), regler: store.regler || [], motpartsregler: store.motpartsregler || [],
+      dokument: store.dokument || [], roller: odNu.roller || null, rollnamn: rollnamn, aiTjanst: K.aiHjalpPa(store.forening) ? K.aiTjanstNamn(K.aiTjanstFor(store.forening)) : '',
+      rot: od.rot ? (od.rot.sokvag || od.rot.namn || '') : '', datum: idag() };
+  }
+  function arFilnamn(ar) { return K.arNamn(ar).replace('/', '-'); }
   // Ändringar i bokföringssystemet under året (behandlingshistorik, BFNAR 2013:2 punkt 9.16). Senaste först.
   function systemloggKort(ar) {
     var logg = (ar.systemlogg || []).slice().reverse();
@@ -15029,8 +15230,14 @@ var NYHETER = [
       return '<li><span class="faint">' + esc(l.tid ? lokalTid(l.tid) : '') + '</span> ' + esc(l.text) +
         (l.av ? ' <span class="faint">– ' + esc(namnFor(l.av)) + '</span>' : '') + '</li>';
     };
-    return '<h2>Ändringar i bokföringssystemet</h2><div class="card"><p style="margin-top:0">Plätt loggar ändringar som påverkar hur bokföringen behandlas: konton i kontoplanen, regler för kontering, moms och ny version av Plätt. ' +
-      'Varje verifikation sparar också när den registrerades, av vem och med vilken version. Tillsammans är det årets behandlingshistorik.</p>' +
+    var enk = K.arEnkeltSystem(ar, systemOpt());
+    return '<h2>Systemdokumentation och behandlingshistorik</h2><div class="card"><p style="margin-top:0">Bokföringslagen kräver en beskrivning av hur bokföringen är ordnad (systemdokumentation) och att det går att följa vad som har hänt med den (behandlingshistorik). Plätt tar fram båda.</p>' +
+      '<h3>Systemdokumentation</h3><p>' + (enk.enkelt ? 'Föreningens bokföring räknas som ett <strong>enkelt system</strong>, så dokumentationen blir kort.' : 'Föreningens bokföring räknas <strong>inte som ett enkelt system</strong>, så dokumentationen blir fullständig: ' + esc(enk.skal.map(function (x) { return x.split(':')[0].replace(/\.$/, ''); }).join('; ').toLowerCase()) + '.') + '</p>' +
+      '<div class="row"><button class="btn btn-secondary btn-small" data-action="visa-systemdok">Visa systemdokumentationen</button></div>' +
+      '<h3>Behandlingshistorik</h3><p>Verifikationerna i den ordning de registrerades, med vem och Plätt-version, och ändringar i kontoplan, regler, moms och version, med tid och vem.</p>' +
+      '<div class="row"><select id="bhFilter" style="width:auto" aria-label="Vad som visas"><option value="alla">Allt i en tidslinje</option><option value="poster">Bara bokföringsposter</option><option value="system">Bara ändringar i systemet</option></select>' +
+      '<button class="btn btn-secondary btn-small" data-action="visa-behandlingshistorik">Visa behandlingshistoriken</button></div>' +
+      '<h3>Senaste ändringar i systemet</h3>' +
       (logg.length ? '<ul class="systemlogg">' + logg.slice(0, 8).map(rad).join('') + '</ul>' +
         (logg.length > 8 ? '<details><summary class="faint">Visa alla ' + logg.length + ' ändringar</summary><ul class="systemlogg">' + logg.slice(8).map(rad).join('') + '</ul></details>' : '')
         : '<p class="faint" style="margin-bottom:0">Inga ändringar loggade för ' + esc(K.arNamn(ar)) + ' ännu.</p>') + '</div>';
@@ -18609,7 +18816,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -19844,6 +20051,15 @@ var NYHETER = [
       chatt.oppen = false; ritaChatt();
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
+    },
+    'visa-systemdok': function () {
+      var ar = aktivt();
+      dokumentPdf(K.systemdokumentation(ar, systemOpt())).then(function (blob) { visaPdf(blob, 'Systemdokumentation ' + arFilnamn(ar) + '.pdf'); }, function (err) { visa(err.message, true); });
+    },
+    'visa-behandlingshistorik': function () {
+      var ar = aktivt(), filter = (document.getElementById('bhFilter') || {}).value || 'alla';
+      var dok = K.behandlingshistorikDokument(ar, { forening: store.forening, filter: filter, tid: lokalTid, namn: function (e) { var n = namnFor(e); return n !== e ? n + ' (' + e + ')' : e; } });
+      dokumentPdf(dok).then(function (blob) { visaPdf(blob, 'Behandlingshistorik ' + arFilnamn(ar) + '.pdf'); }, function (err) { visa(err.message, true); });
     },
     'tycktill-typ': function (t) {
       tyckTillTyp = t.dataset.typ;

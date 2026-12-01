@@ -92,3 +92,79 @@ describe('vem som registrerade verifikationen', () => {
     if (sie) assert.match(sie, /#VER "A" 1 20260201 "Avgift" 20260203 "kim@exempel\.se"/);
   });
 });
+
+describe('behandlingshistoriken som tidslinje', () => {
+  const rader = [{ konto: '1930', belopp: 10000 }, { konto: '3100', belopp: -10000 }];
+  const byggAr = () => {
+    let ar = K.bokfor(nyttAr(), { datum: '2026-01-05', text: 'Gammal post', rader }).ar;
+    ar = K.uppdateraSystemlogg(ar, bas, { tid: '2026-02-01T08:00:00.000Z', av: 'kim@exempel.se' });
+    ar = K.bokfor(ar, { datum: '2026-02-01', text: 'Avgift', rader, registrerad: '2026-02-01T09:00:00.000Z', av: 'kim@exempel.se', version: '1.99-test.1' }).ar;
+    ar = K.uppdateraSystemlogg(K.laggTillKonto(ar, '3995', 'Påhittade intäkter'), bas, { tid: '2026-02-02T08:00:00.000Z', av: 'kim@exempel.se' });
+    ar = K.rattelse(ar, 2, { datum: '2026-02-03', registrerad: '2026-02-03T10:00:00.000Z', av: 'kim@exempel.se' }).ar;
+    return K.lasPeriod(ar, '2026-01-31', '2026-02-04T10:00:00.000Z');
+  };
+
+  test('poster utan registreringstid först, sedan allt i tidsordning', () => {
+    const h = K.behandlingshistorik(byggAr());
+    assert.deepEqual(json(h.map((x) => x.typ + (x.nr || ''))), ['ver1', 'system', 'ver2', 'system', 'ver3', 'las']);
+    assert.equal(h[2].rattadAv, 3);
+    assert.equal(h[4].rattar, 2);
+    assert.equal(h[2].belopp, 10000);
+  });
+
+  test('dokumentet kan filtreras och visar vem och version', () => {
+    const ar = byggAr();
+    const alla = K.behandlingshistorikDokument(ar, { forening: { namn: 'Påhittade föreningen' } });
+    assert.equal(alla.titel, 'Behandlingshistorik');
+    assert.match(alla.underrubrik, /^Påhittade föreningen, räkenskapsåret 2026-01-01/);
+    const t = alla.avsnitt[1].tabell;
+    assert.equal(t.rader.length, 6);
+    assert.equal(t.rader[0][0], '–');
+    assert.match(t.rader[2][1], /^Ver 2, 2026-02-01: Avgift, 100,00 kr \(rättad av ver 3\)$/);
+    assert.deepEqual(json(t.rader[2].slice(2)), ['kim@exempel.se', '1.99-test.1']);
+    assert.match(t.rader[5][1], /^Låstes till och med 2026-01-31\.$/);
+    assert.equal(K.behandlingshistorikDokument(ar, { filter: 'poster' }).avsnitt[1].tabell.rader.length, 3);
+    assert.equal(K.behandlingshistorikDokument(ar, { filter: 'system' }).avsnitt[1].tabell.rader.length, 3);
+    const namn = K.behandlingshistorikDokument(ar, { namn: () => 'Kim', tid: () => 'T' }).avsnitt[1].tabell.rader[2];
+    assert.deepEqual(json(namn.slice(0, 1).concat(namn.slice(2, 3))), ['T', 'Kim']);
+  });
+});
+
+describe('systemdokumentation', () => {
+  const rader = [{ konto: '1930', belopp: 10000 }, { konto: '3100', belopp: -10000 }];
+  const ar = K.bokfor(nyttAr(), { datum: '2026-02-01', text: 'Avgift', rader }).ar;
+  const forening = { namn: 'Påhittade föreningen', orgnr: '000000-0000' };
+
+  test('enkelt system utan moms, fakturor och regler', () => {
+    assert.deepEqual(json(K.arEnkeltSystem(ar, {})), { enkelt: true, skal: [] });
+    const e = K.arEnkeltSystem(ar, { moms: { registrerad: true }, dokument: [{ makulerad: true }, { typ: 'faktura' }], regler: [{ monster: 'x', riktning: 'ut', konto: '5010' }] });
+    assert.equal(e.enkelt, false);
+    assert.equal(e.skal.length, 3);
+    assert.equal(K.arEnkeltSystem(ar, { dokument: [{ makulerad: true }] }).enkelt, true);
+  });
+
+  test('kort dokumentation för ett enkelt system', () => {
+    const d = K.systemdokumentation(ar, { forening, version: '1.99-test.2', arId: '2026', datum: '2026-12-01' });
+    assert.equal(d.enkelt, true);
+    assert.deepEqual(json(d.avsnitt.map((a) => a.rubrik)), ['1. Om bokföringen', '2. Verifikationer och rättelser', '3. Bokföringen i läsbar form', '4. Behandlingshistorik', '5. Arkivplan', '6. Vem gör vad']);
+    assert.match(d.avsnitt[0].stycken.join(' '), /Plätt 1\.99-test\.2.*är enkelt enligt BFNAR 2013:2 punkt 9\.5/);
+    assert.match(d.underrubrik, /Framtagen 2026-12-01$/);
+    assert.match(d.avsnitt[4].tabell.rader[1][1], /^Bokföring\/2026\/Bokföringsunderlag\/Verifikationer$/);
+  });
+
+  test('fullständig dokumentation med kontoplan, flöden och regler', () => {
+    const roller = { personer: [{ epost: 'kim@exempel.se', apelido: 'Kim', roller: ['kassor'] }, { epost: 'ingen@exempel.se', roller: [] }] };
+    const d = K.systemdokumentation(ar, { forening, version: '1.99-test.2', arId: '2026', moms: { registrerad: true }, aiTjanst: 'Claude', rot: 'Föreningsadministration',
+      regler: [{ monster: 'hyra lokal', riktning: 'ut', konto: '5010' }], motpartsregler: [{ monster: 'exempelbolaget', namn: 'Exempelbolaget', konto: '5460' }], roller, rollnamn: (r) => r === 'kassor' ? 'Kassör' : r });
+    assert.equal(d.enkelt, false);
+    assert.deepEqual(json(d.avsnitt.map((a) => a.rubrik.replace(/^\d+\. /, ''))), ['Om bokföringen', 'Kontoplan', 'Hur kontona sammanställs', 'Samlingsplan och informationsflöden',
+      'Verifikationer och rättelser', 'Behandlingsregler', 'Bokföringen i läsbar form', 'Behandlingshistorik', 'Arkivplan', 'Vem gör vad']);
+    assert.equal(d.avsnitt[0].lista.length, 2);
+    assert.deepEqual(json(d.avsnitt[1].tabell.rader.map((r) => r[0])), ['1930', '3100']);
+    assert.match(d.avsnitt[3].lista[0], /AI-tjänsten \(Claude\)/);
+    assert.deepEqual(json(d.avsnitt[5].tabell.rader), [['Bankrad', '"hyra lokal" (utbetalning)', '5010'], ['Motpart', 'Exempelbolaget', '5460']]);
+    assert.match(d.avsnitt[5].lista[0], /momskonto i kontoklass 26/);
+    assert.match(d.avsnitt[8].tabell.rader[0][1], /^Föreningsadministration\/Bokföring\//);
+    assert.deepEqual(json(d.avsnitt[9].tabell.rader), [['Kim (kim@exempel.se)', 'Kassör']]);
+  });
+});
