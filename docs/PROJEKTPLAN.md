@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Lås vid inaktivitet (testversion 2.0-test.1)
+
+- Kärnan: `normaliseraInloggningskrav` (föreningens `forening.inloggning`: minuter 0, 15, 30 eller 60, standard 30, och `rensa`), `lastidFor` (den egna tiden får bara vara kortare) och `inaktivitet` (aktiv, varning den sista minuten, låst). Tester i `tester/lasning.test.mjs`.
+- Appen: klick, tangenter, rullning och musrörelser räknas som aktivitet och delas mellan flikar. Pågående AI-arbete, synk, säkerhetskopia och revisionspaket räknas som aktivitet. Varningsrutan stängs bara med klick eller tangent.
+- Låsning: allt sparas i OneDrive först, sedan glöms inloggningen (`od.refreshToken`) och `od.last` sparas, så att låsskärmen visas även efter omladdning och i andra flikar. Ingen tyst inloggning när appen är låst. Upplåsning med `prompt=login`. Ett annat konto börjar från början, och föreningens data på enheten tas bort. Med rensning tas bokföring, register, styrelsen, underlag och AI-nyckel bort från enheten (inte om något är osparat).
+- Inställningar, Föreningen: rutan Inloggning och låsning (systemadministratören, eller ägaren utan rollfil). Min sida: kortare tid för enheten och Lås Plätt nu. Demo, övning och revisorns paket låses inte.
+
 ## Släppt: 1.99 (2026-12-01)
 
 - Huvudversionen får 1.99-test.1 till 1.99-test.3: systemdokumentation, behandlingshistorik med logg över ändringar i systemet och vem som bokförde, säkerhetskopia på annan plats och dokumenten i årets mapp och revisionspaketet.
