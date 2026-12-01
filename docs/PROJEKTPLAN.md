@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Föreningen i Tyck till (testversion 1.98-test.16)
+
+- `supportMejl` tar `forening` ({ namn, orgnr }) och lägger det först bland uppgifterna; `info` ger raderna för förhandsvisningen. I Tyck till är det förvalt och kan bockas ur. Inga belopp, medlemmar eller bokföring följer med.
+
 ## Mindre lutning (testversion 1.98-test.15)
 
 - Bara pannan lutar, 10 grader. Plätten ligger rakt och åker rakt upp och ner.
