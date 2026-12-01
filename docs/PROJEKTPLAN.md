@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Valutakurser som förslag (testversion 2.1-test.2)
+
+- `kursUrl`, `tolkaKurs` och `kursForslag` i kärnan; kursen hämtas från Frankfurter (`api.frankfurter.dev`, ECB:s referenskurser, tillåter anrop från webbläsaren) för underlagets datum (aldrig framtiden; helger ger senaste bankdag före). Riksbankens API (`api.riksbank.se`) svarar inte på anrop från andra webbplatser och kan därför inte användas direkt från appen.
+- Förslaget visas vid rutan Ange SEK under Underlag som väntar på betalning; Använd sparar beloppet och `kursKalla`, och `valutaText` lägger till källan i verifikationens text så länge beloppet inte ändrats för hand. Kurser sparas i webbläsaren. Utläggsformuläret listar kvitton i valuta utan kronbelopp. Tester i `tester/valutakurs.test.mjs`.
+
 ## Låsningen på mobilen (testversion 2.1-test.1)
 
 - Felet: på mobilen stannar timern när skärmen släcks, och första trycket nollställde den innan tiden kontrollerades. När webbläsaren laddade om sidan började timern från noll.

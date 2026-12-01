@@ -209,6 +209,7 @@
   .lasskarm .ruta { text-align: center; }
   .lasskarm .lasikon { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--guld) 22%, transparent); }
   .lasskarm .lasikon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .kursforslag { text-align: left; font-size: 12.5px; margin-bottom: 4px; max-width: 240px; white-space: normal; }
   .systemlogg { margin: 0 0 6px; padding-left: 18px; }
   .systemlogg li { margin: 3px 0; }
   .tt-hero { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
@@ -695,6 +696,13 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '2.1-test.2', datum: '2026-12-01',
+    nyheter: [
+      'Kvitton och fakturor i euro, dollar och andra valutor får ett förslag på belopp i kronor med Europeiska centralbankens referenskurs för betalningsdagen (vid helg senaste bankdag före). Ett tryck på Använd fyller i beloppet, och kursen och källan står i verifikationens text. Bara valutan och datumet skickas för att hämta kursen.',
+      'Vid utlägg: har personen beloppet från sitt kontoutdrag är det det som ska ersättas, och då skriver du det i stället. Utläggsformuläret visar vilka kvitton i utländsk valuta som saknar belopp i kronor.'
+    ]
+  },
   {
     version: '2.1-test.1', datum: '2026-12-01',
     nyheter: [
@@ -3823,11 +3831,37 @@ var NYHETER = [
   function valutaUtanSek(u) { return !!(u && u.valuta && !u.belopp && u.originalbelopp > 0); }
   function arBetalbartUnderlag(u) { return u.dokumenttyp !== 'kontoutdrag' && (u.belopp > 0 || valutaUtanSek(u)); }
 
-  // Kursen som framgår av kronbeloppet och originalbeloppet, t.ex. "354,45 EUR, kurs 11,10".
+  // Kursen som framgår av kronbeloppet och originalbeloppet, t.ex. "354,45 EUR, kurs 11,10". Med kursens källa om den
+  // kom från ett kursförslag och kronbeloppet inte har ändrats, t.ex. "kurs 11,21 (ECB 2026-11-27)".
   function valutaText(u, sek) {
     if (!u || !u.valuta || !u.originalbelopp) return '';
     var kurs = sek ? Math.abs(sek) / u.originalbelopp : 0;
-    return formatBelopp(u.originalbelopp) + ' ' + u.valuta + (kurs ? ', kurs ' + kurs.toFixed(kurs >= 1 ? 2 : 4).replace('.', ',') : '');
+    var kalla = u.kursKalla && u.kursKalla.belopp === Math.abs(sek || 0) ? ' (' + u.kursKalla.text + ')' : '';
+    return formatBelopp(u.originalbelopp) + ' ' + u.valuta + (kurs ? ', kurs ' + kurs.toFixed(kurs >= 1 ? 2 : 4).replace('.', ',') + kalla : '');
+  }
+
+  // ---------- Valutakurser som förslag ----------
+  // Europeiska centralbankens referenskurser via Frankfurter (öppen, tillåter anrop från webbläsaren). Bara valuta och datum skickas.
+  // Kursen gäller affärshändelsens dag (BFNAR 2013:2 punkt 2.4); helger och helgdagar ger senaste bankdag före.
+  var KURS_ADRESS = 'https://api.frankfurter.dev/v1/';
+  function kursUrl(valuta, datum, idag) {
+    var v = String(valuta || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(v) || v === 'SEK') return null;
+    var d = arGiltigtDatum(datum) ? datum : idag;
+    if (idag && d > idag) d = idag;
+    return KURS_ADRESS + d + '?from=' + v + '&to=SEK';
+  }
+  // Svaret { date, rates: { SEK } } blir { kurs, datum }, eller null.
+  function tolkaKurs(svar) {
+    var k = svar && svar.rates && Number(svar.rates.SEK);
+    return k > 0 && arGiltigtDatum(svar.date) ? { kurs: k, datum: svar.date } : null;
+  }
+  // Förslaget i kronor (öre) för ett underlag med originalbelopp i valutan (hundradelar).
+  function kursForslag(u, kurs) {
+    if (!u || !(u.originalbelopp > 0) || !kurs || !(kurs.kurs > 0)) return null;
+    var belopp = Math.round(u.originalbelopp * kurs.kurs);
+    return { belopp: belopp, kurs: kurs.kurs, datum: kurs.datum, text: 'ECB ' + kurs.datum,
+      forklaring: formatBelopp(u.originalbelopp) + ' ' + u.valuta + ' × ' + String(kurs.kurs).replace('.', ',') + ', ECB:s referenskurs ' + kurs.datum };
   }
 
   function oppnaUnderlag(ar) {
@@ -9185,7 +9219,7 @@ var NYHETER = [
     taBortUnderlag: taBortUnderlag,
     oppnaUnderlag: oppnaUnderlag,
     valutaUtanSek: valutaUtanSek,
-    valutaText: valutaText,
+    valutaText: valutaText, kursUrl: kursUrl, tolkaKurs: tolkaKurs, kursForslag: kursForslag,
     matchaUnderlag: matchaUnderlag,
     forslagForBankrad: forslagForBankrad,
     bokforKopplat: bokforKopplat,
@@ -9799,6 +9833,42 @@ var NYHETER = [
         return '<option value="' + m + '"' + (m === e ? ' selected' : '') + '>' + m + ' minuter</option>';
       }).join('') + '</select>' : '') +
       '<div class="row" style="margin-top:10px"><button class="btn btn-secondary btn-small" data-action="las-nu">Lås Plätt nu</button></div></div>';
+  }
+
+  // ---------- Valutakurser ----------
+  var KURS_LAGRING = LS + 'kurser';
+  var kurser = (function () { try { return JSON.parse(localStorage.getItem(KURS_LAGRING) || '{}') || {}; } catch (e) { return {}; } })();
+  function hamtaKurs(valuta, datum) {
+    var url = K.kursUrl(valuta, datum, idag());
+    if (!url) return Promise.resolve(null);
+    var c = kurser[url];
+    if (c && c.kurs) return Promise.resolve(c);
+    if (c && c.laddar) return c.laddar;
+    var p = fetch(url).then(function (res) { return res.ok ? res.json() : null; }).then(function (svar) {
+      var k = K.tolkaKurs(svar);
+      if (k) { kurser[url] = k; try { localStorage.setItem(KURS_LAGRING, JSON.stringify(kurser)); } catch (e) { /* tomt */ } }
+      else delete kurser[url];
+      return k;
+    }, function () { delete kurser[url]; return null; });
+    kurser[url] = { laddar: p };
+    return p;
+  }
+  // Förslaget visas ovanför rutan Ange SEK. Hämtas en gång per valuta och dag; fylls i när kursen kommit.
+  function kursForslagHtml(u) {
+    var url = K.kursUrl(u.valuta, u.datum, idag()), c = url && kurser[url];
+    var f = c && c.kurs ? K.kursForslag(u, c) : null;
+    if (!f && url && !(c && c.fel)) hamtaKurs(u.valuta, u.datum).then(function (k) { if (!k) kurser[url] = { fel: true }; var el = document.getElementById('kf-' + u.id); if (el) el.outerHTML = kursForslagHtml(u); });
+    return '<div class="kursforslag faint" id="kf-' + esc(u.id) + '">' + (!url ? '' : f
+      ? 'Förslag: <strong>' + esc(kr(f.belopp)) + ' kr</strong> <button class="lank-text" data-action="anvand-kurs" data-id="' + esc(u.id) + '">Använd</button><br><span>' + esc(f.forklaring) + '.</span>' +
+        (u.utlagg || u.dokumenttyp === 'kvitto' ? ' <span>Har du beloppet från kontoutdraget? Skriv det i stället.</span>' : '')
+      : c && c.fel ? 'Ingen kurs att föreslå för ' + esc(u.valuta) + '.' : 'Hämtar kurs för ' + esc(u.valuta) + '…') + '</div>';
+  }
+  function utlaggValutaHtml(ar) {
+    var utan = K.oppnaUnderlag(ar).filter(function (u) { return u.riktning !== 'intakt' && K.valutaUtanSek(u); });
+    if (!utan.length) return '';
+    return '<p class="faint">' + (utan.length === 1 ? 'Ett kvitto' : utan.length + ' kvitton') + ' i utländsk valuta saknar belopp i kronor och syns inte här än: ' +
+      esc(utan.map(function (u) { return (u.motpart || u.filnamn) + ' ' + K.valutaText(u); }).join('; ')) +
+      '. Ange beloppet under Läs in, Underlag som väntar på betalning, där Plätt föreslår ett belopp med dagens kurs. Har personen beloppet från sitt kontoutdrag är det det som ska ersättas.</p>';
   }
 
   function lokalTid(iso) { var d = new Date(iso); return isNaN(d) ? String(iso || '') : d.toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }
@@ -14535,7 +14605,7 @@ var NYHETER = [
           (u.tolkadAvAi ? '<div><span class="ai-marke" title="Uppgifterna är lästa av AI. Kontrollera belopp, datum och konto innan du bokför.">✦ Tolkat av AI' + (typeof u.tolkadAvAi === 'string' ? ' (' + esc(u.tolkadAvAi) + ')' : '') + ', kontrollera</span></div>' : '') +
           (u.misstankt ? '<div class="fel" style="font-size:13px">⚠ Underlaget innehåller text som ser ut som instruktioner till AI. Kontrollera belopp, datum och konto extra noga mot originalet.</div>' : '') +
           (u.valuta ? '<div class="faint">' + esc(K.valutaText(u, u.belopp) || u.valuta) + '</div>' : '') + '</div></td>' +
-          '<td class="num" data-etikett="Belopp"><div><input class="num" style="width:110px"' + (K.valutaUtanSek(u) ? ' placeholder="Ange SEK"' : '') + ' data-underlag="belopp" data-id="' + esc(u.id) + '" value="' + (u.belopp ? kr(u.belopp) : '') + '" aria-label="Belopp i kronor">' +
+          '<td class="num" data-etikett="Belopp"><div>' + (K.valutaUtanSek(u) ? kursForslagHtml(u) : '') + '<input class="num" style="width:110px"' + (K.valutaUtanSek(u) ? ' placeholder="Ange SEK"' : '') + ' data-underlag="belopp" data-id="' + esc(u.id) + '" value="' + (u.belopp ? kr(u.belopp) : '') + '" aria-label="Belopp i kronor">' +
           '<div class="faint">' + (u.riktning === 'intakt' ? 'intäkt' : 'utgift') + '</div></div></td>' +
           '<td data-etikett="Konto"><div><input list="kontolista" style="width:120px" data-underlag="foreslagetKonto" data-id="' + esc(u.id) + '" value="' + esc(u.foreslagetKonto || '') + '" aria-label="Konto">' +
           '<div class="faint">' + esc(u.foreslagetKonto ? K.kontonamn(ar, u.foreslagetKonto) : 'inget förslag') + (kontoKallaText(u) ? '<br>' + esc(kontoKallaText(u)) : '') + '</div>' +
@@ -17731,6 +17801,7 @@ var NYHETER = [
         '<datalist id="utlaggPersoner">' + utlaggPersoner().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
         '<div class="grid2"><div><label for="utPerson">Vem har lagt ut?</label><input id="utPerson" list="utlaggPersoner" data-ut-f="person" value="' + esc(utlaggUtkast.person) + '" placeholder="Apelido eller namn"' + (betalda.length ? ' disabled title="Kan inte ändras när något kvitto är utbetalt"' : '') + '></div>' +
         '<div><label for="utText">Avser</label><input id="utText" data-ut-f="text" value="' + esc(utlaggUtkast.text) + '" placeholder="T.ex. workshop i november"></div></div>' +
+        utlaggValutaHtml(ar) +
         '<p class="faint">Kryssa för kvittona som ingår. Ska bara en del ersättas skriver du det ersättningsbara beloppet och vad som är privat. Läs in kvittona först, så visas de här.</p>' +
         (betalda.length ? '<p class="faint">Redan utbetalda kvitton, som inte kan ändras: ' + esc(betalda.map(function (u) { return (u.beskrivning || u.motpart) + ' ' + kr(u.belopp); }).join(', ')) + '.</p>' : '') +
         (kvitton.length ? '<div class="scroll"><table class="kortlista"><thead><tr><th></th><th>Datum</th><th>Kvitto</th><th class="num">Kvitto</th><th class="num">Ersätts</th><th>Privat</th></tr></thead><tbody>' + kvitton.map(function (u) {
@@ -20382,6 +20453,14 @@ var NYHETER = [
       chatt.oppen = false; ritaChatt();
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
+    },
+    'anvand-kurs': function (t) {
+      var u = (aktivt().underlag || []).find(function (x) { return x.id === t.dataset.id; });
+      var url = u && K.kursUrl(u.valuta, u.datum, idag()), c = url && kurser[url], f = c && c.kurs && K.kursForslag(u, c);
+      if (!f) return;
+      setAktivt(K.andraUnderlag(aktivt(), u.id, { belopp: f.belopp, kursKalla: { text: f.text, kurs: f.kurs, belopp: f.belopp } }));
+      render();
+      visa('Beloppet är ' + kr(f.belopp) + ' kr med ECB:s referenskurs ' + f.datum + '. Kursen och källan står i verifikationens text.');
     },
     'las-fortsatt': function () { lasNu.senast = Date.now(); sparaAktivitet(); stangLasVarning(); },
     'las-nu': function () { lasAppen('manuellt'); },
