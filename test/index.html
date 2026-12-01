@@ -198,6 +198,18 @@
   #nav .kort { display: none; }
   .nav-under { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 8px; }
   #nav .nav-under button { padding: 6px 10px 6px 40px; font-size: 13.5px; font-weight: 400; color: var(--ink-soft); border-radius: 8px; }
+  #nav .nav-under button.med-ikon { display: flex; align-items: center; gap: 6px; padding-left: 18px; }
+  .med-ikon svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #undernav button.med-ikon { display: inline-flex; align-items: center; gap: 5px; }
+  .tt-hero { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .tt-ring { width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--guld) 22%, transparent); display: grid; place-items: center; flex: none; }
+  .tt-ring svg { width: 30px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tt-hero h2 { margin: 0; }
+  .tt-hero p { margin: 2px 0 0; color: var(--ink-soft); }
+  .tt-typer { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+  .tt-typ { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+  .tt-typ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tt-typ[aria-pressed="true"] { border-color: var(--guld); background: color-mix(in srgb, var(--guld) 18%, var(--surface)); font-weight: 600; }
   #nav .nav-under button[aria-current="page"] { background: none; color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--guld); border-radius: 0 8px 8px 0; }
   #undernav { display: none; }
   .btn { background: var(--accent); color: var(--accent-text); border: 1px solid var(--accent); border-radius: 999px; padding: 9px 20px; font: inherit; font-weight: 500; cursor: pointer; }
@@ -647,7 +659,7 @@
     </div>
   </header>
   <div id="navbar"><nav id="nav" aria-label="Huvudmeny"></nav><nav id="undernav" aria-label="Undermeny"></nav></div>
-  <div class="sidofot ej-utskrift"><div id="narvaro" class="narvaro" aria-label="Du och andra som har appen öppen"></div><div id="synkstatus" role="status"></div><button class="lank-knapp ai-status" data-action="till-ai-installning" id="aiStatus" title="Till inställningen för AI-hjälp" hidden></button><button class="lank-knapp" data-vy="om" id="versionLank"></button><button class="lank-knapp" data-action="tyck-till" id="tyckTillLank">Tyck till</button></div>
+  <div class="sidofot ej-utskrift"><div id="narvaro" class="narvaro" aria-label="Du och andra som har appen öppen"></div><div id="synkstatus" role="status"></div><button class="lank-knapp ai-status" data-action="till-ai-installning" id="aiStatus" title="Till inställningen för AI-hjälp" hidden></button><button class="lank-knapp" data-vy="om" id="versionLank"></button></div>
 </aside>
 <div class="innehall">
 <div class="wrap">
@@ -674,6 +686,11 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '1.98-test.17', datum: '2026-12-01',
+    nyheter: [
+      'Tyck till har en egen sida under Inställningar, direkt under Om Plätt, med ikoner och tre knappar för vad det gäller: Något fungerar inte, Förslag eller Fråga.'
+    ]
+  }, {
     version: '1.98-test.16', datum: '2026-12-01',
     nyheter: [
       'Tyck till: föreningens namn och org.nr följer med i mejlet, så att supporten vet vem som hör av sig. Vill du inte det bockar du ur rutan under Det här skickas med automatiskt.'
@@ -13634,7 +13651,8 @@ var NYHETER = [
     ['arkiv', 'År och arkiv'],
     ['in-ai', 'AI-hjälp'],
     ['min', 'Min sida'],
-    ['om', 'Om Plätt']
+    ['om', 'Om Plätt'],
+    ['tyck-till', 'Tyck till']
   ];
 
   // Huvuddelar med sina flikar. Vilken flik som var vald senast i varje del kommer appen ihåg.
@@ -13644,9 +13662,12 @@ var NYHETER = [
     ['medlemmar', 'Medlemsregister', ['m-statistik', 'm-koppla', 'm-lista', 'm-betalare', 'm-avgifter', 'm-personuppgifter']],
     ['bidrag', 'Bidrag', ['b-kollen', 'b-ansokningar', 'b-profil']],
     ['styrelsen', 'Styrelsen', ['st-moten', 'st-uppgifter', 'arsmote', 'st-stadgar', 'st-uppdrag', 'st-kontakter']],
-    ['installningar', 'Inställningar', ['in-forening', 'arkiv', 'in-ai', 'min', 'om']]
+    ['installningar', 'Inställningar', ['in-forening', 'arkiv', 'in-ai', 'min', 'om', 'tyck-till']]
   ];
   var senastIGrupp = {};
+  // Ikoner för enstaka flikar i undermenyn (tunna linjer som menyns ikoner).
+  var TYCKTILL_IKON = '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 3 13.5"/><path d="m9 12.5 .6-2.4 4.6-4.6a1.3 1.3 0 0 1 1.8 1.8l-4.6 4.6z"/>';
+  var FLIK_IKON = { 'tyck-till': TYCKTILL_IKON };
   // Ikoner (tunna linjer) och korta namn för flikraden på telefon.
   var GRUPP_IKON = {
     oversikt: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -13691,7 +13712,7 @@ var NYHETER = [
     if (!ar || (DEMO && arValberedningslage())) {
       nav.innerHTML = '';
       document.getElementById('undernav').innerHTML = '';
-      main.innerHTML = msg + (arValberedningslage() ? vyValberedning() : vy === 'om' ? '<p><button class="btn btn-secondary btn-small" data-vy="inlasning">Tillbaka</button></p>' + vyOm() : vyStart()) + hjalpPanel();
+      main.innerHTML = msg + (arValberedningslage() ? vyValberedning() : vy === 'om' || vy === 'tyck-till' ? '<p><button class="btn btn-secondary btn-small" data-vy="inlasning">Tillbaka</button></p>' + (vy === 'om' ? vyOm() : vyTyckTill()) : vyStart()) + hjalpPanel();
       ritaQr();
       return;
     }
@@ -13717,7 +13738,7 @@ var NYHETER = [
     var flikar = GRUPPER.find(function (g) { return g[0] === grupp; })[2].filter(tillaten);
     var flikknappar = flikar.length > 1 ? flikar.map(function (v) {
       var namn = (VYER.find(function (x) { return x[0] === v; }) || [v, v])[1] + flikTillagg(v, ar);
-      return '<button type="button" data-vy="' + v + '"' + (vy === v ? ' aria-current="page"' : '') + '>' + (ar.grovkopia && v === 'bokslut' ? 'Arkivkopia' : namn) + '</button>';
+      return '<button type="button" data-vy="' + v + '"' + (vy === v ? ' aria-current="page"' : '') + (FLIK_IKON[v] ? ' class="med-ikon"' : '') + '>' + (FLIK_IKON[v] ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + FLIK_IKON[v] + '</svg>' : '') + (ar.grovkopia && v === 'bokslut' ? 'Arkivkopia' : namn) + '</button>';
     }).join('') : '';
     // Sidomenyn visar delens flikar under den valda delen; på telefon ligger flikarna i undermenyn högst upp.
     nav.innerHTML = GRUPPER.filter(function (g) { return g[2].some(tillaten); }).map(function (g) {
@@ -13746,7 +13767,8 @@ var NYHETER = [
       'in-forening': function () { return vyForeningFlik(); },
       'in-ai': function (a) { return vyAiInst(a); },
       min: vyMin,
-      om: vyOm
+      om: vyOm,
+      'tyck-till': vyTyckTill
     }[vy](ar);
     main.innerHTML = msg + (vy.indexOf('m-') !== 0 && vy !== 'bokslut' ? grovkopiaRuta(ar) : '') + html + hjalpPanel();
     ritaQr();
@@ -14801,15 +14823,24 @@ var NYHETER = [
     return K.supportMejl({ typ: tyckTillTyp, text: text, version: SYNLIGA_VERSIONER[0].version, kanal: KANAL === 'test' ? 'testversionen' : 'huvudversionen' + (DEMO ? ', demo' : ''),
       sida: vyNamn, forening: tyckTillForening ? { namn: store.forening.namn, orgnr: store.forening.orgnr } : null, enhet: K.enhetFran(navigator.userAgent), roll: minaRoller().map(rollnamn).join(', ') || (odAnslutet() ? 'ingen roll' : 'utan OneDrive'), tid: new Date().toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) });
   }
-  function tyckTillKort() {
+  var TYCKTILL_TYPIKON = {
+    fel: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><path d="M12 17.2h.01"/>',
+    forslag: '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+    fraga: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/>'
+  };
+  function vyTyckTill() {
     var m = tyckTillUppgifter('');
-    return '<h2 id="tyck-till">Tyck till</h2><div class="card"><p style="margin-top:0">Fungerar något inte, eller saknar du något? Skriv till den som utvecklar Plätt. Det blir ett mejl från ditt eget mejlprogram till ' + esc(K.SUPPORTADRESS) + '.</p>' +
-      '<label for="tyckTillTyp">Vad gäller det?</label><select id="tyckTillTyp" data-tycktill="typ" style="width:auto">' + K.TYCKTILL_TYPER.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === tyckTillTyp ? ' selected' : '') + '>' + esc(t[1]) + '</option>'; }).join('') + '</select>' +
+    return '<div class="tt-hero"><span class="tt-ring"><svg viewBox="0 0 24 24" aria-hidden="true">' + TYCKTILL_IKON + '</svg></span><div><h2 id="tyck-till">Tyck till</h2>' +
+      '<p>Fungerar något inte, eller saknar du något? Skriv direkt till den som utvecklar Plätt.</p></div></div>' +
+      '<div class="card"><p style="margin-top:0" id="tyckTillTypRubrik"><strong>Vad gäller det?</strong></p><div class="tt-typer" role="group" aria-labelledby="tyckTillTypRubrik">' + K.TYCKTILL_TYPER.map(function (t) {
+        return '<button type="button" class="tt-typ" data-action="tycktill-typ" data-typ="' + t[0] + '" aria-pressed="' + (t[0] === tyckTillTyp) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + TYCKTILL_TYPIKON[t[0]] + '</svg>' + esc(t[1]) + '</button>';
+      }).join('') + '</div>' +
       '<label for="tyckTillText">Beskriv</label><textarea id="tyckTillText" rows="5" style="width:100%;font:inherit" placeholder="Till exempel: på telefonen går det inte att trycka på … / Jag skulle vilja kunna …"></textarea>' +
       '<details style="margin-top:8px"><summary class="faint">Det här skickas med automatiskt</summary><pre class="faint" id="tyckTillInfo" style="white-space:pre-wrap;font:inherit;margin:6px 0">' + esc(m.info) + '</pre>' +
       (store.forening.namn ? '<label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" data-tycktill="forening" style="width:auto"' + (tyckTillForening ? ' checked' : '') + '> Ta med föreningens namn och org.nr</label>' : '') +
       '<p class="faint" style="margin:0">Inga belopp, medlemmar eller bokföring följer med. En skärmbild kan du bifoga i mejlet.</p></details>' +
-      '<div class="row" style="margin-top:10px"><button class="btn btn-small" data-action="tyck-till-skicka">Skriv mejlet</button></div></div>';
+      '<div class="row" style="margin-top:12px"><button class="btn btn-small" data-action="tyck-till-skicka">Skriv mejlet</button></div>' +
+      '<p class="faint" style="margin:10px 0 0">Mejlet skrivs i ditt eget mejlprogram och går till ' + esc(K.SUPPORTADRESS) + '.</p></div>';
   }
 
   function vyOm() {
@@ -14819,7 +14850,8 @@ var NYHETER = [
       '<p><strong>Plätt ' + esc(SYNLIGA_VERSIONER[0].version) + '</strong> · ' + esc(SYNLIGA_VERSIONER[0].datum) + '</p>' +
       '<p>Ett enkelt bokföringsverktyg för små ideella föreningar. Läs in fakturor, kvitton och kontoutdrag, låt appen föreslå verifikationerna och ta fram resultaträkning, balansräkning och underlag till årsmötet.</p>' +
       '<p class="faint">' + (odAnslutet() ? 'Bokföringen och underlagen sparas i föreningens OneDrive-mapp.' : 'Bokföringen sparas i den här webbläsaren tills appen kopplas till OneDrive under År och arkiv.') + '</p>' +
-      '<p class="faint">Källkoden finns på <a href="https://github.com/KarmaDonkey/forening-bokforing" target="_blank" rel="noopener">GitHub</a>.</p></div>' + tyckTillKort();
+      '<p class="faint">Källkoden finns på <a href="https://github.com/KarmaDonkey/forening-bokforing" target="_blank" rel="noopener">GitHub</a>.</p>' +
+      '<p class="faint" style="margin-bottom:0">Fungerar något inte, eller saknar du något? <button class="lank-text" data-vy="tyck-till">Tyck till</button></p></div>';
     html += '<h2>Kassörens årshjul</h2><div class="card">' + hjalpInnehall(HJALP.arshjul) + '</div>';
     html += '<h2>För revisorerna</h2><div class="card">' + hjalpInnehall(HJALP.revisorn) + (aktivt() ? '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="revisionsberattelse-mall">Mall för revisionsberättelsen (Word)</button></div>' : '') + '</div>';
     html += '<h2>Förklaringar</h2><div class="card"><label style="font-weight:normal;display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="visaHjalp" style="width:auto"' + (visaHjalp() ? ' checked' : '') + '> Visa frågetecken med förklaringar vid rubrikerna</label></div>';
@@ -18457,7 +18489,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['tyck-till', 'tyck-till-skicka', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -18469,6 +18501,7 @@ var NYHETER = [
       meddelande = null; render(); window.scrollTo(0, 0); return;
     }
     if (t.dataset.vy) {
+      if (t.dataset.vy === 'tyck-till' && vy !== 'tyck-till') tyckTillFran = vy;
       // En knapp i Fråga Plätt: på mobilen täcker chatten skärmen, så den stängs (samtalet sparas) och sidan visas från början.
       if (t.closest('#hjalpChatt')) {
         valdMedlem = null; oppenVer = null;
@@ -18637,7 +18670,6 @@ var NYHETER = [
       else { x[t.dataset.excel] = t.checked; render(); }
       return;
     }
-    if (t.dataset.tycktill === 'typ') { tyckTillTyp = t.value; return; }
     if (t.dataset.tycktill === 'forening') { tyckTillForening = t.checked; var ti = document.getElementById('tyckTillInfo'); if (ti) ti.textContent = tyckTillUppgifter('').info; return; }
     if (t.dataset.bans) {
       var bk = t.dataset.bans, bvv = bk === 'sokt' || bk === 'beviljat' ? Math.round(Number(t.value || 0)) * 100 : t.value;
@@ -19688,10 +19720,14 @@ var NYHETER = [
       andraStyr('styr', K.taBortAnsokan(styrData(), t.dataset.id)); render();
     },
     'tyck-till': function () {
-      if (vy !== 'om') tyckTillFran = vy;
+      if (vy !== 'tyck-till') tyckTillFran = vy;
       chatt.oppen = false; ritaChatt();
-      vy = 'om'; render();
-      setTimeout(function () { var e = document.getElementById('tyck-till'); if (e) e.scrollIntoView({ block: 'start' }); var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
+      vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
+      setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
+    },
+    'tycktill-typ': function (t) {
+      tyckTillTyp = t.dataset.typ;
+      document.querySelectorAll('.tt-typ').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.typ === tyckTillTyp)); });
     },
     'tyck-till-skicka': function () {
       var text = (document.getElementById('tyckTillText') || {}).value || '';
