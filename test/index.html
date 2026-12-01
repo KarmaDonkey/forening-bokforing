@@ -696,6 +696,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.0', datum: '2026-12-01',
+    nyheter: [
+      'Plätt låses efter 30 minuter utan aktivitet, som en internetbank. En minut innan visas en ruta med nedräkning där du kan välja Fortsätt arbeta. Allt sparas i OneDrive innan låsningen, och för att fortsätta loggar du in med Microsoft igen.',
+      'Systemadministratören kan ändra tiden för hela föreningen (15, 30 eller 60 minuter, eller ingen låsning) under Inställningar, Föreningen, och välja att bokföringen tas bort från enheten när Plätt låses. Under Min sida kan du välja en kortare tid för din enhet och låsa direkt.'
+    ]
+  },
+  {
     version: '2.0-test.1', datum: '2026-12-01',
     nyheter: [
       'Plätt låses när ingen har använt appen på en stund, som en internetbank: en minut innan visas en ruta med nedräkning och Fortsätt arbeta. Allt sparas i OneDrive innan låsningen, och för att fortsätta loggar man in med Microsoft igen.',
@@ -1997,6 +2004,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.0', rubrik: 'Plätt låses efter 30 minuter utan aktivitet', text: 'Som en internetbank: en minut innan får du en fråga om du är kvar. Allt sparas först, och du fortsätter genom att logga in med Microsoft igen. Systemadministratören kan ändra tiden under Inställningar, Föreningen.', vy: 'in-forening' },
   { version: '1.99', rubrik: 'Systemdokumentation och behandlingshistorik', text: 'Plätt tar fram dokumentationen som bokföringslagen kräver, och loggar vem som bokförde och vad som ändrats i systemet.', vy: 'arkiv', roller: BOK },
   { version: '1.99', rubrik: 'Säkerhetskopia på annan plats', text: 'Spara allt i en zip-fil och förvara den utanför OneDrive. Bokslutet påminner om en färsk kopia.', vy: 'arkiv', roller: BOK },
   { version: '1.98', rubrik: 'Bidrag', text: 'Se vilka bidrag som kan passa föreningen och när fristerna är, och få hjälp steg för steg med ansökan och återrapporten.', vy: 'b-kollen', roller: STYR },
