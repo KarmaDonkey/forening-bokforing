@@ -209,6 +209,7 @@
   .lasskarm .ruta { text-align: center; }
   .lasskarm .lasikon { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--guld) 22%, transparent); }
   .lasskarm .lasikon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .kursforslag { text-align: left; font-size: 12.5px; margin-bottom: 4px; max-width: 240px; white-space: normal; }
   .systemlogg { margin: 0 0 6px; padding-left: 18px; }
   .systemlogg li { margin: 3px 0; }
   .tt-hero { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
@@ -695,6 +696,27 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '2.1', datum: '2026-12-01',
+    nyheter: [
+      'Kvitton och fakturor i euro, dollar och andra valutor får ett förslag på belopp i kronor med Europeiska centralbankens referenskurs för betalningsdagen. Ett tryck på Använd fyller i beloppet, och kursen och källan står i verifikationens text. Vid utlägg gäller beloppet på personens kontoutdrag i första hand.',
+      'Rättat: på mobilen låstes Plätt inte efter inaktivitet när skärmen varit släckt eller sidan laddats om. Nu låses Plätt direkt när tiden har gått.'
+    ]
+  },
+  {
+    version: '2.1-test.2', datum: '2026-12-01',
+    nyheter: [
+      'Kvitton och fakturor i euro, dollar och andra valutor får ett förslag på belopp i kronor med Europeiska centralbankens referenskurs för betalningsdagen (vid helg senaste bankdag före). Ett tryck på Använd fyller i beloppet, och kursen och källan står i verifikationens text. Bara valutan och datumet skickas för att hämta kursen.',
+      'Vid utlägg: har personen beloppet från sitt kontoutdrag är det det som ska ersättas, och då skriver du det i stället. Utläggsformuläret visar vilka kvitton i utländsk valuta som saknar belopp i kronor.'
+    ]
+  },
+  {
+    version: '2.1-test.1', datum: '2026-12-01',
+    nyheter: [
+      'Rättat: på mobilen låstes Plätt inte efter inaktivitet. När skärmen varit släckt nollställde första trycket timern, och när webbläsaren laddade om sidan började timern om. Nu kontrolleras tiden först, och senaste aktivitet sparas så att Plätt låses direkt om tiden har gått.',
+      'Pågående arbete, som ett AI-utkast, håller Plätt olåst i högst 10 minuter, och synkningen räknas inte som aktivitet.'
+    ]
+  },
   {
     version: '2.0', datum: '2026-12-01',
     nyheter: [
@@ -2004,6 +2026,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.1', rubrik: 'Kurs för euro och dollar', text: 'Kvitton och fakturor i utländsk valuta får ett förslag på belopp i kronor med ECB:s referenskurs för dagen. Ett tryck fyller i det.', vy: 'inlasning', roller: BOK },
   { version: '2.0', rubrik: 'Plätt låses efter 30 minuter utan aktivitet', text: 'Som en internetbank: en minut innan får du en fråga om du är kvar. Allt sparas först, och du fortsätter genom att logga in med Microsoft igen. Systemadministratören kan ändra tiden under Inställningar, Föreningen.', vy: 'in-forening' },
   { version: '1.99', rubrik: 'Systemdokumentation och behandlingshistorik', text: 'Plätt tar fram dokumentationen som bokföringslagen kräver, och loggar vem som bokförde och vad som ändrats i systemet.', vy: 'arkiv', roller: BOK },
   { version: '1.99', rubrik: 'Säkerhetskopia på annan plats', text: 'Spara allt i en zip-fil och förvara den utanför OneDrive. Bokslutet påminner om en färsk kopia.', vy: 'arkiv', roller: BOK },
@@ -2333,6 +2356,12 @@ var NYHETER = [
     if (!f) return e;
     return e && e < f ? e : f;
   }
+  // Pågående arbete (AI, säkerhetskopia, revisionspaket) håller appen öppen i högst 10 minuter. Ett anrop som
+  // avbröts när mobilen somnade ska inte hålla appen olåst hur länge som helst.
+  var LAS_ARBETE_MAX_MIN = 10;
+  function arbeteRaknas(sedan, nu) { return sedan != null && nu - sedan < LAS_ARBETE_MAX_MIN * 60000; }
+  // Senaste aktivitet när sidan startar: den sparade tiden, så att en omladdning inte nollställer timern.
+  function startAktivitet(sparad, nu) { var t = Number(sparad) || 0; return t > 0 && t <= nu ? t : nu; }
   // { lage: 'aktiv' | 'varning' | 'last', kvar: sekunder kvar till låsning }
   function inaktivitet(senastAktiv, nu, minuter) {
     if (!minuter) return { lage: 'aktiv', kvar: null };
@@ -3810,11 +3839,37 @@ var NYHETER = [
   function valutaUtanSek(u) { return !!(u && u.valuta && !u.belopp && u.originalbelopp > 0); }
   function arBetalbartUnderlag(u) { return u.dokumenttyp !== 'kontoutdrag' && (u.belopp > 0 || valutaUtanSek(u)); }
 
-  // Kursen som framgår av kronbeloppet och originalbeloppet, t.ex. "354,45 EUR, kurs 11,10".
+  // Kursen som framgår av kronbeloppet och originalbeloppet, t.ex. "354,45 EUR, kurs 11,10". Med kursens källa om den
+  // kom från ett kursförslag och kronbeloppet inte har ändrats, t.ex. "kurs 11,21 (ECB 2026-11-27)".
   function valutaText(u, sek) {
     if (!u || !u.valuta || !u.originalbelopp) return '';
     var kurs = sek ? Math.abs(sek) / u.originalbelopp : 0;
-    return formatBelopp(u.originalbelopp) + ' ' + u.valuta + (kurs ? ', kurs ' + kurs.toFixed(kurs >= 1 ? 2 : 4).replace('.', ',') : '');
+    var kalla = u.kursKalla && u.kursKalla.belopp === Math.abs(sek || 0) ? ' (' + u.kursKalla.text + ')' : '';
+    return formatBelopp(u.originalbelopp) + ' ' + u.valuta + (kurs ? ', kurs ' + kurs.toFixed(kurs >= 1 ? 2 : 4).replace('.', ',') + kalla : '');
+  }
+
+  // ---------- Valutakurser som förslag ----------
+  // Europeiska centralbankens referenskurser via Frankfurter (öppen, tillåter anrop från webbläsaren). Bara valuta och datum skickas.
+  // Kursen gäller affärshändelsens dag (BFNAR 2013:2 punkt 2.4); helger och helgdagar ger senaste bankdag före.
+  var KURS_ADRESS = 'https://api.frankfurter.dev/v1/';
+  function kursUrl(valuta, datum, idag) {
+    var v = String(valuta || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(v) || v === 'SEK') return null;
+    var d = arGiltigtDatum(datum) ? datum : idag;
+    if (idag && d > idag) d = idag;
+    return KURS_ADRESS + d + '?from=' + v + '&to=SEK';
+  }
+  // Svaret { date, rates: { SEK } } blir { kurs, datum }, eller null.
+  function tolkaKurs(svar) {
+    var k = svar && svar.rates && Number(svar.rates.SEK);
+    return k > 0 && arGiltigtDatum(svar.date) ? { kurs: k, datum: svar.date } : null;
+  }
+  // Förslaget i kronor (öre) för ett underlag med originalbelopp i valutan (hundradelar).
+  function kursForslag(u, kurs) {
+    if (!u || !(u.originalbelopp > 0) || !kurs || !(kurs.kurs > 0)) return null;
+    var belopp = Math.round(u.originalbelopp * kurs.kurs);
+    return { belopp: belopp, kurs: kurs.kurs, datum: kurs.datum, text: 'ECB ' + kurs.datum,
+      forklaring: formatBelopp(u.originalbelopp) + ' ' + u.valuta + ' × ' + String(kurs.kurs).replace('.', ',') + ', ECB:s referenskurs ' + kurs.datum };
   }
 
   function oppnaUnderlag(ar) {
@@ -5509,7 +5564,7 @@ var NYHETER = [
     'b-kollen': 'Bidragskollen med uppskattade belopp', 'b-ansokningar': 'Ansökningar med status och påminnelser', 'b-profil': 'Frågorna om föreningen för bidragen',
     'st-uppdrag': 'Förtroendeuppdrag med mandattider', 'st-kontakter': 'Kontakter hos kommun, lokal och bank', 'st-utskick': 'Utskick under Kontakter', 'in-forening': 'Föreningens uppgifter',
     arkiv: 'År och arkiv med SIE-inläsning', 'in-ai': 'AI-hjälp med påhittade svar', min: 'Min sida för rollen du valt', om: 'Om Plätt',
-    'm-lista': 'Medlemmar med logg över ändringar', 'tyck-till': 'Tyck till (i demon skickas inget)'
+    'm-lista': 'Medlemmar med logg över ändringar', inlasning: 'Läs in underlag och kontoutdrag', 'tyck-till': 'Tyck till (i demon skickas inget)'
   };
 
   function demoDatum(y, mmdd) { return y + '-' + mmdd; }
@@ -9172,7 +9227,7 @@ var NYHETER = [
     taBortUnderlag: taBortUnderlag,
     oppnaUnderlag: oppnaUnderlag,
     valutaUtanSek: valutaUtanSek,
-    valutaText: valutaText,
+    valutaText: valutaText, kursUrl: kursUrl, tolkaKurs: tolkaKurs, kursForslag: kursForslag,
     matchaUnderlag: matchaUnderlag,
     forslagForBankrad: forslagForBankrad,
     bokforKopplat: bokforKopplat,
@@ -9304,7 +9359,7 @@ var NYHETER = [
     kopplaVerTillBidrag: kopplaVerTillBidrag, slappVerFranBidrag: slappVerFranBidrag, bidragsredovisning: bidragsredovisning, aterrapportUppdrag: aterrapportUppdrag,
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
-    LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet,
+    LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet, arbeteRaknas: arbeteRaknas, startAktivitet: startAktivitet,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
     noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
     demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
@@ -9662,28 +9717,37 @@ var NYHETER = [
   // Vem och med vilken version en verifikation registreras (behandlingshistorik).
   // ---------- Lås vid inaktivitet ----------
   var EGEN_LASTID = LSF + 'egen-lastid', AKTIV_NYCKEL = LSF + 'senast-aktiv';
-  var lasNu = { senast: Date.now(), delad: 0, varning: false, timer: null, laser: false };
+  var lasNu = { senast: Date.now(), delad: 0, varning: false, timer: null, laser: false, arbeteSedan: null };
+  try { lasNu.senast = K.startAktivitet(localStorage.getItem(AKTIV_NYCKEL), Date.now()); lasNu.delad = lasNu.senast; } catch (e) { /* tomt */ }
   function egenLastid() { try { return Number(localStorage.getItem(EGEN_LASTID)) || 0; } catch (e) { return 0; } }
   function lasningGaller() { return !DEMO && !OVNING && !revision && !!(od.clientId && od.mapp) && !arLast(); }
   function arLast() { return !DEMO && !OVNING && !revision && !!od.last; }
   function aktuellLastid() { return K.lastidFor(store.forening, egenLastid()); }
+  // Synkningen räknas inte: Plätt sparar ändå allt innan appen låses.
   function arbetarNagot() {
     var upptagen = function (o) { return Object.keys(o || {}).some(function (k) { return !!o[k]; }); };
-    return !!(aiUtkast.arbetar || chatt.arbetar || paketArbetar || kopiaStatus || paketStatus || odNu.synkar || upptagen(bidragArbetar) || upptagen(textstodArbetar));
+    var nu = !!(aiUtkast.arbetar || chatt.arbetar || paketArbetar || kopiaStatus || paketStatus || upptagen(bidragArbetar) || upptagen(textstodArbetar));
+    if (!nu) { lasNu.arbeteSedan = null; return false; }
+    if (lasNu.arbeteSedan == null) lasNu.arbeteSedan = Date.now();
+    return K.arbeteRaknas(lasNu.arbeteSedan, Date.now());
   }
+  function senastAktiv() { var d = 0; try { d = Number(localStorage.getItem(AKTIV_NYCKEL)) || 0; } catch (e) { /* tomt */ } return Math.max(lasNu.senast, d); }
+  function sparaAktivitet() { lasNu.delad = lasNu.senast; try { if (lasNu.senast > (Number(localStorage.getItem(AKTIV_NYCKEL)) || 0)) localStorage.setItem(AKTIV_NYCKEL, String(lasNu.senast)); } catch (e) { /* tomt */ } }
+  function tidenHarGatt() { return lasningGaller() && !lasNu.laser && !arbetarNagot() && K.inaktivitet(senastAktiv(), Date.now(), aktuellLastid()).lage === 'last'; }
   function aktivitet(e) {
+    // Har tiden redan gått (t.ex. när mobilen vaknar och man trycker på skärmen) låses appen i stället för att timern nollställs.
+    if (tidenHarGatt()) { lasAppen(); return; }
     // När varningen visas räknas bara klick och tangenter, så att rutan inte försvinner när musen rör sig mot knappen.
     if (lasNu.varning && (!e || ['pointerdown', 'keydown', 'touchstart'].indexOf(e.type) < 0 || (e.target && e.target.closest && e.target.closest('#lasVarning')))) return;
     lasNu.senast = Date.now();
     if (lasNu.varning) stangLasVarning();
-    // Andra flikar räknar med samma aktivitet. Skrivs högst var tionde sekund.
-    if (lasNu.senast - lasNu.delad > 10000) { lasNu.delad = lasNu.senast; try { localStorage.setItem(AKTIV_NYCKEL, String(lasNu.senast)); } catch (e) { /* tomt */ } }
+    // Andra flikar och nästa sidladdning räknar med samma aktivitet. Skrivs högst var tionde sekund.
+    if (lasNu.senast - lasNu.delad > 10000) sparaAktivitet();
   }
   function kontrolleraInaktivitet() {
     if (!lasningGaller() || lasNu.laser) { if (lasNu.varning) stangLasVarning(); return; }
     if (arbetarNagot()) { lasNu.senast = Date.now(); return; }
-    var delad = 0; try { delad = Number(localStorage.getItem(AKTIV_NYCKEL)) || 0; } catch (e) { /* tomt */ }
-    var l = K.inaktivitet(Math.max(lasNu.senast, delad), Date.now(), aktuellLastid());
+    var l = K.inaktivitet(senastAktiv(), Date.now(), aktuellLastid());
     if (l.lage === 'last') lasAppen();
     else if (l.lage === 'varning') visaLasVarning(l.kvar);
     else if (lasNu.varning) stangLasVarning();
@@ -9743,7 +9807,10 @@ var NYHETER = [
     ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (h) { window.addEventListener(h, aktivitet, { passive: true, capture: true }); });
     var senastRorelse = 0;
     window.addEventListener('mousemove', function (e) { var n = Date.now(); if (n - senastRorelse > 2000) { senastRorelse = n; aktivitet(e); } }, { passive: true });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) kontrolleraInaktivitet(); });
+    // När sidan döljs sparas exakt tid för senaste aktivitet; när den visas igen kontrolleras tiden direkt.
+    document.addEventListener('visibilitychange', function () { if (document.hidden) sparaAktivitet(); else kontrolleraInaktivitet(); });
+    window.addEventListener('pagehide', sparaAktivitet);
+    window.addEventListener('pageshow', kontrolleraInaktivitet);
     // En annan flik som låser appen låser den här också.
     window.addEventListener('storage', function (e) {
       if (e.key !== OD_NYCKEL || !e.newValue) return;
@@ -9774,6 +9841,42 @@ var NYHETER = [
         return '<option value="' + m + '"' + (m === e ? ' selected' : '') + '>' + m + ' minuter</option>';
       }).join('') + '</select>' : '') +
       '<div class="row" style="margin-top:10px"><button class="btn btn-secondary btn-small" data-action="las-nu">Lås Plätt nu</button></div></div>';
+  }
+
+  // ---------- Valutakurser ----------
+  var KURS_LAGRING = LS + 'kurser';
+  var kurser = (function () { try { return JSON.parse(localStorage.getItem(KURS_LAGRING) || '{}') || {}; } catch (e) { return {}; } })();
+  function hamtaKurs(valuta, datum) {
+    var url = K.kursUrl(valuta, datum, idag());
+    if (!url) return Promise.resolve(null);
+    var c = kurser[url];
+    if (c && c.kurs) return Promise.resolve(c);
+    if (c && c.laddar) return c.laddar;
+    var p = fetch(url).then(function (res) { return res.ok ? res.json() : null; }).then(function (svar) {
+      var k = K.tolkaKurs(svar);
+      if (k) { kurser[url] = k; try { localStorage.setItem(KURS_LAGRING, JSON.stringify(kurser)); } catch (e) { /* tomt */ } }
+      else delete kurser[url];
+      return k;
+    }, function () { delete kurser[url]; return null; });
+    kurser[url] = { laddar: p };
+    return p;
+  }
+  // Förslaget visas ovanför rutan Ange SEK. Hämtas en gång per valuta och dag; fylls i när kursen kommit.
+  function kursForslagHtml(u) {
+    var url = K.kursUrl(u.valuta, u.datum, idag()), c = url && kurser[url];
+    var f = c && c.kurs ? K.kursForslag(u, c) : null;
+    if (!f && url && !(c && c.fel)) hamtaKurs(u.valuta, u.datum).then(function (k) { if (!k) kurser[url] = { fel: true }; var el = document.getElementById('kf-' + u.id); if (el) el.outerHTML = kursForslagHtml(u); });
+    return '<div class="kursforslag faint" id="kf-' + esc(u.id) + '">' + (!url ? '' : f
+      ? 'Förslag: <strong>' + esc(kr(f.belopp)) + ' kr</strong> <button class="lank-text" data-action="anvand-kurs" data-id="' + esc(u.id) + '">Använd</button><br><span>' + esc(f.forklaring) + '.</span>' +
+        (u.utlagg || u.dokumenttyp === 'kvitto' ? ' <span>Har du beloppet från kontoutdraget? Skriv det i stället.</span>' : '')
+      : c && c.fel ? 'Ingen kurs att föreslå för ' + esc(u.valuta) + '.' : 'Hämtar kurs för ' + esc(u.valuta) + '…') + '</div>';
+  }
+  function utlaggValutaHtml(ar) {
+    var utan = K.oppnaUnderlag(ar).filter(function (u) { return u.riktning !== 'intakt' && K.valutaUtanSek(u); });
+    if (!utan.length) return '';
+    return '<p class="faint">' + (utan.length === 1 ? 'Ett kvitto' : utan.length + ' kvitton') + ' i utländsk valuta saknar belopp i kronor och syns inte här än: ' +
+      esc(utan.map(function (u) { return (u.motpart || u.filnamn) + ' ' + K.valutaText(u); }).join('; ')) +
+      '. Ange beloppet under Läs in, Underlag som väntar på betalning, där Plätt föreslår ett belopp med dagens kurs. Har personen beloppet från sitt kontoutdrag är det det som ska ersättas.</p>';
   }
 
   function lokalTid(iso) { var d = new Date(iso); return isNaN(d) ? String(iso || '') : d.toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }
@@ -11545,7 +11648,7 @@ var NYHETER = [
         sparaOd(); location.reload(); return;
       }
     }
-    lasNu.senast = Date.now();
+    lasNu.senast = Date.now(); sparaAktivitet();
     sparaOd();
   }
 
@@ -14195,7 +14298,10 @@ var NYHETER = [
   };
   function render() {
     if (VYALIAS[vy]) VYALIAS[vy]();
-    if (arLast()) {
+    // Har tiden gått när sidan laddas (mobilen laddade om den) låses appen innan något av bokföringen visas.
+    var latt = !arLast() && tidenHarGatt();
+    if (latt) lasAppen();
+    if (arLast() || latt || lasNu.laser) {
       document.getElementById('nav').innerHTML = ''; document.getElementById('undernav').innerHTML = '';
       document.getElementById('main').innerHTML = lasskarmHtml();
       return;
@@ -14507,7 +14613,7 @@ var NYHETER = [
           (u.tolkadAvAi ? '<div><span class="ai-marke" title="Uppgifterna är lästa av AI. Kontrollera belopp, datum och konto innan du bokför.">✦ Tolkat av AI' + (typeof u.tolkadAvAi === 'string' ? ' (' + esc(u.tolkadAvAi) + ')' : '') + ', kontrollera</span></div>' : '') +
           (u.misstankt ? '<div class="fel" style="font-size:13px">⚠ Underlaget innehåller text som ser ut som instruktioner till AI. Kontrollera belopp, datum och konto extra noga mot originalet.</div>' : '') +
           (u.valuta ? '<div class="faint">' + esc(K.valutaText(u, u.belopp) || u.valuta) + '</div>' : '') + '</div></td>' +
-          '<td class="num" data-etikett="Belopp"><div><input class="num" style="width:110px"' + (K.valutaUtanSek(u) ? ' placeholder="Ange SEK"' : '') + ' data-underlag="belopp" data-id="' + esc(u.id) + '" value="' + (u.belopp ? kr(u.belopp) : '') + '" aria-label="Belopp i kronor">' +
+          '<td class="num" data-etikett="Belopp"><div>' + (K.valutaUtanSek(u) ? kursForslagHtml(u) : '') + '<input class="num" style="width:110px"' + (K.valutaUtanSek(u) ? ' placeholder="Ange SEK"' : '') + ' data-underlag="belopp" data-id="' + esc(u.id) + '" value="' + (u.belopp ? kr(u.belopp) : '') + '" aria-label="Belopp i kronor">' +
           '<div class="faint">' + (u.riktning === 'intakt' ? 'intäkt' : 'utgift') + '</div></div></td>' +
           '<td data-etikett="Konto"><div><input list="kontolista" style="width:120px" data-underlag="foreslagetKonto" data-id="' + esc(u.id) + '" value="' + esc(u.foreslagetKonto || '') + '" aria-label="Konto">' +
           '<div class="faint">' + esc(u.foreslagetKonto ? K.kontonamn(ar, u.foreslagetKonto) : 'inget förslag') + (kontoKallaText(u) ? '<br>' + esc(kontoKallaText(u)) : '') + '</div>' +
@@ -17703,6 +17809,7 @@ var NYHETER = [
         '<datalist id="utlaggPersoner">' + utlaggPersoner().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
         '<div class="grid2"><div><label for="utPerson">Vem har lagt ut?</label><input id="utPerson" list="utlaggPersoner" data-ut-f="person" value="' + esc(utlaggUtkast.person) + '" placeholder="Apelido eller namn"' + (betalda.length ? ' disabled title="Kan inte ändras när något kvitto är utbetalt"' : '') + '></div>' +
         '<div><label for="utText">Avser</label><input id="utText" data-ut-f="text" value="' + esc(utlaggUtkast.text) + '" placeholder="T.ex. workshop i november"></div></div>' +
+        utlaggValutaHtml(ar) +
         '<p class="faint">Kryssa för kvittona som ingår. Ska bara en del ersättas skriver du det ersättningsbara beloppet och vad som är privat. Läs in kvittona först, så visas de här.</p>' +
         (betalda.length ? '<p class="faint">Redan utbetalda kvitton, som inte kan ändras: ' + esc(betalda.map(function (u) { return (u.beskrivning || u.motpart) + ' ' + kr(u.belopp); }).join(', ')) + '.</p>' : '') +
         (kvitton.length ? '<div class="scroll"><table class="kortlista"><thead><tr><th></th><th>Datum</th><th>Kvitto</th><th class="num">Kvitto</th><th class="num">Ersätts</th><th>Privat</th></tr></thead><tbody>' + kvitton.map(function (u) {
@@ -20355,7 +20462,15 @@ var NYHETER = [
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
-    'las-fortsatt': function () { lasNu.senast = Date.now(); stangLasVarning(); },
+    'anvand-kurs': function (t) {
+      var u = (aktivt().underlag || []).find(function (x) { return x.id === t.dataset.id; });
+      var url = u && K.kursUrl(u.valuta, u.datum, idag()), c = url && kurser[url], f = c && c.kurs && K.kursForslag(u, c);
+      if (!f) return;
+      setAktivt(K.andraUnderlag(aktivt(), u.id, { belopp: f.belopp, kursKalla: { text: f.text, kurs: f.kurs, belopp: f.belopp } }));
+      render();
+      visa('Beloppet är ' + kr(f.belopp) + ' kr med ECB:s referenskurs ' + f.datum + '. Kursen och källan står i verifikationens text.');
+    },
+    'las-fortsatt': function () { lasNu.senast = Date.now(); sparaAktivitet(); stangLasVarning(); },
     'las-nu': function () { lasAppen('manuellt'); },
     'las-upp-inloggning': function () { startaInloggning(false, 'upplasning'); },
     'sakerhetskopia': function () {

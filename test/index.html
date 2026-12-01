@@ -697,6 +697,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.1', datum: '2026-12-01',
+    nyheter: [
+      'Kvitton och fakturor i euro, dollar och andra valutor får ett förslag på belopp i kronor med Europeiska centralbankens referenskurs för betalningsdagen. Ett tryck på Använd fyller i beloppet, och kursen och källan står i verifikationens text. Vid utlägg gäller beloppet på personens kontoutdrag i första hand.',
+      'Rättat: på mobilen låstes Plätt inte efter inaktivitet när skärmen varit släckt eller sidan laddats om. Nu låses Plätt direkt när tiden har gått.'
+    ]
+  },
+  {
     version: '2.1-test.2', datum: '2026-12-01',
     nyheter: [
       'Kvitton och fakturor i euro, dollar och andra valutor får ett förslag på belopp i kronor med Europeiska centralbankens referenskurs för betalningsdagen (vid helg senaste bankdag före). Ett tryck på Använd fyller i beloppet, och kursen och källan står i verifikationens text. Bara valutan och datumet skickas för att hämta kursen.',
@@ -2019,6 +2026,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.1', rubrik: 'Kurs för euro och dollar', text: 'Kvitton och fakturor i utländsk valuta får ett förslag på belopp i kronor med ECB:s referenskurs för dagen. Ett tryck fyller i det.', vy: 'inlasning', roller: BOK },
   { version: '2.0', rubrik: 'Plätt låses efter 30 minuter utan aktivitet', text: 'Som en internetbank: en minut innan får du en fråga om du är kvar. Allt sparas först, och du fortsätter genom att logga in med Microsoft igen. Systemadministratören kan ändra tiden under Inställningar, Föreningen.', vy: 'in-forening' },
   { version: '1.99', rubrik: 'Systemdokumentation och behandlingshistorik', text: 'Plätt tar fram dokumentationen som bokföringslagen kräver, och loggar vem som bokförde och vad som ändrats i systemet.', vy: 'arkiv', roller: BOK },
   { version: '1.99', rubrik: 'Säkerhetskopia på annan plats', text: 'Spara allt i en zip-fil och förvara den utanför OneDrive. Bokslutet påminner om en färsk kopia.', vy: 'arkiv', roller: BOK },
@@ -5556,7 +5564,7 @@ var NYHETER = [
     'b-kollen': 'Bidragskollen med uppskattade belopp', 'b-ansokningar': 'Ansökningar med status och påminnelser', 'b-profil': 'Frågorna om föreningen för bidragen',
     'st-uppdrag': 'Förtroendeuppdrag med mandattider', 'st-kontakter': 'Kontakter hos kommun, lokal och bank', 'st-utskick': 'Utskick under Kontakter', 'in-forening': 'Föreningens uppgifter',
     arkiv: 'År och arkiv med SIE-inläsning', 'in-ai': 'AI-hjälp med påhittade svar', min: 'Min sida för rollen du valt', om: 'Om Plätt',
-    'm-lista': 'Medlemmar med logg över ändringar', 'tyck-till': 'Tyck till (i demon skickas inget)'
+    'm-lista': 'Medlemmar med logg över ändringar', inlasning: 'Läs in underlag och kontoutdrag', 'tyck-till': 'Tyck till (i demon skickas inget)'
   };
 
   function demoDatum(y, mmdd) { return y + '-' + mmdd; }
