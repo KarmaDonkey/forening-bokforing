@@ -700,6 +700,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.2', datum: '2026-12-02',
+    nyheter: [
+      'Betalningsbevis: en bild av en enskild transaktion från internetbanken läses inte in som kontoutdrag, eftersom den saknar saldo och inte kan stämmas av. Den sparas som betalningsbevis, och Plätt föreslår verifikationen den hör till så att beviset kan bifogas.',
+      'Låsskärmen visar stekpannan medan inloggningen pågår, så att det syns att Plätt arbetar och ingen trycker på knappen igen.'
+    ]
+  },
+  {
     version: '2.2-test.2', datum: '2026-12-02',
     nyheter: [
       'Låsskärmen: när du trycker på Logga in med Microsoft, och när du kommer tillbaka därifrån, visas stekpannan med Skickar dig till Microsoft och Loggar in i stället för knappen, tills inloggningen är klar. Går inloggningen inte igenom kommer knappen tillbaka med en förklaring.'
@@ -2041,6 +2048,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.2', rubrik: 'Betalningsbevis från internetbanken', text: 'En bild av en enskild transaktion blir ett betalningsbevis som bifogas verifikationen, inte en bankrad utan saldo.', vy: 'inlasning', roller: BOK },
   { version: '2.1', rubrik: 'Kurs för euro och dollar', text: 'Kvitton och fakturor i utländsk valuta får ett förslag på belopp i kronor med ECB:s referenskurs för dagen. Ett tryck fyller i det.', vy: 'inlasning', roller: BOK },
   { version: '2.0', rubrik: 'Plätt låses efter 30 minuter utan aktivitet', text: 'Som en internetbank: en minut innan får du en fråga om du är kvar. Allt sparas först, och du fortsätter genom att logga in med Microsoft igen. Systemadministratören kan ändra tiden under Inställningar, Föreningen.', vy: 'in-forening' },
   { version: '1.99', rubrik: 'Systemdokumentation och behandlingshistorik', text: 'Plätt tar fram dokumentationen som bokföringslagen kräver, och loggar vem som bokförde och vad som ändrats i systemet.', vy: 'arkiv', roller: BOK },
