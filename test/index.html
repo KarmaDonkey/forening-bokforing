@@ -700,6 +700,12 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.3-test.1', datum: '2026-12-02',
+    nyheter: [
+      'Startsidan har knappen Öppna demon för den som vill se hur Plätt fungerar med en påhittad förening. Demon öppnas också med ?Demo eller ?DEMO i adressen, som mobilen ofta skriver.'
+    ]
+  },
+  {
     version: '2.2', datum: '2026-12-02',
     nyheter: [
       'Betalningsbevis: en bild av en enskild transaktion från internetbanken läses inte in som kontoutdrag, eftersom den saknar saldo och inte kan stämmas av. Den sparas som betalningsbevis, och Plätt föreslår verifikationen den hör till så att beviset kan bifogas.',
@@ -9637,7 +9643,8 @@ var NYHETER = [
   var SYNLIGA_VERSIONER = KANAL === 'test' ? VERSIONER : VERSIONER.filter(function (v) { return !/-test/.test(v.version); });
   // Övningsläge (?ovning i adressen): en egen kopia i webbläsaren, aldrig kopplad till OneDrive.
   // Demo (?demo i adressen): en påhittad förening där man kan byta roll. Den är ett övningsläge med egen lagring.
-  var DEMO = /[?&]demo\b/.test(location.search);
+  // ?demo, ?Demo och ?DEMO (mobilen gör ofta första bokstaven stor).
+  var DEMO = /[?&]demo\b/i.test(location.search);
   var OVNING = DEMO || /[?&]ovning\b/.test(location.search);
   var OVN = DEMO ? 'demo:' : 'ovning:';
   var LAGRING = OVNING ? LS + OVN + 'v1' : LSF + 'v1';
@@ -14593,7 +14600,9 @@ var NYHETER = [
       '<div class="row"><button class="btn" data-action="skapa-forsta">Skapa räkenskapsår</button></div></div>';
     var revisor = '<div class="card"><h2 style="margin-top:0">Är du revisor?</h2><p>Har du fått ett revisionspaket (en zip-fil) från föreningen kan du öppna det här. Du behöver inget konto, och inget sparas.</p>' +
       '<button class="btn btn-secondary" data-action="oppna-paket">Öppna revisionspaket</button></div>';
-    return startForeningKort() + revisor + snabb + '<div class="card"><h2 style="margin-top:0">Kom igång</h2>' +
+    var demo = DEMO || OVNING ? '' : '<div class="card"><h2 style="margin-top:0">Vill du se hur Plätt fungerar?</h2><p>Prova med en påhittad förening, med bokföring, medlemmar, styrelsemöten och bidrag. Du kan byta roll och se vad kassören, ordföranden eller revisorn ser. Inget sparas.</p>' +
+      '<a class="btn btn-secondary" style="text-decoration:none;display:inline-block" href="' + esc(location.pathname) + '?demo">Öppna demon</a></div>';
+    return startForeningKort() + demo + revisor + snabb + '<div class="card"><h2 style="margin-top:0">Kom igång</h2>' +
       '<p>Skapa föreningens första räkenskapsår, eller läs in en säkerhetskopia.</p>' +
       '<div class="grid2">' +
       '<div><label for="forNamn">Föreningens namn</label><input id="forNamn" value="' + esc(store.forening.namn) + '"></div>' +
