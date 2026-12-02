@@ -207,6 +207,9 @@
   .las-nedrakning { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
   .lasskarm { position: fixed; inset: 0; z-index: 2600; display: grid; place-items: center; background: var(--bg); padding: 16px; }
   .lasskarm .ruta { text-align: center; }
+  .lasskarm-arbetar { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 8px 0 0; }
+  .lasskarm-arbetar .stek-ikon { width: 88px; height: 88px; }
+  .lasskarm-arbetar p { margin: 0; color: var(--ink-soft); }
   .lasskarm .lasikon { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--guld) 22%, transparent); }
   .lasskarm .lasikon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .kursforslag { text-align: left; font-size: 12.5px; margin-bottom: 4px; max-width: 240px; white-space: normal; }
@@ -696,6 +699,12 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '2.2-test.2', datum: '2026-12-02',
+    nyheter: [
+      'Låsskärmen: när du trycker på Logga in med Microsoft, och när du kommer tillbaka därifrån, visas stekpannan med Skickar dig till Microsoft och Loggar in i stället för knappen, tills inloggningen är klar. Går inloggningen inte igenom kommer knappen tillbaka med en förklaring.'
+    ]
+  },
   {
     version: '2.2-test.1', datum: '2026-12-01',
     nyheter: [
@@ -9749,7 +9758,8 @@ var NYHETER = [
   // Vem och med vilken version en verifikation registreras (behandlingshistorik).
   // ---------- Lås vid inaktivitet ----------
   var EGEN_LASTID = LSF + 'egen-lastid', AKTIV_NYCKEL = LSF + 'senast-aktiv';
-  var lasNu = { senast: Date.now(), delad: 0, varning: false, timer: null, laser: false, arbeteSedan: null };
+  // inloggning: null, 'skickar' (på väg till Microsoft), 'loggarIn' (tillbaka med koden) eller 'hamtar' (hämtar bokföringen efter rensning).
+  var lasNu = { senast: Date.now(), delad: 0, varning: false, timer: null, laser: false, arbeteSedan: null, inloggning: null, inloggningFel: '' };
   try { lasNu.senast = K.startAktivitet(localStorage.getItem(AKTIV_NYCKEL), Date.now()); lasNu.delad = lasNu.senast; } catch (e) { /* tomt */ }
   function egenLastid() { try { return Number(localStorage.getItem(EGEN_LASTID)) || 0; } catch (e) { return 0; } }
   function lasningGaller() { return !DEMO && !OVNING && !revision && !!(od.clientId && od.mapp) && !arLast(); }
@@ -9825,15 +9835,30 @@ var NYHETER = [
     bort.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* tomt */ } });
     await new Promise(function (ok) { try { var q = indexedDB.deleteDatabase(FILDB); q.onsuccess = q.onerror = q.onblocked = function () { ok(); }; } catch (e) { ok(); } });
   }
+  // Medan inloggningen pågår visas stekpannan i stället för knappen, så att ingen trycker igen.
+  function inloggningPagar() {
+    if (lasNu.inloggning === 'skickar') return 'Skickar dig till Microsoft …';
+    if (lasNu.inloggning === 'loggarIn' || /[?&]code=/.test(location.search)) return 'Loggar in …';
+    if (lasNu.inloggning === 'hamtar') return 'Hämtar bokföringen från OneDrive …';
+    return '';
+  }
+  function avslutaInloggning(fel) {
+    if (!lasNu.inloggning && !fel) return;
+    lasNu.inloggning = null;
+    if (fel && od.last) lasNu.inloggningFel = fel;
+  }
   function lasskarmHtml() {
-    var l = od.last || {};
+    var l = od.last || {}, pagar = inloggningPagar();
+    if (lasNu.inloggning === 'hamtar') return '<div class="lasskarm" role="dialog" aria-modal="true" aria-label="Hämtar bokföringen"><div class="ruta"><div class="lasskarm-arbetar" role="status">' + stekSvg(true) + '<p>' + esc(pagar) + '</p></div></div></div>';
     return '<div class="lasskarm" role="dialog" aria-modal="true" aria-labelledby="lasRubrik"><div class="ruta">' +
       '<div class="lasikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>' +
       '<h2 id="lasRubrik">Plätt är låst</h2><p style="margin-top:0">' + (l.orsak === 'manuellt' ? 'Appen låstes.' : 'Appen låstes eftersom ingen använde den på ' + aktuellLastid() + ' minuter.') +
       ' Logga in med Microsoft för att fortsätta' + (l.konto ? ' som ' + esc(l.konto) : '') + '.</p>' +
       (l.osparat ? '<p class="fel" style="text-align:left">Några ändringar hann inte sparas i OneDrive. De finns kvar på den här enheten och sparas när du har loggat in.</p>' : '') +
-      '<div class="row" style="justify-content:center"><button class="btn" data-action="las-upp-inloggning">Logga in med Microsoft</button></div>' +
-      '<p class="faint" style="margin-bottom:0">Är det inte du? Den som loggar in med ett annat konto börjar från början, och föreningens data på den här enheten tas bort.</p></div></div>';
+      (lasNu.inloggningFel ? '<p class="fel" role="alert">' + esc(lasNu.inloggningFel) + '</p>' : '') +
+      (pagar ? '<div class="lasskarm-arbetar" role="status">' + stekSvg(true) + '<p>' + esc(pagar) + '</p></div>'
+        : '<div class="row" style="justify-content:center"><button class="btn" data-action="las-upp-inloggning">Logga in med Microsoft</button></div>' +
+          '<p class="faint" style="margin-bottom:0">Är det inte du? Den som loggar in med ett annat konto börjar från början, och föreningens data på den här enheten tas bort.</p>') + '</div></div>';
   }
   (function () {
     ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (h) { window.addEventListener(h, aktivitet, { passive: true, capture: true }); });
@@ -9842,7 +9867,11 @@ var NYHETER = [
     // När sidan döljs sparas exakt tid för senaste aktivitet; när den visas igen kontrolleras tiden direkt.
     document.addEventListener('visibilitychange', function () { if (document.hidden) sparaAktivitet(); else kontrolleraInaktivitet(); });
     window.addEventListener('pagehide', sparaAktivitet);
-    window.addEventListener('pageshow', kontrolleraInaktivitet);
+    window.addEventListener('pageshow', function (e) {
+      // Tillbaka från Microsoft med bakåtknappen: knappen ska gå att trycka på igen.
+      if (e.persisted && lasNu.inloggning === 'skickar') { lasNu.inloggning = null; render(); }
+      kontrolleraInaktivitet();
+    });
     // En annan flik som låser appen låser den här också.
     window.addEventListener('storage', function (e) {
       if (e.key !== OD_NYCKEL || !e.newValue) return;
@@ -11637,6 +11666,7 @@ var NYHETER = [
   async function hanteraInloggningsretur() {
     var q = new URLSearchParams(location.search);
     if (!q.has('code') && !q.has('error')) return;
+    if (od.last && q.has('code')) lasNu.inloggning = 'loggarIn';
     var sparad = null;
     try { sparad = JSON.parse(sessionStorage.getItem(LS + 'inloggning') || 'null'); } catch (e) { /* tomt */ }
     sessionStorage.removeItem(LS + 'inloggning');
@@ -11644,6 +11674,7 @@ var NYHETER = [
     if (q.has('error')) {
       if (sparad && sparad.syfte === 'avsandare') { aterstallUtskicksutkast(); vy = 'st-utskick'; avsNu.fel = K.inloggningsfelText(q.get('error'), q.get('error_description'), avsandare.kontotyp); return; }
       odNu.inloggningKravs = true;
+      if (od.last) avslutaInloggning('Inloggningen avbröts eller gick inte igenom. Försök igen.');
       if (!(sparad && sparad.tyst)) sattStatus(K.inloggningsfelText(q.get('error'), q.get('error_description'), od.kontotyp), true);
       return;
     }
@@ -11681,6 +11712,8 @@ var NYHETER = [
       }
     }
     lasNu.senast = Date.now(); sparaAktivitet();
+    // Upplåst. Togs bokföringen bort från enheten visas stekpannan tills den är hämtad från OneDrive.
+    if (lasNu.inloggning) { lasNu.inloggning = harLokalData() ? null : 'hamtar'; lasNu.inloggningFel = ''; }
     sparaOd();
   }
 
@@ -14340,7 +14373,7 @@ var NYHETER = [
     // Har tiden gått när sidan laddas (mobilen laddade om den) låses appen innan något av bokföringen visas.
     var latt = !arLast() && tidenHarGatt();
     if (latt) lasAppen();
-    if (arLast() || latt || lasNu.laser) {
+    if (arLast() || latt || lasNu.laser || lasNu.inloggning === 'hamtar') {
       document.getElementById('nav').innerHTML = ''; document.getElementById('undernav').innerHTML = '';
       document.getElementById('main').innerHTML = lasskarmHtml();
       return;
@@ -20543,7 +20576,11 @@ var NYHETER = [
     },
     'las-fortsatt': function () { lasNu.senast = Date.now(); sparaAktivitet(); stangLasVarning(); },
     'las-nu': function () { lasAppen('manuellt'); },
-    'las-upp-inloggning': function () { startaInloggning(false, 'upplasning'); },
+    'las-upp-inloggning': function () {
+      if (lasNu.inloggning) return;
+      lasNu.inloggning = 'skickar'; lasNu.inloggningFel = ''; render();
+      startaInloggning(false, 'upplasning').catch(function (err) { avslutaInloggning('Det gick inte att starta inloggningen: ' + err.message + ' Försök igen.'); render(); });
+    },
     'sakerhetskopia': function () {
       if (kopiaStatus) return;
       kopiaStatus = 'Börjar…'; render();
@@ -21794,6 +21831,8 @@ var NYHETER = [
   // Inloggning, och därefter senaste versionen från OneDrive.
   (OVNING ? Promise.resolve() : hanteraInloggningsretur()).then(function () {
     if (OVNING) return;
+    // Fortfarande låst efter returen (t.ex. kunde inloggningen inte verifieras): knappen kommer tillbaka.
+    if (od.last && lasNu.inloggning) avslutaInloggning('Inloggningen kunde inte slutföras. Försök igen.');
     if (od.clientId && od.refreshToken && !od.mapp) {
       sattStatus('Letar efter föreningens mapp…');
       return aterkoppla().then(function (res) {
@@ -21819,11 +21858,12 @@ var NYHETER = [
     });
   }).catch(function (err) {
     sattStatus(err.message, true);
+    avslutaInloggning(od.last ? 'Inloggningen gick inte igenom: ' + err.message + ' Försök igen.' : '');
     // Försök logga in tyst i bakgrunden högst en gång i timmen; annars visas en knapp.
     var senast = 0;
     try { senast = Number(localStorage.getItem(LS + 'tyst-inloggning')) || 0; } catch (e) { /* tomt */ }
     if (odNu.inloggningKravs && od.clientId && od.mapp && !od.last && Date.now() - senast > 3600000) startaInloggning(true);
-  }).then(render);
+  }).then(function () { if (lasNu.inloggning === 'hamtar') lasNu.inloggning = null; render(); });
 
   // En inbjudningslänk som öppnas i en flik där appen redan är öppen.
   window.addEventListener('hashchange', function () {

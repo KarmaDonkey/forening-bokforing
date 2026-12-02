@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Inloggningen på låsskärmen (testversion 2.2-test.2)
+
+- `lasNu.inloggning` ('skickar', 'loggarIn', 'hamtar') visar stekpannan i stället för knappen: när man trycker, när man kommer tillbaka med koden och, efter rensning, tills bokföringen är hämtad. Avbruten eller misslyckad inloggning (`avslutaInloggning`) ger knappen tillbaka med en förklaring; bakåtknappen från Microsoft återställer knappen.
+
 ## Betalningsbevis (testversion 2.2-test.1)
 
 - En bild av en enskild transaktion från internetbanken har inget saldo och kan inte stämmas av, så den blir aldrig bankrader. AI-tolkningen har dokumenttypen `betalningsbevis`, och `normaliseraTolkning` gör också ett "kontoutdrag" med en enda rad utan saldo till ett betalningsbevis.
