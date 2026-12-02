@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Demon från startsidan (testversion 2.3-test.1)
+
+- `DEMO` känner igen `?demo` oavsett stora och små bokstäver. Startsidan (utan förening) har kortet Vill du se hur Plätt fungerar? med länken Öppna demon.
+
 ## Släppt: 2.2 (2026-12-02)
 
 - Huvudversionen får 2.2-test.1 och 2.2-test.2: betalningsbevis i stället för bankrader utan saldo, och stekpannan på låsskärmen medan inloggningen pågår.
