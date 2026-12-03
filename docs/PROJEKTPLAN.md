@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Klistra in på mobilen (testversion 2.4-test.1)
+
+- Knappen Klistra in under Läs in läser urklippet med `navigator.clipboard.read`: bilder och PDF:er tolkas som underlag, rader från banken eller Excel (`arTabelltext`) läses som kontoutdrag. Nekar webbläsaren visas en ruta (contenteditable) där man trycker länge och väljer Klistra in; inklistring tar också filer från `clipboardData.items`. `inklistratNamn` ger namn som Inklistrad bild 2026-12-03 21.30.png. Tester i `tester/inklistrat.test.mjs`.
+
 ## Släppt: 2.3 (2026-12-02)
 
 - Huvudversionen får 2.3-test.1: Öppna demon på startsidan och ?demo oavsett stora och små bokstäver.
