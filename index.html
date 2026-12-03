@@ -212,6 +212,8 @@
   .lasskarm-arbetar p { margin: 0; color: var(--ink-soft); }
   .lasskarm .lasikon { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--guld) 22%, transparent); }
   .lasskarm .lasikon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .klistra-falt { margin-top: 10px; min-height: 64px; border: 2px dashed var(--guld); border-radius: 12px; padding: 12px; background: var(--surface); color: var(--ink); -webkit-user-select: text; user-select: text; }
+  .klistra-falt:empty::before { content: attr(data-platshallare); color: var(--ink-faint); }
   .kursforslag { text-align: left; font-size: 12.5px; margin-bottom: 4px; max-width: 240px; white-space: normal; }
   .systemlogg { margin: 0 0 6px; padding-left: 18px; }
   .systemlogg li { margin: 3px 0; }
@@ -699,6 +701,18 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '2.4', datum: '2026-12-03',
+    nyheter: [
+      'Klistra in under Läs in: en knapp som läser det du har kopierat, också på mobilen. En bild eller PDF blir ett underlag som tolkas, och rader från banken eller Excel läses som kontoutdrag. Inklistrade bilder får ett namn med datum och tid.'
+    ]
+  },
+  {
+    version: '2.4-test.1', datum: '2026-12-03',
+    nyheter: [
+      'Klistra in under Läs in: en knapp som läser det du har kopierat, också på mobilen. En bild eller PDF blir ett underlag som tolkas, och rader från banken eller Excel läses som kontoutdrag. Låter telefonen inte Plätt läsa urklippet visas en ruta där du trycker länge och väljer Klistra in. Inklistrade bilder får ett namn med datum och tid.'
+    ]
+  },
   {
     version: '2.3', datum: '2026-12-02',
     nyheter: [
@@ -2060,6 +2074,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.4', rubrik: 'Klistra in kvitton på mobilen', text: 'Kopiera en bild eller PDF och tryck på Klistra in under Läs in, så läses den in som underlag.', vy: 'inlasning', roller: BOK },
   { version: '2.2', rubrik: 'Betalningsbevis från internetbanken', text: 'En bild av en enskild transaktion blir ett betalningsbevis som bifogas verifikationen, inte en bankrad utan saldo.', vy: 'inlasning', roller: BOK },
   { version: '2.1', rubrik: 'Kurs för euro och dollar', text: 'Kvitton och fakturor i utländsk valuta får ett förslag på belopp i kronor med ECB:s referenskurs för dagen. Ett tryck fyller i det.', vy: 'inlasning', roller: BOK },
   { version: '2.0', rubrik: 'Plätt låses efter 30 minuter utan aktivitet', text: 'Som en internetbank: en minut innan får du en fråga om du är kvar. Allt sparas först, och du fortsätter genom att logga in med Microsoft igen. Systemadministratören kan ändra tiden under Inställningar, Föreningen.', vy: 'in-forening' },
@@ -3894,6 +3909,19 @@ var NYHETER = [
     var kalla = u.kursKalla && u.kursKalla.belopp === Math.abs(sek || 0) ? ' (' + u.kursKalla.text + ')' : '';
     return formatBelopp(u.originalbelopp) + ' ' + u.valuta + (kurs ? ', kurs ' + kurs.toFixed(kurs >= 1 ? 2 : 4).replace('.', ',') + kalla : '');
   }
+
+  // ---------- Inklistrat ----------
+  // Inklistrade bilder heter ofta "image.png". De får ett namn med datum och tid så att de går att känna igen.
+  function inklistratNamn(namn, typ, tid) {
+    namn = String(namn || '').trim();
+    if (namn && !/^(image|bild|pasted image|skärmavbild|screenshot)?(\s*\d*)?\.(png|jpe?g|gif|webp|heic|tiff?|bmp)$/i.test(namn) && namn !== 'blob') return namn;
+    var t = String(typ || '').toLowerCase();
+    var filtyp = t === 'application/pdf' ? 'pdf' : t === 'image/jpeg' ? 'jpg' : (t.match(/^image\/([a-z0-9+.-]+)$/) || [])[1] || (namn.match(/\.([a-z0-9]+)$/i) || [])[1] || 'png';
+    var d = String(tid || '').replace('T', ' ').slice(0, 16).replace(':', '.');
+    return (filtyp === 'pdf' ? 'Inklistrad PDF' : 'Inklistrad bild') + (d ? ' ' + d : '') + '.' + filtyp.replace('svg+xml', 'svg');
+  }
+  // Inklistrad text som ser ut som rader från ett kontoutdrag eller Excel (flera rader eller tabbar).
+  function arTabelltext(text) { text = String(text || ''); return /\t/.test(text) || /\n/.test(text.trim()); }
 
   // ---------- Valutakurser som förslag ----------
   // Europeiska centralbankens referenskurser via Frankfurter (öppen, tillåter anrop från webbläsaren). Bara valuta och datum skickas.
@@ -9288,7 +9316,7 @@ var NYHETER = [
     taBortUnderlag: taBortUnderlag,
     oppnaUnderlag: oppnaUnderlag,
     valutaUtanSek: valutaUtanSek,
-    valutaText: valutaText, okoppladeBevis: okoppladeBevis, verifikationerForBevis: verifikationerForBevis, kursUrl: kursUrl, tolkaKurs: tolkaKurs, kursForslag: kursForslag,
+    valutaText: valutaText, inklistratNamn: inklistratNamn, arTabelltext: arTabelltext, okoppladeBevis: okoppladeBevis, verifikationerForBevis: verifikationerForBevis, kursUrl: kursUrl, tolkaKurs: tolkaKurs, kursForslag: kursForslag,
     matchaUnderlag: matchaUnderlag,
     forslagForBankrad: forslagForBankrad,
     bokforKopplat: bokforKopplat,
@@ -14657,10 +14685,12 @@ var NYHETER = [
       '<p style="margin-top:0"><strong class="bara-mus">Släpp fakturor, kvitton eller kontoutdrag här</strong><strong class="bara-touch">Läs in fakturor, kvitton eller kontoutdrag</strong></p>' +
       '<p class="faint"><span class="bara-mus">' + (K.aiHjalpPa(store.forening) ? 'PDF:er och bilder tolkas med AI-hjälp (' + esc(K.aiTjanstNamn(K.aiTjanstFor(store.forening))) + ').' : 'AI-hjälpen är avstängd, så PDF:er och bilder tolkas inte.') + ' Kontoutdrag som CSV läses direkt. Du kan också klistra in rader från Excel, eller en skärmbild, med Ctrl+V.</span>' +
       '<span class="bara-touch">Välj en PDF, ett foto av kvittot eller ett kontoutdrag (CSV). Du kan också ta en bild direkt med kameran.</span></p>' +
-      '<div class="row"><button class="btn" data-action="valj-filer">Välj filer</button>' +
+      '<div class="row"><button class="btn" data-action="valj-filer">Välj filer</button><button class="btn btn-secondary" data-action="klistra-in">Klistra in</button>' +
       (bankkonton().length > 1 ? '<label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:normal">Kontoutdraget gäller <select id="inlasKonto" style="width:auto">' +
         '<option value="auto"' + (valtInlasKonto === 'auto' ? ' selected' : '') + '>Känn igen automatiskt</option>' +
         bankkonton().map(function (b) { return '<option value="' + esc(b.konto) + '"' + (valtInlasKonto === b.konto ? ' selected' : '') + '>' + esc(banknamn(b.konto, ar)) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+      (klistraFalt ? '<div class="klistra-falt" id="klistraFalt" contenteditable="true" inputmode="none" role="textbox" aria-label="Tryck länge här och välj Klistra in" data-platshallare="Tryck länge här och välj Klistra in"></div>' +
+        '<p class="faint" style="margin-top:4px">Telefonen lät inte Plätt läsa urklippet direkt. Tryck länge i rutan och välj Klistra in. <button class="lank-text" data-action="klistra-stang">Stäng</button></p>' : '') +
       (!K.aiHjalpPa(store.forening) ? '<p class="faint">✦ AI-hjälpen är avstängd för föreningen. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>'
         : harNyckel ? '' : '<p class="fel">AI-hjälpen är inte inställd ännu. Fyll i uppgifterna för ' + esc(K.aiTjanstNamn(K.aiTjanstFor(store.forening))) + ' för att kunna läsa PDF:er och bilder. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>') +
       '</div>';
@@ -19756,14 +19786,18 @@ var NYHETER = [
   document.addEventListener('paste', function (e) {
     if (!aktivt() || lasLage() || aktivt().grovkopia || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     var cd = e.clipboardData;
-    if (cd.files && cd.files.length) {
+    var iFaltet = e.target.closest && e.target.closest('#klistraFalt');
+    var filer = cd.files && cd.files.length ? Array.from(cd.files) : Array.from(cd.items || []).filter(function (x) { return x.kind === 'file'; }).map(function (x) { return x.getAsFile(); }).filter(Boolean);
+    if (filer.length) {
       e.preventDefault();
-      vy = 'inlasning';
-      lasInFiler(Array.from(cd.files));
+      vy = 'inlasning'; klistraFalt = false;
+      lasInFiler(filer.map(namngeInklistrat));
       return;
     }
     var text = cd.getData('text/plain');
-    if (text && /\n/.test(text.trim()) || /\t/.test(text || '')) {
+    if (iFaltet && !K.arTabelltext(text)) { e.preventDefault(); visa('Det kopierade är varken en bild, en PDF eller rader från ett kontoutdrag.', true); return; }
+    if (K.arTabelltext(text)) {
+      klistraFalt = false;
       e.preventDefault();
       vy = 'inlasning';
       try { importeraBanktext(text, 'Inklistrat'); } catch (err) { logga(err.message, true); }
@@ -19772,6 +19806,26 @@ var NYHETER = [
   });
 
   function varde(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+  // Klistra in från urklipp, också på mobilen där det inte finns något Ctrl+V.
+  var klistraFalt = false;
+  function namngeInklistrat(fil) {
+    var namn = K.inklistratNamn(fil.name, fil.type, lokalTid(new Date().toISOString()).replace(' ', 'T'));
+    return namn === fil.name ? fil : new File([fil], namn, { type: fil.type });
+  }
+  async function klistraIn() {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('stöds inte');
+    var saker = await navigator.clipboard.read(), filer = [], text = '';
+    for (var i = 0; i < saker.length; i++) {
+      var typer = saker[i].types || [];
+      var typ = typer.find(function (t) { return /^image\//.test(t) || t === 'application/pdf'; });
+      if (typ) { var blob = await saker[i].getType(typ); filer.push(namngeInklistrat(new File([blob], '', { type: typ }))); }
+      else if (typer.indexOf('text/plain') >= 0 && !text) text = await (await saker[i].getType('text/plain')).text();
+    }
+    if (filer.length) { klistraFalt = false; lasInFiler(filer); return; }
+    if (K.arTabelltext(text)) { klistraFalt = false; try { importeraBanktext(text, 'Inklistrat'); } catch (err) { logga(err.message, true); } render(); return; }
+    visa(text ? 'Det kopierade är text, men inte rader från ett kontoutdrag. Kopiera en bild, en PDF eller rader från banken eller Excel.' : 'Det finns inget att klistra in. Kopiera en bild, en PDF eller rader från banken först.', true);
+  }
 
   function laggTillAr(ar) {
     var id = K.arNamn(ar);
@@ -19844,6 +19898,14 @@ var NYHETER = [
       input.onchange = function () { lasInFiler(Array.from(input.files)); };
       klickaFil(input);
     },
+    'klistra-in': function () {
+      klistraIn().catch(function () {
+        // Webbläsaren lät inte Plätt läsa urklippet: en ruta där man trycker länge och väljer Klistra in.
+        klistraFalt = true; render();
+        setTimeout(function () { var el = document.getElementById('klistraFalt'); if (el) el.focus(); }, 50);
+      });
+    },
+    'klistra-stang': function () { klistraFalt = false; render(); },
     'rensa-logg': function () { logg = []; render(); },
     'visa-fil': function (t) { visaFil(t.dataset.id); },
     'skapa-paket': function () {
