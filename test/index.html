@@ -702,6 +702,12 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.4', datum: '2026-12-03',
+    nyheter: [
+      'Klistra in under Läs in: en knapp som läser det du har kopierat, också på mobilen. En bild eller PDF blir ett underlag som tolkas, och rader från banken eller Excel läses som kontoutdrag. Inklistrade bilder får ett namn med datum och tid.'
+    ]
+  },
+  {
     version: '2.4-test.1', datum: '2026-12-03',
     nyheter: [
       'Klistra in under Läs in: en knapp som läser det du har kopierat, också på mobilen. En bild eller PDF blir ett underlag som tolkas, och rader från banken eller Excel läses som kontoutdrag. Låter telefonen inte Plätt läsa urklippet visas en ruta där du trycker länge och väljer Klistra in. Inklistrade bilder får ett namn med datum och tid.'
@@ -2068,6 +2074,7 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.4', rubrik: 'Klistra in kvitton på mobilen', text: 'Kopiera en bild eller PDF och tryck på Klistra in under Läs in, så läses den in som underlag.', vy: 'inlasning', roller: BOK },
   { version: '2.2', rubrik: 'Betalningsbevis från internetbanken', text: 'En bild av en enskild transaktion blir ett betalningsbevis som bifogas verifikationen, inte en bankrad utan saldo.', vy: 'inlasning', roller: BOK },
   { version: '2.1', rubrik: 'Kurs för euro och dollar', text: 'Kvitton och fakturor i utländsk valuta får ett förslag på belopp i kronor med ECB:s referenskurs för dagen. Ett tryck fyller i det.', vy: 'inlasning', roller: BOK },
   { version: '2.0', rubrik: 'Plätt låses efter 30 minuter utan aktivitet', text: 'Som en internetbank: en minut innan får du en fråga om du är kvar. Allt sparas först, och du fortsätter genom att logga in med Microsoft igen. Systemadministratören kan ändra tiden under Inställningar, Föreningen.', vy: 'in-forening' },
