@@ -702,6 +702,18 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.5', datum: '2026-12-05',
+    nyheter: [
+      'Demon: Fråga Plätt svarar med förberedda svar som liknar AI-hjälpens riktiga svar på vanliga frågor, med några korta steg och en knapp till rätt sida.'
+    ]
+  },
+  {
+    version: '2.5-test.1', datum: '2026-12-05',
+    nyheter: [
+      'Demon: Fråga Plätt svarar med förberedda svar som liknar AI-hjälpens riktiga svar på vanliga frågor, om årsmötet, kvitton, fakturor, bidrag, pengarna, vilka som har betalat, nya medlemmar och protokoll, med några korta steg och en knapp till rätt sida.'
+    ]
+  },
+  {
     version: '2.4', datum: '2026-12-03',
     nyheter: [
       'Klistra in under Läs in: en knapp som läser det du har kopierat, också på mobilen. En bild eller PDF blir ett underlag som tolkas, och rader från banken eller Excel läses som kontoutdrag. Inklistrade bilder får ett namn med datum och tid.'
@@ -5822,6 +5834,20 @@ var NYHETER = [
 
   // Påhittade AI-svar i demon. Svaret byggs efter uppdragets schema, så att varje AI-funktion i appen går att prova
   // utan nyckel och utan att något skickas till en AI-tjänst. opt: { idag }.
+  // Förberedda svar i demon på vanliga frågor i Fråga Plätt, i samma form som AI-hjälpens riktiga svar: några korta steg och en knapp.
+  var DEMO_CHATTSVAR = [
+    [/årsmöte/, 'arsmote', 'Till Årsmötet', 'Inför årsmötet:\n1. Bestäm datum. Enligt stadgarna ska kallelsen skickas senast tre veckor innan, och Plätt räknar ut sista dagen.\n2. Skriv verksamhetsberättelsen. Plätt gör ett utkast utifrån årets protokoll och siffror.\n3. Kassören gör årsrapporten, och revisorn granskar och skriver revisionsberättelsen.\n4. Skicka kallelsen med dagordning och handlingar.\nUnder Årsmötet finns stegen i ordning, med det som är klart bockat.'],
+    [/kvitto/, 'dokument', 'Till Fakturor och kvitton', 'Så skriver du ut ett kvitto till en medlem:\n1. Gå till Medlemsregister, Medlemmar, och tryck på Kvitto vid medlemmen.\n2. Kontrollera beloppet och vad det gäller, till exempel terminsavgiften HT-26.\n3. Tryck på Skapa kvitto. Plätt ger det ett nummer och sparar det, och du kan dela eller skriva ut det.'],
+    [/faktura|lokalhyra|hyra/, 'inlasning', 'Till Läs in', 'Så bokför du fakturan för lokalhyran:\n1. Släpp fakturan under Bokföring, Läs in. Plätt läser belopp, förfallodag och motpart.\n2. Plätt föreslår konto 5010 Lokalhyra.\n3. När betalningen syns i kontoutdraget kopplas fakturan till den, och du godkänner verifikationen.'],
+    [/lättast|börja med/, 'b-kollen', 'Till Bidragskollen', 'Börja med Medlemsaktivitetsstödet från Stockholms stad. Det passar er bäst och ger ungefär 10 900 kr per år.\n1. Registrera närvaron på varje träning i IdrottOnline.\n2. Sök senast 25 februari för förra året.\nUnder Bidragskollen finns guiden steg för steg och vilka underlag som behövs.'],
+    [/lok/, 'b-kollen', 'Till Bidragskollen', 'LOK-stödet kommer från Riksidrottsförbundet och går genom ert förbund:\n1. Föreningen ska vara med i ett förbund inom RF.\n2. Registrera deltagarna och sammankomsterna i IdrottOnline.\n3. Ansökan görs två gånger om året, och pengarna beror på hur många sammankomster ni har.'],
+    [/uppvisning|evenemang|workshop/, 'b-kollen', 'Till Bidragskollen', 'Till en uppvisning kan ni söka Stöd till evenemang från Stockholms stad:\n1. Evenemanget ska vara för barn och unga och inte ordinarie träning.\n2. Sök senast en månad före, med en enkel budget.\nSäg till under Ansökningar, så påminner Plätt om fristen och AI-hjälpen skriver ett utkast.'],
+    [/pengar|saldo|konto/, 'oversikt', 'Till Översikt', 'Saldot på föreningskontot står överst på Översikt, under Företagskonto. Där syns också årets resultat och hur många som har betalat terminen.\nSaldot gäller den dag kassören senast läste in kontoutdraget.'],
+    [/betalat|betalning/, 'm-statistik', 'Till Statistik', 'Under Medlemsregister, Statistik, finns listan Har betalat med namn och datum för terminen. Den som inte har betalat syns under Medlemmar, utan datum för senaste betalning.'],
+    [/lägg.*medlem|ny medlem/, 'm-lista', 'Till Medlemmar', 'Så lägger du till en medlem:\n1. Gå till Medlemsregister, Medlemmar.\n2. Fyll i namn och välj kategori, till exempel Barn eller Vuxen.\n3. Tryck på Lägg till. När medlemmen betalar kopplas betalningen dit.'],
+    [/protokoll|möte/, 'st-moten', 'Till Möten', 'Så gör ni ett protokoll:\n1. Öppna mötet under Styrelsen, Möten.\n2. Skriv in anteckningarna, eller låt AI-hjälpen göra ett utkast med paragrafer, beslut och uppgifter.\n3. Skicka protokollet för underskrift. Ordföranden och justeraren skriver under i appen.']
+  ];
+
   var DEMO_STADGAR = { titel: 'Stadgar för Dansföreningen Kvarnbacken', andringsregel: 'Ändring av stadgarna kräver beslut med två tredjedelars majoritet på ett årsmöte.', paragrafer: [
     { nr: '1', rubrik: 'Namn och säte', text: 'Föreningens namn är Dansföreningen Kvarnbacken. Föreningen har sitt säte i Kvarnbacken.' },
     { nr: '2', rubrik: 'Ändamål', text: 'Föreningen ska erbjuda dansträning för barn, ungdomar och vuxna och verka för gemenskap och hälsa.' },
@@ -5862,6 +5888,8 @@ var NYHETER = [
     }
     if (har('inomAmne', 'svar')) {
       var fraga = (text.split('## Fråga').pop() || '').toLowerCase();
+      var forberett = DEMO_CHATTSVAR.find(function (x) { return x[0].test(fraga); });
+      if (forberett) return { inomAmne: true, vy: forberett[1], knapptext: forberett[2], svar: forberett[3] };
       var vy = /medlem|avgift|termin/.test(fraga) ? 'm-lista' : /protokoll|möte/.test(fraga) ? 'st-moten' : /faktura|kvitto|underlag/.test(fraga) ? 'dokument' : /bokför|verifikation/.test(fraga) ? 'ny' : /årsmöte/.test(fraga) ? 'arsmote' : 'oversikt';
       return { inomAmne: true, vy: vy, knapptext: 'Visa mig', svar: 'I demon svarar Plätt med förberedda svar, så här får du ett exempel. På riktigt läser AI-hjälpen din fråga, Plätts hjälptexter och läget i föreningen, och svarar med steg att följa. Knappen nedan tar dig till rätt sida.' };
     }
