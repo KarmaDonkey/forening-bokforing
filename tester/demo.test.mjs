@@ -137,3 +137,10 @@ describe('påhittade AI-svar i demon', () => {
     assert.deepEqual(json(svar), { a: 'Påhittat svar i demon (a).', b: ['x'], c: true });
   });
 });
+
+test('demovideornas adresser i huvud- och testversionen', () => {
+  assert.equal(K.demoVideoAdress('skarp', 'sv'), 'media/platt-demo-sv.mp4');
+  assert.equal(K.demoVideoAdress('test', 'pt'), '../media/platt-demo-pt.mp4');
+  assert.equal(K.demoVideoAdress('skarp', 'xx'), 'media/platt-demo-sv.mp4');
+  assert.deepEqual(JSON.parse(JSON.stringify(K.DEMOVIDEOR.map((v) => v[0]))), ['sv', 'pt']);
+});

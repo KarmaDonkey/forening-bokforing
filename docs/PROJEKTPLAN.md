@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Demovideo i demon (testversion 2.6-test.1)
+
+- Videorna `media/platt-demo-sv.mp4` och `media/platt-demo-pt.mp4` (ungefär 3,5 minuter, bara den påhittade demoföreningen) ligger i repot och publiceras med webbplatsen. De spelas in med Playwright i demon, med textrutor och berättarröst (Microsofts neurala röster Sofie och Raquel via edge-tts), och ljudet läggs på med ffmpeg. Manus och skript finns inte i repot.
+- `DEMOVIDEOR` och `demoVideoAdress(kanal, sprak)` i kärnan (testversionen hämtar från `../media/`). Knappen Se demovideon i demons banner och Se videon på startsidan öppnar en ruta med videon och val av språk. Tester i `tester/demo.test.mjs`.
+
 ## Släppt: 2.5 (2026-12-05)
 
 - Huvudversionen får 2.5-test.1: förberedda svar i demons Fråga Plätt.
