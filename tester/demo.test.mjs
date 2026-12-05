@@ -144,3 +144,10 @@ test('demovideornas adresser i huvud- och testversionen', () => {
   assert.equal(K.demoVideoAdress('skarp', 'xx'), 'media/platt-demo-sv.mp4');
   assert.deepEqual(JSON.parse(JSON.stringify(K.DEMOVIDEOR.map((v) => v[0]))), ['sv', 'pt']);
 });
+
+test('QR-koden pekar på huvudversionens demo, också från testversionen', () => {
+  assert.equal(K.demoAdress('https://karmadonkey.github.io', '/forening-bokforing/'), 'https://karmadonkey.github.io/forening-bokforing/?demo');
+  assert.equal(K.demoAdress('https://karmadonkey.github.io', '/forening-bokforing/test/'), 'https://karmadonkey.github.io/forening-bokforing/?demo');
+  assert.equal(K.demoAdress('https://karmadonkey.github.io', '/forening-bokforing/test/index.html'), 'https://karmadonkey.github.io/forening-bokforing/?demo');
+  assert.equal(K.demoAdress('http://127.0.0.1:8124', '/index.html'), 'http://127.0.0.1:8124/?demo');
+});

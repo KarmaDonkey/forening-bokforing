@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## QR-kod till demon (testversion 2.7-test.1)
+
+- Knappen QR-kod i demons banner visar en QR-kod till huvudversionens demo (`demoAdress`, också från testversionen), med Kopiera länken och Dela. Tester i `tester/demo.test.mjs`.
+
 ## Släppt: 2.6 (2026-12-05)
 
 - Huvudversionen får 2.6-test.1: demovideo med berättarröst på svenska och portugisiska, knapp i demon och på startsidan.
