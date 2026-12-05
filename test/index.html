@@ -214,6 +214,12 @@
   .lasskarm .lasikon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .klistra-falt { margin-top: 10px; min-height: 64px; border: 2px dashed var(--guld); border-radius: 12px; padding: 12px; background: var(--surface); color: var(--ink); -webkit-user-select: text; user-select: text; }
   .klistra-falt:empty::before { content: attr(data-platshallare); color: var(--ink-faint); }
+  .demo-video { position: fixed; inset: 0; z-index: 2400; background: rgba(20, 22, 28, .75); display: grid; place-items: center; padding: 16px; }
+  .dv-ruta { background: var(--surface); border-radius: 16px; padding: 12px; width: min(1000px, 100%); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .dv-huvud { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .dv-huvud strong { flex: 1; }
+  .dv-sprak { display: inline-flex; gap: 6px; }
+  .demo-video video { width: 100%; max-height: 75vh; border-radius: 10px; background: #000; display: block; }
   .kursforslag { text-align: left; font-size: 12.5px; margin-bottom: 4px; max-width: 240px; white-space: normal; }
   .systemlogg { margin: 0 0 6px; padding-left: 18px; }
   .systemlogg li { margin: 3px 0; }
@@ -701,6 +707,12 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '2.6-test.1', datum: '2026-12-05',
+    nyheter: [
+      'Demovideo: i demons gula banner finns knappen Se demovideon, och på startsidan knappen Se videon. Videon visar Plätt på drygt tre minuter, med berättarröst på svenska eller portugisiska.'
+    ]
+  },
   {
     version: '2.5', datum: '2026-12-05',
     nyheter: [
@@ -5834,6 +5846,13 @@ var NYHETER = [
 
   // Påhittade AI-svar i demon. Svaret byggs efter uppdragets schema, så att varje AI-funktion i appen går att prova
   // utan nyckel och utan att något skickas till en AI-tjänst. opt: { idag }.
+  // Demovideorna ligger i mappen media/ bredvid huvudversionen. Testversionen ligger en nivå ner.
+  var DEMOVIDEOR = [['sv', 'Svenska', 'platt-demo-sv.mp4'], ['pt', 'Português', 'platt-demo-pt.mp4']];
+  function demoVideoAdress(kanal, sprak) {
+    var v = DEMOVIDEOR.find(function (x) { return x[0] === sprak; }) || DEMOVIDEOR[0];
+    return (kanal === 'test' ? '../media/' : 'media/') + v[2];
+  }
+
   // Förberedda svar i demon på vanliga frågor i Fråga Plätt, i samma form som AI-hjälpens riktiga svar: några korta steg och en knapp.
   var DEMO_CHATTSVAR = [
     [/årsmöte/, 'arsmote', 'Till Årsmötet', 'Inför årsmötet:\n1. Bestäm datum. Enligt stadgarna ska kallelsen skickas senast tre veckor innan, och Plätt räknar ut sista dagen.\n2. Skriv verksamhetsberättelsen. Plätt gör ett utkast utifrån årets protokoll och siffror.\n3. Kassören gör årsrapporten, och revisorn granskar och skriver revisionsberättelsen.\n4. Skicka kallelsen med dagordning och handlingar.\nUnder Årsmötet finns stegen i ordning, med det som är klart bockat.'],
@@ -9479,7 +9498,7 @@ var NYHETER = [
     LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet, arbeteRaknas: arbeteRaknas, startAktivitet: startAktivitet,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
     noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
-    demoAiSvar: demoAiSvar, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
+    demoAiSvar: demoAiSvar, DEMOVIDEOR: DEMOVIDEOR, demoVideoAdress: demoVideoAdress, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
     tolkaUnderskriftsrader: tolkaUnderskriftsrader,
@@ -14663,7 +14682,7 @@ var NYHETER = [
     var revisor = '<div class="card"><h2 style="margin-top:0">Är du revisor?</h2><p>Har du fått ett revisionspaket (en zip-fil) från föreningen kan du öppna det här. Du behöver inget konto, och inget sparas.</p>' +
       '<button class="btn btn-secondary" data-action="oppna-paket">Öppna revisionspaket</button></div>';
     var demo = DEMO || OVNING ? '' : '<div class="card"><h2 style="margin-top:0">Vill du se hur Plätt fungerar?</h2><p>Prova med en påhittad förening, med bokföring, medlemmar, styrelsemöten och bidrag. Du kan byta roll och se vad kassören, ordföranden eller revisorn ser. Inget sparas.</p>' +
-      '<a class="btn btn-secondary" style="text-decoration:none;display:inline-block" href="' + esc(location.pathname) + '?demo">Öppna demon</a></div>';
+      '<div class="row"><a class="btn btn-secondary" style="text-decoration:none;display:inline-block" href="' + esc(location.pathname) + '?demo">Öppna demon</a><button class="btn btn-secondary" data-action="demo-video">▶ Se videon</button></div></div>';
     return startForeningKort() + demo + revisor + snabb + '<div class="card"><h2 style="margin-top:0">Kom igång</h2>' +
       '<p>Skapa föreningens första räkenskapsår, eller läs in en säkerhetskopia.</p>' +
       '<div class="grid2">' +
@@ -18146,6 +18165,28 @@ var NYHETER = [
     return html + '</div>' + rollOversiktKort(minaRoller());
   }
 
+  // Demovideon i en ruta ovanpå appen, med val av språk.
+  var demoVideoSprak = 'sv';
+  function visaDemoVideo(sprak) {
+    if (sprak) demoVideoSprak = sprak;
+    var el = document.getElementById('demoVideo');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'demoVideo'; el.className = 'demo-video ej-utskrift';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Demovideo');
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '<div class="dv-ruta"><div class="dv-huvud"><strong>Så fungerar Plätt</strong><span class="dv-sprak" role="group" aria-label="Språk">' +
+      K.DEMOVIDEOR.map(function (v) { return '<button class="btn btn-small' + (v[0] === demoVideoSprak ? '' : ' btn-secondary') + '" data-action="demo-video-sprak" data-sprak="' + v[0] + '" aria-pressed="' + (v[0] === demoVideoSprak) + '">' + esc(v[1]) + '</button>'; }).join('') +
+      '</span><button class="btn btn-secondary btn-small" data-action="demo-video-stang" aria-label="Stäng">×</button></div>' +
+      '<video controls autoplay playsinline preload="metadata" src="' + esc(K.demoVideoAdress(KANAL, demoVideoSprak)) + '"></video>' +
+      '<p class="faint dv-fel" hidden>Videon kunde inte laddas. Försök igen senare.</p></div>';
+    var video = el.querySelector('video');
+    video.addEventListener('error', function () { var f = el.querySelector('.dv-fel'); if (f) f.hidden = false; });
+    var stang = el.querySelector('[data-action="demo-video-stang"]'); if (stang) stang.focus();
+  }
+  function stangDemoVideo() { var el = document.getElementById('demoVideo'); if (el) el.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('demoVideo')) stangDemoVideo(); });
+
   function demoBanner() {
     var roll = demoRoll();
     var vad = { kassor: 'Kassören bokför, har hand om medlemsregistret och kan ändra allt.', ordforande: 'Ordföranden läser bokföringen och medlemsregistret men ändrar dem inte, och arbetar i styrelsens material.',
@@ -18155,7 +18196,7 @@ var NYHETER = [
     return '<div class="card ovning-banner demo-banner" style="background:#fff3c4;color:#5a4500;border-left:4px solid var(--guld)"><strong>DEMO</strong> – Dansföreningen Kvarnbacken är påhittad. Inget sparas i OneDrive. ' +
       '<span class="row" style="display:inline-flex;margin:6px 0 0;align-items:center;gap:6px;flex-wrap:wrap"><label for="demoRoll" style="margin:0;font-weight:600">Visa som</label>' +
       '<select id="demoRoll" data-demoroll style="width:auto">' + K.DEMO_ROLLER.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === roll ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
-      '<button class="btn btn-secondary btn-small" data-action="demo-borja-om">Börja om</button><button class="lank-text" data-action="demo-rolloversikt">Vad ser varje roll?</button></span>' +
+      '<button class="btn btn-secondary btn-small" data-action="demo-borja-om">Börja om</button><button class="btn btn-small" data-action="demo-video">▶ Se demovideon</button><button class="lank-text" data-action="demo-rolloversikt">Vad ser varje roll?</button></span>' +
       '<div style="margin-top:6px">' + esc(vad) + '</div></div>';
   }
 
@@ -19394,7 +19435,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['las-fortsatt', 'las-nu', 'las-upp-inloggning', 'sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['demo-video', 'demo-video-sprak', 'demo-video-stang', 'las-fortsatt', 'las-nu', 'las-upp-inloggning', 'sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -20678,6 +20719,9 @@ var NYHETER = [
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
+    'demo-video': function () { visaDemoVideo(); },
+    'demo-video-sprak': function (t) { visaDemoVideo(t.dataset.sprak); },
+    'demo-video-stang': function () { stangDemoVideo(); },
     'koppla-bevis': function (t) { kopplaBevis(t.dataset.id, t.dataset.nr); },
     'anvand-kurs': function (t) {
       var u = (aktivt().underlag || []).find(function (x) { return x.id === t.dataset.id; });
