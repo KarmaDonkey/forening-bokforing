@@ -16,9 +16,9 @@ function roller() {
   return f;
 }
 
-test('den första inloggningen blir systemadministratör med skrivrätten', () => {
+test('den första inloggningen blir systemadministratör och kassör med skrivrätten', () => {
   const f = K.nyRollfil('Admin@Example.se');
-  eq(f.personer, [{ epost: ADMIN, roller: ['admin'] }]);
+  eq(f.personer, [{ epost: ADMIN, roller: ['admin', 'kassor'] }]);
   assert.equal(f.skrivratt, ADMIN);
 });
 
@@ -40,7 +40,10 @@ test('styrelsens roller, valberedningen och bokföraren', () => {
     eq(K.behorighet([r]), { data: 'read', reg: 'read', styr: 'write', uppdrag: 'write' });
   }
   eq(K.behorighet(['kassor']), { data: 'write', reg: 'write', styr: 'write', uppdrag: 'write' });
-  eq(K.behorighet(['admin']), { data: 'write', reg: 'write', styr: 'write', uppdrag: 'write' });
+  // Systemadministratören läser allt men bokför inte.
+  eq(K.behorighet(['admin']), { data: 'read', reg: 'read', styr: 'read', uppdrag: 'read' });
+  eq(K.behorighet(['admin', 'kassor']), { data: 'write', reg: 'write', styr: 'write', uppdrag: 'write' });
+  eq(K.behorighet(['reservadmin']), { data: null, reg: null, styr: null, uppdrag: null });
   // Bokföraren sköter bara bokföringen och ser inte styrelsens material.
   eq(K.behorighet(['bokforare']).styr, null);
   eq(K.behorighet(['valberedning']), { data: null, reg: null, styr: null, uppdrag: 'read' });
@@ -103,7 +106,7 @@ test('apelido på personer med roller och på medlemmar', () => {
 
 test('översikten över rollerna följer behörighetsreglerna', () => {
   const o = JSON.parse(JSON.stringify(K.rollOversikt()));
-  assert.deepEqual(o.kolumner.map((k) => k.namn), ['Systemadministratör', 'Kassör', 'Styrelsen', 'Bokförare', 'Medlemsansvarig', 'Revisor', 'Valberedning']);
+  assert.deepEqual(o.kolumner.map((k) => k.namn), ['Systemadministratör', 'Reservadministratör', 'Kassör', 'Styrelsen', 'Bokförare', 'Medlemsansvarig', 'Revisor', 'Valberedning']);
   const v = (rad, kol) => o.rader.find((r) => r.id === rad).varden[kol];
   assert.equal(v('roller', 'admin'), 'ja');
   assert.equal(v('roller', 'kassor'), 'nej');
@@ -116,6 +119,14 @@ test('översikten över rollerna följer behörighetsreglerna', () => {
   assert.equal(v('bok-las', 'valberedning'), 'nej');
   assert.equal(v('skrivratt', 'bokforare'), 'ja');
   assert.equal(v('ta-skrivratt', 'bokforare'), 'nej');
+  assert.equal(v('bok-skriv', 'admin'), 'nej');
+  assert.equal(v('bok-las', 'admin'), 'ja');
+  assert.equal(v('skrivratt', 'admin'), 'nej');
+  assert.equal(v('ta-skrivratt', 'admin'), 'ja');
+  assert.equal(v('bevara', 'admin'), 'ja');
+  assert.equal(v('onedrive', 'kassor'), 'nej');
+  assert.equal(v('overta', 'reservadmin'), 'ja');
+  assert.equal(v('roller', 'reservadmin'), 'nej');
   assert.equal(v('revision', 'revisor'), 'ja');
   // Alla roller i styrelsens kolumn har samma behörighet som den första.
   const styr = o.kolumner.find((k) => k.id === 'styrelsen').roller;

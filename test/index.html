@@ -713,6 +713,17 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.7-test.3', datum: '2026-12-06',
+    nyheter: [
+      'Systemadministratören sköter uppsättningen och kassören bokföringen. Systemadministratören läser allt och kan bevara bokföringen (säkerhetskopia, export, revisionspaket, systemdokumentation), flytta skrivrätten och ändra roller, men bokför inte. Den som i dag är systemadministratör och har skrivrätten får också rollen kassör, så inget ändras för dig.',
+      'Föreningens inställningar för AI-tjänst, inloggning och låsning sparas med rollerna och ändras bara av systemadministratören.',
+      'Ny roll: reservadministratör. Har föreningen bara en systemadministratör påminner Plätt under Att göra om att utse en reserv, förslagsvis ordföranden. Reserven kan ta över med orsak, TA ÖVER och ny inloggning; efter 3 dagar (ordföranden) eller 7 dagar, om systemadministratören inte avbryter eller godkänner först.',
+      'Rollerna ligger i en egen mapp, System, i huvudmappen. Administratörerna kan ändra dem, alla andra med roller läser.',
+      'Plätt stämplar sina filer med en kontrollsumma. Har en fil ändrats utanför Plätt varnar Översikt systemadministratören och reserven, med länk till filen och Markera som granskad.',
+      'En tom Plätt-mapp som delats med dig: den som öppnar den först med redigeringsrätt blir systemadministratör och kassör. Mappvalet föreslår en egen mapp med namnet Plätt, till exempel Administration/Plätt.'
+    ]
+  },
+  {
     version: '2.7-test.2', datum: '2026-12-06',
     nyheter: [
       'Inbjudningar från föreningens Microsoft 365: den som har ett privat Microsoft-konto loggar in som gäst via föreningen, med sitt vanliga konto och lösenord. Inga nya konton behövs.',
@@ -6074,7 +6085,7 @@ var NYHETER = [
   // avgifter, konton eller betalningar). 'las': läser registret. null: ser inte registret.
   function registerNiva(roller) {
     roller = roller || [];
-    if (roller.some(function (r) { return r === 'admin' || r === 'kassor' || r === 'bokforare'; })) return 'full';
+    if (roller.some(function (r) { return r === 'kassor' || r === 'bokforare'; })) return 'full';
     if (roller.indexOf('medlemsansvarig') >= 0) return 'medlemmar';
     return behorighet(roller).reg ? 'las' : null;
   }
@@ -6663,7 +6674,7 @@ var NYHETER = [
   // Rollerna sparas i roller.json i bokföringsmappen och knyts till Microsoft-inloggningen (e-postadressen).
   // Bara en person i taget har skrivrätten; övriga ser bokföringen i läsläge.
 
-  var ROLLER = [['admin', 'Systemadministratör'], ['ordforande', 'Ordförande'], ['viceordforande', 'Vice ordförande'], ['kassor', 'Kassör'], ['sekreterare', 'Sekreterare'],
+  var ROLLER = [['admin', 'Systemadministratör'], ['reservadmin', 'Reservadministratör'], ['ordforande', 'Ordförande'], ['viceordforande', 'Vice ordförande'], ['kassor', 'Kassör'], ['sekreterare', 'Sekreterare'],
     ['ledamot', 'Ledamot'], ['suppleant', 'Suppleant'], ['bokforare', 'Bokförare'], ['medlemsansvarig', 'Medlemsansvarig'], ['revisor', 'Revisor'], ['valberedning', 'Valberedning']];
   // Styrelsens roller: läser bokföringen och registret, och skriver i styrelsens material.
   var STYRELSEROLLER = ['ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
@@ -6674,7 +6685,8 @@ var NYHETER = [
   function nyRollfil(epost) {
     epost = normEpost(epost);
     if (!epost) throw BokforingsFel('Inloggningen saknar e-postadress.');
-    return { format: ROLLFORMAT, personer: [{ epost: epost, roller: ['admin'] }], skrivratt: epost, logg: [] };
+    // Den första blir både systemadministratör och kassör; i en liten förening är det ofta samma person. Rollerna kan delas upp senare.
+    return { format: ROLLFORMAT, personer: [{ epost: epost, roller: ['admin', 'kassor'] }], skrivratt: epost, logg: [] };
   }
 
   function rollerFor(fil, epost) {
@@ -6690,7 +6702,9 @@ var NYHETER = [
     var b = { data: null, reg: null, styr: null, uppdrag: null };
     var minst = function (k, v) { if (b[k] !== 'write') b[k] = v === 'write' ? 'write' : (b[k] || v); };
     roller.forEach(function (r) {
-      if (r === 'admin' || r === 'kassor') { minst('data', 'write'); minst('reg', 'write'); minst('styr', 'write'); minst('uppdrag', 'write'); }
+      // Systemadministratören sköter uppsättningen och får läsa allt för att kunna bevara det, men bokför inte.
+      if (r === 'admin') { minst('data', 'read'); minst('reg', 'read'); minst('styr', 'read'); minst('uppdrag', 'read'); }
+      if (r === 'kassor') { minst('data', 'write'); minst('reg', 'write'); minst('styr', 'write'); minst('uppdrag', 'write'); }
       if (r === 'bokforare') { minst('data', 'write'); minst('reg', 'write'); }
       if (STYRELSEROLLER.indexOf(r) >= 0 && r !== 'kassor') { minst('data', 'read'); minst('reg', 'read'); minst('styr', 'write'); minst('uppdrag', 'write'); }
       if (r === 'revisor') { minst('data', 'read'); minst('styr', 'read'); minst('uppdrag', 'read'); }
@@ -6701,13 +6715,16 @@ var NYHETER = [
     return b;
   }
 
-  function kanFaSkrivratt(fil, epost) { return rollerFor(fil, epost).some(function (r) { return r === 'admin' || r === 'kassor' || r === 'bokforare'; }); }
+  // Skrivrätten till bokföringen: bara den som bokför (kassör, bokförare). Systemadministratören och kassören får flytta den,
+  // t.ex. när en kassör har slutat utan överlämning; systemadministratören kan bara ge den till någon som får bokföra.
+  function kanFaSkrivratt(fil, epost) { return rollerFor(fil, epost).some(function (r) { return r === 'kassor' || r === 'bokforare'; }); }
   function kanTaSkrivratt(fil, epost) { return rollerFor(fil, epost).some(function (r) { return r === 'admin' || r === 'kassor'; }); }
 
   // Översikt över vad rollerna får göra, för en tabell med bockar. Räknas fram ur samma regler som appen använder.
   // Roller med samma behörighet visas i samma kolumn (styrelsens roller utom kassören).
   var ROLLKOLUMNER = [
     { id: 'admin', namn: 'Systemadministratör', roller: ['admin'] },
+    { id: 'reservadmin', namn: 'Reservadministratör', roller: ['reservadmin'] },
     { id: 'kassor', namn: 'Kassör', roller: ['kassor'] },
     { id: 'styrelsen', namn: 'Styrelsen', roller: ['ordforande', 'viceordforande', 'sekreterare', 'ledamot', 'suppleant'] },
     { id: 'bokforare', namn: 'Bokförare', roller: ['bokforare'] },
@@ -6722,7 +6739,8 @@ var NYHETER = [
       ['bok-las', 'Läsa bokföringen', function (r) { return behorighet([r]).data ? 'ja' : 'nej'; }],
       ['bok-skriv', 'Bokföra och ändra i bokföringen', function (r) { return behorighet([r]).data === 'write' ? 'ja' : 'nej'; }],
       ['skrivratt', 'Ha skrivrätten till bokföringen (en person i taget)', function (r) { return kanFaSkrivratt(fil(r), 'x@x.x') ? 'ja' : 'nej'; }],
-      ['ta-skrivratt', 'Ta över skrivrätten från någon annan', function (r) { return kanTaSkrivratt(fil(r), 'x@x.x') ? 'ja' : 'nej'; }],
+      ['ta-skrivratt', 'Flytta skrivrätten från någon annan', function (r) { return kanTaSkrivratt(fil(r), 'x@x.x') ? 'ja' : 'nej'; }],
+      ['bevara', 'Säkerhetskopia, export, revisionspaket och systemdokumentation', function (r) { return r === 'admin' || r === 'kassor' || r === 'bokforare' ? 'ja' : 'nej'; }],
       ['reg-las', 'Läsa medlemsregistret', function (r) { return behorighet([r]).reg ? 'ja' : 'nej'; }],
       ['reg-skriv', 'Lägga till och ändra medlemmar, och koppla barn till förälder', function (r) { var n = registerNiva([r]); return n === 'full' || n === 'medlemmar' ? 'ja' : 'nej'; }],
       ['reg-avgift', 'Ändra avgifter, konton och betalningar i medlemsregistret', function (r) { return registerNiva([r]) === 'full' ? 'ja' : 'nej'; }],
@@ -6730,7 +6748,8 @@ var NYHETER = [
       ['uppdrag', 'Förtroendeuppdrag', function (r) { var b = behorighet([r]).uppdrag; return b === 'write' ? 'ja' : b ? 'las' : 'nej'; }],
       ['revision', 'Skriva och skriva under revisionsberättelsen', function (r) { return revisionsBehorighet([r]) === 'write' ? 'ja' : 'nej'; }],
       ['roller', 'Ge roller och bjuda in personer', function (r) { return r === 'admin' ? 'ja' : 'nej'; }],
-      ['onedrive', 'Sköta kopplingen till föreningens OneDrive', function (r) { return r === 'admin' ? 'ja' : 'nej'; }]
+      ['onedrive', 'Uppsättning: mappar, flytt, låsning och AI-hjälp för föreningen', function (r) { return r === 'admin' ? 'ja' : 'nej'; }],
+      ['overta', 'Ta över som systemadministratör om ingen finns kvar (med väntetid)', function (r) { return r === 'reservadmin' ? 'ja' : 'nej'; }]
     ];
     return {
       kolumner: ROLLKOLUMNER.map(function (k) { return { id: k.id, namn: k.namn, roller: k.roller.slice() }; }),
@@ -6794,10 +6813,122 @@ var NYHETER = [
     if (!d || d.format !== ROLLFORMAT || !Array.isArray(d.personer)) throw BokforingsFel('roller.json har ett okänt format.');
     // Rollen Styrelse (före 1.24) blir Ledamot.
     var roll = function (r) { return r === 'styrelse' ? 'ledamot' : r; };
-    return { format: ROLLFORMAT, personer: d.personer.map(function (p) { var x = { epost: normEpost(p.epost), roller: (p.roller || []).map(roll).filter(function (r, i, l) { return l.indexOf(r) === i; }) }; if (p.apelido) x.apelido = String(p.apelido); return x; }), skrivratt: normEpost(d.skrivratt), logg: d.logg || [], regMapp: d.regMapp || null, styrMapp: d.styrMapp || null, styrRot: d.styrRot || null, uppdragFil: d.uppdragFil || null, revMapp: d.revMapp || null };
+    return { format: ROLLFORMAT, personer: d.personer.map(function (p) { var x = { epost: normEpost(p.epost), roller: (p.roller || []).map(roll).filter(function (r, i, l) { return l.indexOf(r) === i; }) }; if (p.apelido) x.apelido = String(p.apelido); return x; }), skrivratt: normEpost(d.skrivratt), logg: d.logg || [], regMapp: d.regMapp || null, styrMapp: d.styrMapp || null, styrRot: d.styrRot || null, uppdragFil: d.uppdragFil || null, revMapp: d.revMapp || null,
+      systemMapp: d.systemMapp || null, installningar: d.installningar && typeof d.installningar === 'object' ? d.installningar : {}, overtagande: d.overtagande || null, granskat: Array.isArray(d.granskat) ? d.granskat : [] };
   }
 
 
+
+  // ---------- Systemadministratörer, reserv och övertagande ----------
+  // Systemadministratören som hade skrivrätten före 2.7 behåller möjligheten att bokföra: rollen kassör läggs till och loggas.
+  function migreraRollfil(fil, tid) {
+    var andrad = false, ny = Object.assign({}, fil, { personer: fil.personer.map(function (p) {
+      if (p.epost === fil.skrivratt && p.roller.indexOf('admin') >= 0 && p.roller.indexOf('kassor') < 0 && p.roller.indexOf('bokforare') < 0) {
+        andrad = true; return Object.assign({}, p, { roller: p.roller.concat(['kassor']) });
+      }
+      return p;
+    }) });
+    if (andrad) ny.logg = rollLogg(fil, fil.skrivratt, fil.skrivratt + ': fick rollen kassör, eftersom systemadministratören inte längre bokför (Plätt 2.7)', tid);
+    return { fil: ny, andrad: andrad };
+  }
+  function adminStatus(fil) {
+    var med = function (r) { return (fil && fil.personer || []).filter(function (p) { return p.roller.indexOf(r) >= 0; }).map(function (p) { return p.epost; }); };
+    var admin = med('admin'), reserv = med('reservadmin');
+    return { admin: admin, reserv: reserv, kravReserv: admin.length === 1 && !reserv.length, ordforande: med('ordforande') };
+  }
+  // Väntetiden innan ett övertagande gäller: 3 dagar för ordföranden, som bär ansvaret för föreningen, annars 7.
+  function overtagandeDagar(fil, epost) { return harRoll(fil, epost, 'ordforande') ? 3 : 7; }
+  function begarOvertagande(fil, av, orsak, tid) {
+    av = normEpost(av);
+    if (!harRoll(fil, av, 'reservadmin')) throw BokforingsFel('Bara reservadministratören kan ta över som systemadministratör.');
+    if (!String(orsak || '').trim()) throw BokforingsFel('Skriv varför du tar över.');
+    if (fil.overtagande) throw BokforingsFel('Ett övertagande pågår redan.');
+    var dagar = overtagandeDagar(fil, av), klar = new Date(new Date(tid).getTime() + dagar * 86400000).toISOString();
+    return Object.assign({}, fil, { overtagande: { av: av, orsak: String(orsak).trim(), tid: tid, dagar: dagar, klarFran: klar },
+      logg: rollLogg(fil, av, av + ' begärde att ta över som systemadministratör (' + dagar + ' dagars väntetid). Orsak: ' + String(orsak).trim(), tid) });
+  }
+  function avbrytOvertagande(fil, av, tid) {
+    if (!fil.overtagande) throw BokforingsFel('Inget övertagande pågår.');
+    av = normEpost(av);
+    if (!harRoll(fil, av, 'admin') && av !== fil.overtagande.av) throw BokforingsFel('Bara en systemadministratör eller den som begärde kan avbryta.');
+    return Object.assign({}, fil, { overtagande: null, logg: rollLogg(fil, av, av + ' avbröt övertagandet som ' + fil.overtagande.av + ' begärde', tid) });
+  }
+  // Godkänt av en systemadministratör, eller väntetiden har gått: reserven blir systemadministratör och de tidigare
+  // systemadministratörerna behåller sina övriga roller.
+  function slutforOvertagande(fil, av, tid) {
+    var o = fil.overtagande;
+    if (!o) throw BokforingsFel('Inget övertagande pågår.');
+    av = normEpost(av);
+    var godkant = harRoll(fil, av, 'admin');
+    if (!godkant && !(av === o.av && tid >= o.klarFran)) throw BokforingsFel('Väntetiden är inte slut. Övertagandet gäller från ' + o.klarFran.slice(0, 10) + '.');
+    var personer = fil.personer.map(function (p) {
+      if (p.epost === o.av) return Object.assign({}, p, { roller: ['admin'].concat(p.roller.filter(function (r) { return r !== 'reservadmin' && r !== 'admin'; })) });
+      return p.roller.indexOf('admin') >= 0 ? Object.assign({}, p, { roller: p.roller.filter(function (r) { return r !== 'admin'; }) }) : p;
+    }).filter(function (p) { return p.roller.length; });
+    return Object.assign({}, fil, { personer: personer, overtagande: null,
+      logg: rollLogg(fil, av, o.av + ' är systemadministratör ' + (godkant && av !== o.av ? '(godkänt av ' + av + ')' : '(väntetiden har gått)'), tid) });
+  }
+
+  // ---------- Stämpel och kontrollsumma på Plätts filer ----------
+  // Varje fil Plätt sparar får _platt: { av, tid, version, kontroll }, där kontroll är SHA-256 över innehållet utan stämpeln.
+  // Ändras filen utanför Plätt stämmer inte kontrollsumman. Det fångar nyfikna och misstag; den som räknar om summan syns i OneDrives versionshistorik.
+  function sha256(text) {
+    var bytes = [], i, j;
+    text = String(text);
+    for (i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) { var d = text.charCodeAt(i + 1); if (d >= 0xdc00 && d <= 0xdfff) { c = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00); i++; } }
+      if (c < 0x80) bytes.push(c);
+      else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    var K2 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var l = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (l >>> (i * 8)) & 255);
+    var w = new Array(64);
+    for (i = 0; i < bytes.length; i += 64) {
+      for (j = 0; j < 16; j++) w[j] = (bytes[i + j * 4] << 24) | (bytes[i + j * 4 + 1] << 16) | (bytes[i + j * 4 + 2] << 8) | bytes[i + j * 4 + 3];
+      for (j = 16; j < 64; j++) {
+        var s0 = ((w[j - 15] >>> 7) | (w[j - 15] << 25)) ^ ((w[j - 15] >>> 18) | (w[j - 15] << 14)) ^ (w[j - 15] >>> 3);
+        var s1 = ((w[j - 2] >>> 17) | (w[j - 2] << 15)) ^ ((w[j - 2] >>> 19) | (w[j - 2] << 13)) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], cc = H[2], dd = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var t1 = (h + S1 + ((e & f) ^ (~e & g)) + K2[j] + w[j]) | 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var t2 = (S0 + ((a & b) ^ (a & cc) ^ (b & cc))) | 0;
+        h = g; g = f; f = e; e = (dd + t1) | 0; dd = cc; cc = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + cc) | 0; H[3] = (H[3] + dd) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  }
+  function utanStampel(obj) { if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj; var k = Object.assign({}, obj); delete k._platt; return k; }
+  function stampla(obj, meta) {
+    meta = meta || {};
+    var rent = utanStampel(obj);
+    return Object.assign({}, rent, { _platt: { av: normEpost(meta.av), tid: meta.tid || null, version: String(meta.version || ''), kontroll: sha256(JSON.stringify(rent)) } });
+  }
+  // 'ok', 'saknas' (sparad före stämplarna, eller inte av Plätt) eller 'andrad' (ändrad utanför Plätt).
+  function kontrolleraStampel(obj) {
+    if (!obj || typeof obj !== 'object' || !obj._platt || !obj._platt.kontroll) return 'saknas';
+    return sha256(JSON.stringify(utanStampel(obj))) === obj._platt.kontroll ? 'ok' : 'andrad';
+  }
+  // Har systemadministratören redan granskat just den här versionen av filen? granskat: [{ fil, etag, av, tid }]
+  function arGranskad(granskat, fil, etag) { return (granskat || []).some(function (g) { return g.fil === fil && g.etag === etag; }); }
+  function markeraGranskad(rollfil, fil, etag, av, tid) {
+    return Object.assign({}, rollfil, { granskat: (rollfil.granskat || []).filter(function (g) { return g.fil !== fil; }).concat([{ fil: fil, etag: etag, av: normEpost(av), tid: tid }]).slice(-50),
+      logg: rollLogg(rollfil, av, av + ' granskade att ' + fil + ' hade ändrats utanför Plätt', tid) });
+  }
 
   // ---------- Styrelsen ----------
   // Möten med protokoll och beslut, uppgifter, förtroendeuppdrag och dokument. Sparas för sig (styrelse.json och uppdrag.json).
@@ -9616,6 +9747,8 @@ var NYHETER = [
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
     FLYTTKARTA: FLYTTKARTA, samlaFilreferenser: samlaFilreferenser, relativSokvag: relativSokvag, nyFlyttkarta: nyFlyttkarta, lasFlyttkarta: lasFlyttkarta, flyttVantar: flyttVantar, ersattFilreferenser: ersattFilreferenser,
+    migreraRollfil: migreraRollfil, adminStatus: adminStatus, overtagandeDagar: overtagandeDagar, begarOvertagande: begarOvertagande, avbrytOvertagande: avbrytOvertagande, slutforOvertagande: slutforOvertagande,
+    sha256: sha256, utanStampel: utanStampel, stampla: stampla, kontrolleraStampel: kontrolleraStampel, arGranskad: arGranskad, markeraGranskad: markeraGranskad,
     LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet, arbeteRaknas: arbeteRaknas, startAktivitet: startAktivitet,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
     noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
@@ -9860,7 +9993,7 @@ var NYHETER = [
   var DATAMAPP = 'Bokföring';
   var GAMMAL_DATAMAPP = 'Bokföring och underlag';
   var REGMAPP = 'Medlemsregister';
-  var ADMMAPP = 'Föreningsadministration';
+  var ADMMAPP = 'Plätt';
   var STYRARBETE = 'Styrelsearbete';
   var APPFILER = 'Appens filer';
   var MOTEN = 'Möten';
@@ -9981,7 +10114,7 @@ var NYHETER = [
   function egenLastid() { try { return Number(localStorage.getItem(EGEN_LASTID)) || 0; } catch (e) { return 0; } }
   function lasningGaller() { return !DEMO && !OVNING && !revision && !!(od.clientId && od.mapp) && !arLast(); }
   function arLast() { return !DEMO && !OVNING && !revision && !!od.last; }
-  function aktuellLastid() { return K.lastidFor(store.forening, egenLastid()); }
+  function aktuellLastid() { return K.lastidFor(foreningInst(), egenLastid()); }
   // Synkningen räknas inte: Plätt sparar ändå allt innan appen låses.
   function arbetarNagot() {
     var upptagen = function (o) { return Object.keys(o || {}).some(function (k) { return !!o[k]; }); };
@@ -10042,7 +10175,7 @@ var NYHETER = [
     lasNu.laser = false;
     chatt.oppen = false; try { ritaChatt(); } catch (e) { /* tomt */ }
     stangPdf();
-    if (K.normaliseraInloggningskrav(store.forening.inloggning).rensa && !osparat) { await rensaEnheten(); location.reload(); return; }
+    if (K.normaliseraInloggningskrav(foreningInst().inloggning).rensa && !osparat) { await rensaEnheten(); location.reload(); return; }
     render();
   }
   // Tar bort föreningens data i den här webbläsaren (bokföring, register, styrelsen, underlag). Inloggningsuppgifterna om mappen finns kvar.
@@ -10098,7 +10231,7 @@ var NYHETER = [
   })();
   function lasInstKort() {
     // Systemadministratören, eller ägaren av mappen när föreningen inte har någon rollfil.
-    var x = K.normaliseraInloggningskrav(store.forening.inloggning), kan = !lasLage() && (odNu.roller ? K.harRoll(odNu.roller, mig(), 'admin') : od.lage !== 'lasare' && od.lage !== 'medarbetare');
+    var x = K.normaliseraInloggningskrav(foreningInst().inloggning), kan = kanSystemInst();
     var dis = kan ? '' : ' disabled';
     return '<div class="card"><h3 style="margin-top:0">Inloggning och låsning</h3>' +
       '<p style="margin-top:0">Plätt låses när ingen har använt appen på en stund, som en internetbank. En minut innan visas en ruta med nedräkning. För att fortsätta loggar man in med Microsoft igen. Gäller alla i föreningen.</p>' +
@@ -10109,9 +10242,48 @@ var NYHETER = [
       '<p class="faint" style="margin-bottom:0">Säkrare på datorer som flera använder: allt hämtas från OneDrive igen efter inloggningen, vilket tar några sekunder. ' +
       (kan ? '' : 'Bara systemadministratören kan ändra detta. ') + 'Det bästa skyddet är ändå tvåstegsverifiering på allas Microsoft-konton.</p></div>';
   }
+  // ---------- Reservadministratör och övertagande ----------
+  var overtagandeForm = false;
+  function reservKort() {
+    var f = odNu.roller, jag = mig();
+    if (!f || !K.harRoll(f, jag, 'reservadmin') || DEMO) return '';
+    var o = f.overtagande, dagar = K.overtagandeDagar(f, jag);
+    if (o && o.av === jag) {
+      var klar = new Date().toISOString() >= o.klarFran;
+      return '<div class="card"><h3 style="margin-top:0">Övertagande pågår</h3><p style="margin-top:0">Du begärde ' + esc(lokalTid(o.tid)) + ' att ta över som systemadministratör. Orsak: ' + esc(o.orsak) + '.</p>' +
+        (klar ? '<p>Väntetiden har gått. Du kan slutföra övertagandet.</p><div class="row"><button class="btn btn-small" data-action="overtagande-slutfor">Slutför övertagandet</button><button class="btn btn-secondary btn-small" data-action="overtagande-avbryt">Avbryt</button></div>'
+          : '<p>Det gäller från ' + esc(lokalTid(o.klarFran)) + ', om ingen systemadministratör avbryter det innan.</p><div class="row"><button class="btn btn-secondary btn-small" data-action="overtagande-avbryt">Avbryt</button></div>') + '</div>';
+    }
+    var html = '<div class="card"><h3 style="margin-top:0">Reservadministratör</h3><p style="margin-top:0">Om systemadministratören slutar utan överlämning kan du ta över, så att föreningen inte blir utelåst. ' +
+      'Det är inget man gör till vardags: du skriver varför, loggar in igen hos Microsoft, och övertagandet gäller efter ' + dagar + ' dagar. Under tiden kan en systemadministratör avbryta eller godkänna det.</p>';
+    if (o) return html + '<p class="faint" style="margin-bottom:0">' + esc(K.visaPerson(f, o.av)) + ' har redan begärt att ta över.</p></div>';
+    if (!overtagandeForm) return html + '<button class="btn btn-secondary btn-small" data-action="overtagande-borja">Ta över som systemadministratör …</button></div>';
+    return html + '<label for="overtagandeOrsak">Varför tar du över?</label><input id="overtagandeOrsak" placeholder="T.ex. Systemadministratören har lämnat föreningen">' +
+      '<label for="overtagandeBekrafta">Skriv TA ÖVER för att bekräfta</label><input id="overtagandeBekrafta" autocomplete="off" style="max-width:200px">' +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="overtagande-skicka">Logga in och begär övertagandet</button><button class="btn btn-secondary btn-small" data-action="overtagande-avbryt-form">Avbryt</button></div></div>';
+  }
+  // Röd ruta för systemadministratörerna när någon vill ta över, och för reserven medan det pågår.
+  function overtagandeKort() {
+    var f = odNu.roller, jag = mig();
+    if (!f || !f.overtagande || !K.harRoll(f, jag, 'admin')) return '';
+    var o = f.overtagande;
+    return '<div class="card" style="border-left:4px solid var(--rod, #c0392b)"><h3 style="margin-top:0">' + esc(K.visaPerson(f, o.av)) + ' vill ta över som systemadministratör</h3>' +
+      '<p style="margin-top:0">Orsak: ' + esc(o.orsak) + '. Begärt ' + esc(lokalTid(o.tid)) + '. Gäller från ' + esc(lokalTid(o.klarFran)) + ' om du inte avbryter.</p>' +
+      '<div class="row"><button class="btn btn-small" data-action="overtagande-avbryt">Avbryt övertagandet</button><button class="btn btn-secondary btn-small" data-action="overtagande-godkann">Godkänn nu</button></div></div>';
+  }
+  var OVERTAGANDE_NYCKEL = LS + 'overtagande';
+  async function skickaOvertagandeEfterInloggning() {
+    var v = null; try { v = JSON.parse(sessionStorage.getItem(OVERTAGANDE_NYCKEL) || 'null'); } catch (e) { /* tomt */ }
+    if (!v || !v.inloggad || !odNu.roller) return;
+    sessionStorage.removeItem(OVERTAGANDE_NYCKEL);
+    await sparaRoller(K.begarOvertagande(odNu.roller, mig(), v.orsak, new Date().toISOString()));
+    overtagandeForm = false;
+    visa('Övertagandet är begärt. Det gäller från ' + lokalTid(odNu.roller.overtagande.klarFran) + ' om ingen systemadministratör avbryter det.');
+  }
+
   function egenLasKort() {
     if (!od.clientId || !od.mapp || DEMO || OVNING) return '';
-    var f = K.normaliseraInloggningskrav(store.forening.inloggning).minuter, e = egenLastid();
+    var f = K.normaliseraInloggningskrav(foreningInst().inloggning).minuter, e = egenLastid();
     var val = K.LASTIDER.filter(function (m) { return m && (!f || m < f); });
     return '<div class="card"><h3 style="margin-top:0">Låsning på den här enheten</h3><p style="margin-top:0">' +
       (f ? 'Föreningen låser Plätt efter ' + f + ' minuters inaktivitet.' : 'Föreningen låser inte Plätt.') + (val.length ? ' Du kan välja en kortare tid för den här enheten.' : '') + '</p>' +
@@ -10342,7 +10514,7 @@ var NYHETER = [
   function lasNyckel() { try { return localStorage.getItem(NYCKEL) || ''; } catch (e) { return ''; } }
   // Uppgifterna för en AI-tjänst: de egna, annars föreningens gemensamma.
   function aiUppgifter(t) {
-    var fa = K.foreningsAi(styrData());
+    var fa = foreningsAiNu();
     return K.aiUppgifterFor(t, t === 'claude' ? { nyckel: lasNyckel() } : aiKonfig()[t], fa);
   }
   function nyckelUtgar() { try { return localStorage.getItem(NYCKEL_UTGAR) || ''; } catch (e) { return ''; } }
@@ -10426,7 +10598,7 @@ var NYHETER = [
   function sparaAiKonfig(k) { try { localStorage.setItem(AI_KONFIG, JSON.stringify(k)); } catch (e) { throw new Error('Uppgifterna kunde inte sparas i webbläsaren.'); } }
   function aiKonfigurerad(t) {
     if (DEMO) return true;
-    t = t || K.aiTjanstFor(store.forening);
+    t = t || K.aiTjanstFor(foreningInst());
     var k = aiUppgifter(t) || {};
     if (t === 'claude') return !!k.nyckel;
     return !!(k.nyckel && k.modell && (t === 'openai' || K.azureResurs(k.resurs)));
@@ -10473,12 +10645,12 @@ var NYHETER = [
     if (svar.stop_reason === 'max_tokens') throw new Error('Svaret blev för långt. Dela upp underlaget i mindre delar.');
     return JSON.parse(svar.content.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join(''));
   } };
-  function aiTjanst() { return AI_TJANSTER[K.aiTjanstFor(store.forening)] || AI_TJANSTER.claude; }
+  function aiTjanst() { return AI_TJANSTER[K.aiTjanstFor(foreningInst())] || AI_TJANSTER.claude; }
   async function aiSvar(uppdrag) {
     // Demon har påhittade svar och skickar aldrig något till en AI-tjänst.
     if (DEMO) { await new Promise(function (ok) { setTimeout(ok, 700); }); return JSON.parse(JSON.stringify(K.demoAiSvar(uppdrag, { idag: idag() }))); }
-    if (!K.aiHjalpPa(store.forening)) throw new Error('AI-hjälpen är avstängd för föreningen. Den kan slås på under Inställningar, AI-hjälp.');
-    if (!aiKonfigurerad()) throw new Error('AI-tjänsten ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' är inte inställd. Fyll i uppgifterna under Inställningar, AI-hjälp.');
+    if (!K.aiHjalpPa(foreningInst())) throw new Error('AI-hjälpen är avstängd för föreningen. Den kan slås på under Inställningar, AI-hjälp.');
+    if (!aiKonfigurerad()) throw new Error('AI-tjänsten ' + K.aiTjanstNamn(K.aiTjanstFor(foreningInst())) + ' är inte inställd. Fyll i uppgifterna under Inställningar, AI-hjälp.');
     return aiTjanst().svar(uppdrag);
   }
 
@@ -10505,9 +10677,9 @@ var NYHETER = [
     aiUtkast.arbetar = nyckel; render();
     return uppgift().then(function () { aiUtkast.arbetar = null; render(); }, function (err) { aiUtkast.arbetar = null; render(); visa(claudeFel(err), true); });
   }
-  function aiKanAnvandas() { return K.aiHjalpPa(store.forening) && aiKonfigurerad(); }
+  function aiKanAnvandas() { return K.aiHjalpPa(foreningInst()) && aiKonfigurerad(); }
   function aiSaknasHtml() { return '<span class="faint">' + esc(aiSaknasText()) + '</span> <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button>'; }
-  function aiSaknasText() { return !K.aiHjalpPa(store.forening) ? 'AI-hjälpen är avstängd för föreningen.' : 'Fyll i uppgifterna för ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' under Inställningar, AI-hjälp, för att använda AI-hjälpen.'; }
+  function aiSaknasText() { return !K.aiHjalpPa(foreningInst()) ? 'AI-hjälpen är avstängd för föreningen.' : 'Fyll i uppgifterna för ' + K.aiTjanstNamn(K.aiTjanstFor(foreningInst())) + ' under Inställningar, AI-hjälp, för att använda AI-hjälpen.'; }
 
   // Val av tjänst (för föreningen) och personliga uppgifter för den valda tjänsten.
   var AI_GUIDE = {
@@ -10516,8 +10688,8 @@ var NYHETER = [
     foundry: 'Driftsätt en Claude-modell i Microsoft Foundry. Under driftsättningens Details finns adressen (Target URI) och nyckeln (Key). Resurs: resursens namn eller adressen. Modell: driftsättningens namn. Kostnaden dras från föreningens Azure-krediter.'
   };
   function aiTjanstValHtml() {
-    var t = K.aiTjanstFor(store.forening);
-    return '<label for="aiTjanst">AI-tjänst (gäller hela föreningen)</label><select id="aiTjanst" data-aitjanst style="width:auto;max-width:100%"' + (lasLage() ? ' disabled' : '') + '>' +
+    var t = K.aiTjanstFor(foreningInst());
+    return '<label for="aiTjanst">AI-tjänst (gäller hela föreningen)</label><select id="aiTjanst" data-aitjanst style="width:auto;max-width:100%"' + (kanSystemInst() ? '' : ' disabled') + '>' +
       K.AI_TJANSTVAL.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === t ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>';
   }
   function aiGranserHtml() {
@@ -10526,8 +10698,8 @@ var NYHETER = [
       (admin ? '<label for="aiFragor">Frågor till Fråga Plätt per dag och enhet</label><input id="aiFragor" type="number" min="1" max="500" inputmode="numeric" data-aifragor value="' + hjalpTak() + '" style="max-width:120px"' + (lasLage() ? ' disabled' : '') + '>' : '');
   }
   function foreningsNyckelHtml() {
-    var fa = K.foreningsAi(styrData()), t = K.aiTjanstFor(store.forening);
-    var admin = !odAnslutet() || minaRoller().indexOf('admin') >= 0, skriv = styrBeh('styr') === 'write';
+    var fa = foreningsAiNu(), t = K.aiTjanstFor(foreningInst());
+    var admin = kanSystemInst(), skriv = admin;
     var egen = (aiUppgifter(t) || {}).kalla === 'egen';
     var html = '<h3>Föreningens gemensamma nyckel</h3>';
     if (fa) {
@@ -10538,7 +10710,7 @@ var NYHETER = [
     }
     if (!admin) return html + '<p class="faint" style="margin-top:0">Ingen gemensam nyckel. Systemadministratören kan lägga in en, så att alla i styrelsen kan använda AI-hjälpen utan egen nyckel.</p>';
     var azure = t === 'azure' || t === 'foundry';
-    return html + '<p class="faint" style="margin-top:0">En nyckel för hela föreningen, så att alla i styrelsen kan använda AI-hjälpen utan att skaffa egen. Den sparas i styrelsens fil i OneDrive: alla i styrelsen och revisorn kan se den. ' +
+    return html + '<p class="faint" style="margin-top:0">En nyckel för hela föreningen, så att alla i styrelsen kan använda AI-hjälpen utan att skaffa egen. Den sparas i Plätts systemmapp i OneDrive, som alla med en roll i Plätt kan läsan kan se den. ' +
       'Skapa den i föreningens eget konto hos ' + esc(K.aiTjanstNamn(t)) + ' och sätt en månadsgräns där. Den som har en egen nyckel använder sin egen.</p>' +
       '<div class="grid2"><div><label for="fnNyckel">API-nyckel för ' + esc(K.aiTjanstNamn(t)) + '</label><input type="password" id="fnNyckel" autocomplete="off"></div>' +
       (azure ? '<div><label for="fnResurs">Resurs (namn eller adress)</label><input id="fnResurs"></div>' : '') +
@@ -10558,7 +10730,7 @@ var NYHETER = [
   }
 
   function aiProtokollKort(m, redigera) {
-    if (!redigera || !K.aiHjalpPa(store.forening)) return '';
+    if (!redigera || !K.aiHjalpPa(foreningInst())) return '';
     var u = aiUtkast.protokoll && aiUtkast.protokoll.moteId === m.id ? aiUtkast.protokoll : null;
     var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Skriv protokollet från anteckningar</h3>';
     if (!u || !u.utkast) {
@@ -10640,7 +10812,7 @@ var NYHETER = [
   function ritaChatt() {
     var knapp = document.getElementById('fragaPlatt'), el = document.getElementById('hjalpChatt');
     if (!knapp || !el) return;
-    knapp.hidden = !Object.keys(store.ar || {}).length || !K.aiHjalpPa(store.forening) || chatt.oppen || !!rundtur;
+    knapp.hidden = !Object.keys(store.ar || {}).length || !K.aiHjalpPa(foreningInst()) || chatt.oppen || !!rundtur;
     el.hidden = !chatt.oppen;
     if (!chatt.oppen) return;
     var html = '<div class="hc-huvud"><strong><span class="hc-stjarna">✦</span> Fråga Plätt</strong><button class="btn btn-secondary btn-small" data-action="hjalp-chatt-stang" aria-label="Stäng">×</button></div><div class="hc-meddelanden" id="hcMeddelanden">';
@@ -10666,7 +10838,7 @@ var NYHETER = [
   var HJALP_LOGG = LS + (DEMO ? OVN : '') + 'fraga-platt-logg';
   function hjalpLogg() { try { return JSON.parse(localStorage.getItem(HJALP_LOGG) || 'null'); } catch (e) { return null; } }
   function sparaHjalpLogg(utanfor) { try { localStorage.setItem(HJALP_LOGG, JSON.stringify(K.registreraHjalpfraga(hjalpLogg(), idag(), utanfor))); } catch (e) { /* tomt */ } }
-  function hjalpTak() { var n = Number(store.forening.aiFragorPerDag); return n > 0 ? n : 30; }
+  function hjalpTak() { var n = Number(foreningInst().aiFragorPerDag); return n > 0 ? n : 30; }
   function hjalpKvotNu() { return K.hjalpKvot(hjalpLogg(), idag(), hjalpTak()); }
   function hjalpSkicka(fraga) {
     fraga = String(fraga || '').trim();
@@ -10995,7 +11167,7 @@ var NYHETER = [
       personer: odNu.roller ? odNu.roller.personer.filter(function (p) { return p.epost !== mig(); }).length : 0,
       valkommen: (styrData().utskick || []).some(function (u) { return u.typ === 'valkommen'; }),
       medlemmar: (r.medlemmar || []).length, avgifter: (r.terminer || []).length > 0 || !!(r.arsavgift && r.arsavgift.vanlig),
-      ai: store.forening.aiHjalp === false || !!store.forening.aiTjanst || aiKonfigurerad()
+      ai: foreningInst().aiHjalp === false || !!foreningInst().aiTjanst || aiKonfigurerad()
     }, komIgangVal().hoppade);
   }
   function komIgangSynlig() { return !OVNING && !revision && arAdmin() && !komIgangVal().dold && komIgangLage().kvar > 0; }
@@ -11071,7 +11243,7 @@ var NYHETER = [
   }
   function vyMin() {
     var jag = mig();
-    var html = '<h2>Min sida</h2>' + kontoKort() + foreningarKort() + egenLasKort();
+    var html = '<h2>Min sida</h2>' + kontoKort() + foreningarKort() + egenLasKort() + reservKort();
     if (arAdmin() && !OVNING && komIgangVal().dold && komIgangLage().kvar > 0) html += '<div class="card"><strong>Kom igång</strong> · ' + antal(komIgangLage().kvar, 'steg', 'steg') + ' kvar. <button class="lank-text" data-action="komigang-visa">Visa listan i översikten</button></div>';
     if (odAnslutet() && jag) {
       var f = odNu.roller, p = f && f.personer.find(function (y) { return y.epost === jag; });
@@ -11344,7 +11516,7 @@ var NYHETER = [
   }
 
   function vyStadgeFraga(st) {
-    if (!K.aiHjalpPa(store.forening)) return '';
+    if (!K.aiHjalpPa(foreningInst())) return '';
     var f = stadgeFraga;
     return '<div class="card ai-kort"><h3 style="margin-top:0">✦ Fråga stadgarna</h3>' +
       '<label for="stadgeFraga">Din fråga</label><div class="row" style="flex-wrap:nowrap"><input id="stadgeFraga" value="' + esc(f.fraga) + '" placeholder="T.ex. Hur långt innan årsmötet ska kallelsen skickas?" style="flex:1;min-width:0">' +
@@ -11525,7 +11697,7 @@ var NYHETER = [
   }
 
   function aiArsmoteKort(ar) {
-    if (styrBeh('styr') !== 'write' || !K.aiHjalpPa(store.forening)) return '';
+    if (styrBeh('styr') !== 'write' || !K.aiHjalpPa(foreningInst())) return '';
     var a = arsmoteData(ar);
     var knapp = function (action, nyckel, text) {
       return aiKanAnvandas() ? '<button class="btn btn-small" data-action="' + action + '"' + (aiUtkast.arbetar ? ' disabled' : '') + '>' + (aiUtkast.arbetar === nyckel ? stek('Plätt steker fram ett utkast …') : text) + '</button>' : aiSaknasHtml();
@@ -11603,7 +11775,19 @@ var NYHETER = [
   }
   // Förvaltar mapparna: äger dem, eller är systemadministratör med skrivrätt i en huvudmapp som delats med en
   // (t.ex. när mapparna ägs av ett lagringskonto i föreningens Microsoft 365 och kassören har sitt eget konto).
-  function forvaltare() { return od.lage === 'agare' || (od.lage === 'medarbetare' && !!od.rot && !!odNu.roller && K.harRoll(odNu.roller, mig(), 'admin')); }
+  // Med en rollfil krävs rollen systemadministratör: uppsättningen sköts bara av den. Utan rollfil gäller den som äger mappen.
+  function forvaltare() {
+    if (!odNu.roller) return od.lage === 'agare';
+    return K.harRoll(odNu.roller, mig(), 'admin') && (od.lage === 'agare' || (od.lage === 'medarbetare' && !!od.rot));
+  }
+  // Får bevara bokföringen (säkerhetskopia, export, revisionspaket) även utan skrivrätten.
+  function kanBevara() {
+    if (revision) return false;
+    if (DEMO) return ['admin', 'kassor', 'bokforare'].indexOf(demoRoll()) >= 0;
+    if (!odAnslutet() || !odNu.roller) return !lasLage();
+    var r = K.rollerFor(odNu.roller, mig());
+    return ['admin', 'kassor', 'bokforare'].some(function (x) { return r.indexOf(x) >= 0; });
+  }
   function lasLage() { return !!revision || (DEMO && !kanSkriva()) || (odAnslutet() && !kanSkriva()); }
   function omdirigering() { return location.origin + location.pathname; }
 
@@ -11663,6 +11847,7 @@ var NYHETER = [
     });
     if (avs) { p.set('prompt', 'select_account'); if (avsandare.konto) p.set('login_hint', avsandare.konto); }
     // Upplåsning: Microsoft ska alltid fråga efter lösenord (eller nyckel), även om man redan är inloggad i webbläsaren.
+    if (syfte === 'overtagande') { p.set('prompt', 'login'); if (od.konto) p.set('login_hint', od.konto); }
     if (syfte === 'upplasning') { p.set('prompt', 'login'); if (od.last && od.last.konto) p.set('login_hint', od.last.konto); }
     if (tyst) { p.set('prompt', 'none'); try { localStorage.setItem(LS + 'tyst-inloggning', String(Date.now())); } catch (e) { /* tomt */ } }
     location.assign((avs ? K.odAuktoritet(avsandare.kontotyp) : odAuth()) + '/oauth2/v2.0/authorize?' + p.toString());
@@ -11936,6 +12121,8 @@ var NYHETER = [
       }
     }
     lasNu.senast = Date.now(); sparaAktivitet();
+    // Ett övertagande begärs först efter en ny inloggning.
+    if (sparad.syfte === 'overtagande') { try { var ov = JSON.parse(sessionStorage.getItem(OVERTAGANDE_NYCKEL) || 'null'); if (ov) sessionStorage.setItem(OVERTAGANDE_NYCKEL, JSON.stringify(Object.assign(ov, { inloggad: true }))); } catch (e) { /* tomt */ } }
     // Upplåst. Togs bokföringen bort från enheten visas stekpannan tills den är hämtad från OneDrive.
     if (lasNu.inloggning) { lasNu.inloggning = harLokalData() ? null : 'hamtar'; lasNu.inloggningFel = ''; }
     sparaOd();
@@ -11996,11 +12183,27 @@ var NYHETER = [
           break;
         }
       }
+      // En tom delad mapp (t.ex. Administration/Plätt som föreningens lagringskonto skapat): den första som öppnar den
+      // med skrivrätt blir systemadministratör och kassör, och Plätt lägger sina undermappar där.
+      if (!od.rot) {
+        var barn = await graf('/drives/' + m.driveId + '/items/' + m.id + '/children?$select=name,folder', { tillat: [403, 404] });
+        var plattFiler = typeof barn === 'number' ? [] : (barn.value || []).filter(function (b) { return b.name !== K.TESTMARKFIL; });
+        if (typeof barn !== 'number' && !plattFiler.length &&
+            confirm('Mappen ' + visas + ' är tom. Vill du börja använda den för föreningens Plätt? Du blir då systemadministratör och kassör. Det kräver att mappen delats med dig med redigeringsrätt.')) {
+          var skapad = await graf('/drives/' + m.driveId + '/items/' + m.id + '/children', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: DATAMAPP, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }), tillat: [403, 409] });
+          if (skapad === 403) throw new Error('Du har bara läsrätt till mappen ' + visas + '. Be den som delat den att ge dig redigeringsrätt.');
+          if (skapad === 409) skapad = await graf('/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(DATAMAPP) + ':');
+          od.rot = { driveId: m.driveId, id: m.id, namn: m.namn, sokvag: visas };
+          od.mapp = { driveId: m.driveId, id: skapad.id, namn: DATAMAPP, sokvag: visas + '/' + DATAMAPP };
+          od.nyDelad = true;
+        }
+      }
     }
-    od.lage = 'lasare';
+    od.lage = od.nyDelad ? 'medarbetare' : 'lasare';
     od.eTag = null; od.senast = null; odNu.mappar = {};
     sparaOd();
-    sparaAppinstallningar({ mapp: od.mapp, rot: od.rot, lage: 'lasare' }).catch(function () { /* frivilligt */ });
+    sparaAppinstallningar({ mapp: od.mapp, rot: od.rot, lage: od.lage }).catch(function () { /* frivilligt */ });
     await forstaSynk();
   }
 
@@ -12011,7 +12214,9 @@ var NYHETER = [
     await kontrolleraTestmapp(false);
     var meta = await graf(iMappen(DATAFIL), { tillat: [404] });
     if (meta === 404) {
-      if (od.lage !== 'agare') throw new Error('Den delade mappen innehåller ingen bokföring från appen ännu.');
+      if (od.lage !== 'agare' && !od.nyDelad) throw new Error('Den delade mappen innehåller ingen bokföring från appen ännu.');
+      // I en ny delad mapp skapas rollfilen först, så att den som öppnade mappen får skrivrätten.
+      if (od.nyDelad) await hamtaRoller();
       od.smutsig = true;
       sparaOd();
       await synkaUpp();
@@ -12031,6 +12236,8 @@ var NYHETER = [
   async function hamtaOchTillampa(meta) {
     var res = await graf(iMappen(DATAFIL) + '/content', { ra: true });
     var data = await res.json();
+    kollaStampel(DATAFIL, data, meta);
+    data = K.utanStampel(data);
     if (!data || data.format !== 1 || !data.ar) throw new Error('Filen ' + DATAFIL + ' i OneDrive har ett okänt format.');
     var fel = [];
     Object.keys(data.ar).forEach(function (id) { K.valideraAr(data.ar[id]).forEach(function (f) { fel.push(id + ': ' + f); }); });
@@ -12074,7 +12281,7 @@ var NYHETER = [
     var markt = (await markPa(topp)) || (od.rot ? await markPa(od.mapp) : false);
     var harData = !markt && (await graf(iMappen(DATAFIL), { tillat: [404] })) !== 404;
     var arHuvud = ids.indexOf(od.mapp.id) >= 0 || !!(od.rot && ids.indexOf(od.rot.id) >= 0);
-    var beslut = K.testmappBeslut({ huvudmapp: arHuvud, markt: markt, harData: harData, kanSkriva: od.lage === 'agare' });
+    var beslut = K.testmappBeslut({ huvudmapp: arHuvud, markt: markt, harData: harData, kanSkriva: od.lage === 'agare' || !!od.nyDelad });
     if (beslut === 'marka') {
       await graf('/drives/' + topp.driveId + '/items/' + topp.id + ':/' + enc(K.TESTMARKFIL) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'text/plain' },
         body: 'Den här mappen är en testmapp för Plätts testversion. Testversionen arbetar bara i mappar med den här filen. Lägg aldrig filen i föreningens riktiga mapp.' });
@@ -12128,7 +12335,7 @@ var NYHETER = [
     }, function (n, av) { flyttSteg('Letar upp filerna: ' + n + ' av ' + av + '…'); });
     var karta = K.nyFlyttkarta({ tid: new Date().toISOString(), av: mig(), version: VERSIONER[0].version, driveId: bas.driveId, rotId: bas.id, rot: basSok, poster: poster, utanfor: utanfor });
     flyttSteg('Sparar flyttkartan…');
-    await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(K.FLYTTKARTA) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(karta, null, 1) });
+    await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(K.FLYTTKARTA) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stamplaFor(karta), null, 1) });
     flyttStatus = null;
     return karta;
   }
@@ -12148,6 +12355,7 @@ var NYHETER = [
     var karta = odNu.flytt;
     if (!karta) return null;
     if (!forvaltare()) throw new Error('Bara den som förvaltar mapparna kan koppla om filerna.');
+    if (!kanSkriva()) throw new Error('Bokföringen behöver sparas om med de nya filerna, och det kräver skrivrätten. Logga in som den som har skrivrätten, eller flytta den till dig under Roller och skrivrätt först.');
     var bas = flyttBas(), nya = {}, saknas = [];
     await iOmgangar(karta.poster, async function (p) {
       var item = await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(p.sokvag) + ':?$select=id,webUrl,parentReference', { tillat: [403, 404] });
@@ -12162,7 +12370,11 @@ var NYHETER = [
     ['regMapp', 'styrMapp', 'styrRot'].forEach(function (k) { od[k] = mappar[k] ? Object.assign({}, mappar[k], k === 'styrRot' ? {} : { for: od.mapp.id }) : null; });
     od.regETag = null; odNu.mappar = {};
     sparaOd(); spara();
-    if (odNu.roller) await sparaRoller(ers(odNu.roller));
+    if (odNu.roller) {
+      await sparaRoller(ers(odNu.roller));
+      // Hänvisningen i bokföringsmappen pekar på rollfilen i System; den har också fått nytt id.
+      await skrivHanvisning().catch(function () { /* hittas ändå via sökvägen */ });
+    }
     sparaAppinstallningar({ mapp: od.mapp, rot: od.rot, regMapp: od.regMapp }).catch(function () { /* frivilligt */ });
     // Registret och styrelsens material från de nya mapparna, sedan deras filer.
     odNu.flytt = null;
@@ -12172,7 +12384,7 @@ var NYHETER = [
     if (styrBeh('styr') === 'write') andraStyr('styr', ers(styrData()), false);
     if (styrBeh('upp') === 'write') andraStyr('upp', ers(uppData()), false);
     var klar = Object.assign({}, karta, { klar: { tid: new Date().toISOString(), av: mig(), driveId: bas.driveId, rotId: bas.id, kopplade: Object.keys(nya).length, saknas: saknas } });
-    await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(K.FLYTTKARTA) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(klar, null, 1) });
+    await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(K.FLYTTKARTA) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stamplaFor(klar), null, 1) });
     flyttStatus = null;
     await synkaUpp().catch(function () { /* nästa gång */ });
     return { kopplade: Object.keys(nya).length, saknas: saknas, utanfor: karta.utanfor || [] };
@@ -12186,7 +12398,7 @@ var NYHETER = [
         : '<p class="faint" style="margin-bottom:0">Systemadministratören behöver logga in och koppla om filerna. Tills dess går underlagen inte att öppna.</p>') + '</div>';
   }
   function flyttaKontoHtml() {
-    if (lasLage() || !forvaltare()) return '';
+    if (!forvaltare()) return '';
     return '<details style="margin:8px 0"><summary>Flytta till ett annat konto</summary>' +
       '<p class="faint">Till exempel från ditt privata OneDrive till föreningens Microsoft 365. Filerna får nya id:n när de kopieras, så Plätt sparar först var varje fil ligger.</p><ol class="faint">' +
       '<li>Spara en säkerhetskopia under Säkerhetskopia och export nedan.</li>' +
@@ -12292,7 +12504,7 @@ var NYHETER = [
     // Aldrig innan registret har lästs från OneDrive i den här sessionen, och aldrig ett tomt register över en befintlig fil.
     if (!K.farSkrivaRegister({ lastIn: odNu.regLastIn, filFinns: odNu.regFilFinns, lokaltHarData: K.registerHarData(store.medlemsregister) })) return;
     var rubriker = Object.assign({ 'Content-Type': 'application/json' }, K.skrivVillkor(od.regETag));
-    var res = await graf(iRegMappen() + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(store.medlemsregister), tillat: [412], ra: true });
+    var res = await graf(iRegMappen() + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(stamplaFor(store.medlemsregister)), tillat: [412], ra: true });
     if (res.status === 412) {
       // Någon annan har sparat under tiden: hämta deras version, slå ihop och försök en gång till.
       var bas = regBas();
@@ -12313,6 +12525,8 @@ var NYHETER = [
   async function lasRegisterFil() {
     var res = await graf(iRegMappen() + '/content', { ra: true });
     var data = await res.json();
+    kollaStampel(REGFIL, data, null, iRegMappen());
+    data = K.utanStampel(data);
     if (!data || data.format !== 'foreningsbokforing-medlemsregister') throw new Error('Medlemsregistret i OneDrive har ett okänt format.');
     return K.normaliseraRegister(data);
   }
@@ -12483,7 +12697,9 @@ var NYHETER = [
     if (meta === 404) { if (styrBeh(k) === 'write') await sparaStyrFil(k, forsok); return; }
     if (k === 'upp' && !arValberedningslage()) await uppdateraRollfilMed({ uppdragFil: { driveId: meta.parentReference.driveId, id: meta.id } });
     if (meta.eTag === s.eTag) { if (s.smutsig && styrBeh(k) === 'write') await sparaStyrFil(k, forsok); return; }
-    var fjarr = d.norm(await (await graf(styrUrl(k) + '/content', { ra: true })).json());
+    var fjarrRa = await (await graf(styrUrl(k) + '/content', { ra: true })).json();
+    kollaStampel(k === 'styr' ? STYRFIL : UPPDRAGFIL, fjarrRa, meta);
+    var fjarr = d.norm(K.utanStampel(fjarrRa));
     if (s.smutsig && styrBeh(k) === 'write') {
       var r = K.slaIhopPoster(s.bas || d.tom(), s.data, fjarr, d.nycklar);
       s.data = d.norm(r.data);
@@ -12500,7 +12716,7 @@ var NYHETER = [
     var rubriker = { 'Content-Type': 'application/json' };
     if (s.eTag) rubriker['If-Match'] = s.eTag; else rubriker['If-None-Match'] = '*';
     var skickat = JSON.stringify(s.data);
-    var res = await graf(styrUrl(k) + '/content', { method: 'PUT', headers: rubriker, body: skickat, tillat: [412], ra: true });
+    var res = await graf(styrUrl(k) + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(stamplaFor(s.data)), tillat: [412], ra: true });
     if (res.status === 412) {
       if ((forsok || 0) >= 3) throw new Error('Styrelsens material ändras av någon annan just nu. Försök igen om en stund.');
       return hamtaStyrFil(k, (forsok || 0) + 1);
@@ -12537,7 +12753,7 @@ var NYHETER = [
         var ny = op(s.data);
         var rubriker = { 'Content-Type': 'application/json' };
         if (s.eTag) rubriker['If-Match'] = s.eTag; else rubriker['If-None-Match'] = '*';
-        var res = await graf(styrUrl('styr') + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(ny), tillat: [412], ra: true });
+        var res = await graf(styrUrl('styr') + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(stamplaFor(ny)), tillat: [412], ra: true });
         if (res.status !== 412) {
           var post = await res.json();
           s.data = ny; s.bas = JSON.parse(JSON.stringify(ny)); s.eTag = post.eTag; s.smutsig = false;
@@ -12592,7 +12808,7 @@ var NYHETER = [
       await synkaFiler();
       if (od.smutsig) {
         var rubriker = Object.assign({ 'Content-Type': 'application/json' }, K.skrivVillkor(od.eTag));
-        var res = await graf(iMappen(DATAFIL) + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(bokforingsdata()), tillat: [412], ra: true });
+        var res = await graf(iMappen(DATAFIL) + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(stamplaFor(bokforingsdata())), tillat: [412], ra: true });
         if (res.status === 412) { odNu.konflikt = true; sattStatus('Krock med OneDrive', true); return; }
         var post = await res.json();
         od.eTag = post.eTag;
@@ -12867,7 +13083,7 @@ var NYHETER = [
     sokvag = String(sokvag || '').replace(/^\/+|\/+$/g, '');
     if (!od.rot || !od.styrRot) throw new Error('Samla mapparna först.');
     if (!forvaltare()) throw new Error('Bara den som äger mapparna kan flytta dem.');
-    if (!sokvag) throw new Error('Skriv vart mappen ska flyttas, t.ex. Föreningen/' + ADMMAPP + '.');
+    if (!sokvag) throw new Error('Skriv vart mappen ska flyttas, t.ex. Administration/' + ADMMAPP + '.');
     if (sokvag === od.rot.sokvag) throw new Error('Mappen ligger redan i ' + sokvag + '.');
     if (sokvag.indexOf(od.rot.sokvag + '/') === 0) throw new Error('Mappen kan inte flyttas in i sig själv.');
     sattStatus('Sparar innan flytten…');
@@ -13152,7 +13368,7 @@ var NYHETER = [
     var t = await tolkaMedClaude(arNu, block);
     var id = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     var n = K.normaliseraTolkning(t, { id: id, filnamn: sakertFilnamn(fil.name) });
-    n.underlag.tolkadAvAi = K.aiTjanstNamn(K.aiTjanstFor(store.forening));
+    n.underlag.tolkadAvAi = K.aiTjanstNamn(K.aiTjanstFor(foreningInst()));
     if (K.misstankInstruktion(JSON.stringify(t))) {
       n.underlag.misstankt = true;
       logga(fil.name + ': underlaget innehåller text som ser ut som instruktioner till AI. Kontrollera belopp, datum och konto extra noga.', true);
@@ -13191,7 +13407,7 @@ var NYHETER = [
         if (/\.(csv|txt|tsv|skv)$/i.test(fil.name) || /^text\//.test(fil.type)) await sparaOriginalfil(fil, importeraBanktext(await lasText(fil), fil.name));
         else if (/\.xlsx?$/i.test(fil.name)) await sparaOriginalfil(fil, importeraBanktext(await excelTillText(fil), fil.name));
         else if (fil.type === 'application/pdf' || /\.pdf$/i.test(fil.name) || /^image\//.test(fil.type)) {
-          if (!K.aiHjalpPa(store.forening)) throw new Error('AI-hjälpen är avstängd för föreningen, så PDF:er och bilder tolkas inte. Bokför underlaget för hand, eller slå på AI-hjälpen under Inställningar.');
+          if (!K.aiHjalpPa(foreningInst())) throw new Error('AI-hjälpen är avstängd för föreningen, så PDF:er och bilder tolkas inte. Bokför underlaget för hand, eller slå på AI-hjälpen under Inställningar.');
           await tolkaFil(fil);
         }
         else throw new Error('okänd filtyp.');
@@ -14731,8 +14947,8 @@ var NYHETER = [
     ritaRundtur();
     var aiEl = document.getElementById('aiStatus');
     aiEl.hidden = !store.ar || !Object.keys(store.ar).length;
-    aiEl.textContent = DEMO ? '✦ AI-hjälp: påhittade svar i demon' : K.aiHjalpPa(store.forening) ? '✦ AI-hjälp: ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + (aiKonfigurerad() ? '' : ', inte inställd') : '✦ AI-hjälp av';
-    aiEl.classList.toggle('av', !K.aiHjalpPa(store.forening));
+    aiEl.textContent = DEMO ? '✦ AI-hjälp: påhittade svar i demon' : K.aiHjalpPa(foreningInst()) ? '✦ AI-hjälp: ' + K.aiTjanstNamn(K.aiTjanstFor(foreningInst())) + (aiKonfigurerad() ? '' : ', inte inställd') : '✦ AI-hjälp av';
+    aiEl.classList.toggle('av', !K.aiHjalpPa(foreningInst()));
     sattStatus(odNu.status, !!odNu.fel);
     document.getElementById('rubrik').textContent = store.forening.namn || 'Plätt';
     renderArvaljare();
@@ -14976,7 +15192,7 @@ var NYHETER = [
     var harNyckel = aiKonfigurerad();
     var html = '<div class="card dropzon" id="dropzon">' +
       '<p style="margin-top:0"><strong class="bara-mus">Släpp fakturor, kvitton eller kontoutdrag här</strong><strong class="bara-touch">Läs in fakturor, kvitton eller kontoutdrag</strong></p>' +
-      '<p class="faint"><span class="bara-mus">' + (K.aiHjalpPa(store.forening) ? 'PDF:er och bilder tolkas med AI-hjälp (' + esc(K.aiTjanstNamn(K.aiTjanstFor(store.forening))) + ').' : 'AI-hjälpen är avstängd, så PDF:er och bilder tolkas inte.') + ' Kontoutdrag som CSV läses direkt. Du kan också klistra in rader från Excel, eller en skärmbild, med Ctrl+V.</span>' +
+      '<p class="faint"><span class="bara-mus">' + (K.aiHjalpPa(foreningInst()) ? 'PDF:er och bilder tolkas med AI-hjälp (' + esc(K.aiTjanstNamn(K.aiTjanstFor(foreningInst()))) + ').' : 'AI-hjälpen är avstängd, så PDF:er och bilder tolkas inte.') + ' Kontoutdrag som CSV läses direkt. Du kan också klistra in rader från Excel, eller en skärmbild, med Ctrl+V.</span>' +
       '<span class="bara-touch">Välj en PDF, ett foto av kvittot eller ett kontoutdrag (CSV). Du kan också ta en bild direkt med kameran.</span></p>' +
       '<div class="row"><button class="btn" data-action="valj-filer">Välj filer</button><button class="btn btn-secondary" data-action="klistra-in">Klistra in</button>' +
       (bankkonton().length > 1 ? '<label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:normal">Kontoutdraget gäller <select id="inlasKonto" style="width:auto">' +
@@ -14984,8 +15200,8 @@ var NYHETER = [
         bankkonton().map(function (b) { return '<option value="' + esc(b.konto) + '"' + (valtInlasKonto === b.konto ? ' selected' : '') + '>' + esc(banknamn(b.konto, ar)) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
       (klistraFalt ? '<div class="klistra-falt" id="klistraFalt" contenteditable="true" inputmode="none" role="textbox" aria-label="Tryck länge här och välj Klistra in" data-platshallare="Tryck länge här och välj Klistra in"></div>' +
         '<p class="faint" style="margin-top:4px">Telefonen lät inte Plätt läsa urklippet direkt. Tryck länge i rutan och välj Klistra in. <button class="lank-text" data-action="klistra-stang">Stäng</button></p>' : '') +
-      (!K.aiHjalpPa(store.forening) ? '<p class="faint">✦ AI-hjälpen är avstängd för föreningen. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>'
-        : harNyckel ? '' : '<p class="fel">AI-hjälpen är inte inställd ännu. Fyll i uppgifterna för ' + esc(K.aiTjanstNamn(K.aiTjanstFor(store.forening))) + ' för att kunna läsa PDF:er och bilder. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>') +
+      (!K.aiHjalpPa(foreningInst()) ? '<p class="faint">✦ AI-hjälpen är avstängd för föreningen. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>'
+        : harNyckel ? '' : '<p class="fel">AI-hjälpen är inte inställd ännu. Fyll i uppgifterna för ' + esc(K.aiTjanstNamn(K.aiTjanstFor(foreningInst()))) + ' för att kunna läsa PDF:er och bilder. <button class="lank-text" data-action="till-ai-installning">Till AI-inställningen</button></p>') +
       '</div>';
     if (arbetar) html += '<p class="muted" id="arbetar">' + stek(arbetar) + '</p>';
     if (logg.length) {
@@ -15826,10 +16042,10 @@ var NYHETER = [
     }
     if (!od.mapp) {
       html += '<p style="margin-top:0">Inloggad som <strong>' + esc(od.konto || '') + '</strong>. Välj var bokföringen ska ligga.</p>' +
-        '<h3>Appens mapp i min OneDrive</h3><p class="faint" style="margin:0">Skriv sökvägen från OneDrive-roten, med snedstreck mellan mapparna. Använd en egen mapp för appen, till exempel <em>Föreningen/Föreningsbokföring</em>. ' +
-        'Appen skapar tre undermappar där: <em>' + esc(DATAMAPP) + '</em>, <em>' + esc(REGMAPP) + '</em> och <em>' + esc(STYRARBETE) + '</em>, och delar dem efter rollerna. Har appen redan använt mappen hittar den bokföringen där.</p>' +
-        '<div class="row" style="margin-top:6px"><input id="odSokvag" placeholder="t.ex. Föreningen/' + esc(ADMMAPP) + '" style="max-width:420px"><button class="btn btn-small" data-action="od-valj-mapp">Använd mappen</button></div>' +
-        '<h3>En mapp som delats med mig</h3><p class="faint" style="margin-top:0">Till exempel föreningens mapp i Microsoft 365, eller bokföringen som revisorn ska läsa. Vad du får göra styrs av din roll.</p>';
+        '<h3>Appens mapp i min OneDrive</h3><p class="faint" style="margin:0">Skriv sökvägen från OneDrive-roten, med snedstreck mellan mapparna. Skapa en egen mapp för Plätt, gärna med namnet <em>Plätt</em>, till exempel <em>Administration/Plätt</em>. Hur föreningen ordnar sina mappar i övrigt bestämmer ni själva. ' +
+        'Appen skapar tre undermappar där: <em>' + esc(DATAMAPP) + '</em>, <em>' + esc(REGMAPP) + '</em> och <em>' + esc(STYRARBETE) + '</em>, och delar dem efter rollerna. Plätt sköter allt innehåll i mappen, så lägg föreningens andra filer utanför den. Har appen redan använt mappen hittar den bokföringen där.</p>' +
+        '<div class="row" style="margin-top:6px"><input id="odSokvag" placeholder="t.ex. Administration/' + esc(ADMMAPP) + '" style="max-width:420px"><button class="btn btn-small" data-action="od-valj-mapp">Använd mappen</button></div>' +
+        '<h3>En mapp som delats med mig</h3><p class="faint" style="margin-top:0">Till exempel föreningens Plätt-mapp i Microsoft 365, eller bokföringen som revisorn ska läsa. Vad du får göra styrs av din roll. Är den delade mappen tom och du har redigeringsrätt blir du systemadministratör och kassör när du öppnar den.</p>';
       if (odNu.delade) {
         html += odNu.delade.length ? odNu.delade.map(function (m, i) {
           return '<div class="row" style="margin:4px 0"><span>' + esc(m.namn) + (m.agare ? ' <span class="faint">delad av ' + esc(m.agare) + '</span>' : '') + '</span>' +
@@ -15846,15 +16062,15 @@ var NYHETER = [
         ? 'Bokföringen och underlagen ligger i <strong>' + esc(od.mapp.namn) + '</strong>, medlemsregistret i <strong>' + esc(REGMAPP) + '</strong>' + (od.styrRot ? ' och styrelsens material i <strong>' + esc(STYRARBETE) + '</strong>' : '') + '. Appen delar mapparna efter rollerna. Ändringar sparas automatiskt.'
         : 'Bokföringen ligger i ' + esc(DATAFIL) + ', underlagen i årsmapparna under Bokföringsunderlag. Ändringar sparas automatiskt.') + '</p>' +
       (!lasLage() && od.regMapp && !od.rot ? '<p class="faint">Medlemsregistret ligger för sig i mappen <strong>' + esc(od.regMapp.namn) + '</strong> bredvid bokföringsmappen. Den mappen följer inte med när du delar bokföringen med revisorn.</p>' : '') +
-      (!lasLage() && forvaltare() && od.rot ? '<details style="margin:8px 0"><summary>Flytta huvudmappen</summary>' +
+      (forvaltare() && od.rot ? '<details style="margin:8px 0"><summary>Flytta huvudmappen</summary>' +
         '<p class="faint">Huvudmappen ligger i <strong>' + esc(od.rot.sokvag) + '</strong>. Plätt arbetar bara i den. Vill du ha den någon annanstans i din OneDrive flyttas den som den är, med allt innehåll; inget utanför den rörs. Delningar och inbjudningar fortsätter att fungera.</p>' +
-        '<div class="row"><input id="odFlyttaRot" placeholder="t.ex. Föreningen/' + esc(ADMMAPP) + '" style="max-width:420px" aria-label="Ny plats"><button class="btn btn-small" data-action="od-flytta-rot">Flytta</button></div></details>' : '') +
+        '<div class="row"><input id="odFlyttaRot" placeholder="t.ex. Administration/' + esc(ADMMAPP) + '" style="max-width:420px" aria-label="Ny plats"><button class="btn btn-small" data-action="od-flytta-rot">Flytta</button></div></details>' : '') +
       flyttaKontoHtml() +
       (odNu.regFel ? '<p class="fel">' + esc(odNu.regFel) + '</p>' : '') +
       '<div class="row"><button class="btn btn-small" data-action="od-synka">' + (lasLage() ? 'Hämta senaste' : 'Synka nu') + '</button>' +
       '<button class="btn btn-secondary btn-small" data-action="od-byt-mapp">Byt mapp</button>' +
       '<button class="btn btn-secondary btn-small" data-action="od-logga-ut">Logga ut</button></div>';
-    if (!lasLage()) {
+    if (!lasLage() || forvaltare()) {
       html += '<p class="faint">Revisorn, styrelsen och bokföraren bjuder du in under Roller och skrivrätt nedan.</p>';
       html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="od-qr-enhet">Lägg till en enhet</button>' +
         '<button class="btn btn-secondary btn-small" data-action="od-qr-revisor">Bjud in revisor</button></div>';
@@ -15934,7 +16150,12 @@ var NYHETER = [
 
   function vyArkiv(ar) {
     if (revision) return vyRevisionInfo();
-    if (lasLage()) return DEMO ? vyDemoOneDrive() : vyOneDrive() + vyRollerMedOversikt();
+    if (lasLage()) {
+      var bas = DEMO ? vyDemoOneDrive() : vyOneDrive() + vyRollerMedOversikt();
+      // Systemadministratören (och kassören eller bokföraren utan skrivrätten) bevarar bokföringen utan att bokföra:
+      // säkerhetskopia, export, revisionspaket, systemdokumentation och behandlingshistorik.
+      return kanBevara() ? bas + vyRevisionspaket(ar) + systemloggKort(ar) + vyArkivRest(ar) : bas;
+    }
     var varningar = ar.grovkopia ? [] : K.kontroller(ar);
     var arLast = ar.lastTom === ar.slut;
     var html = (DEMO ? vyDemoOneDrive() : OVNING ? '' : vyOneDrive() + vyRollerMedOversikt()) + vyOvning() + vyRevisionspaket(ar) + vyExcelHistorik() + vySieArkiv();
@@ -15956,14 +16177,14 @@ var NYHETER = [
 
   function vyAiInst(ar) {
     var html = DEMO ? '<div class="card" style="border-left:4px solid var(--guld)"><strong>I demon</strong> ger AI-hjälpen påhittade svar, så att du kan prova tolkning av kvitton, protokollutkast, stadgegranskning och Fråga Plätt utan nyckel. Inget skickas till någon AI-tjänst. Lägg inte in en riktig nyckel här.</div>' : '';
-    var aiPa = K.aiHjalpPa(store.forening);
+    var aiPa = K.aiHjalpPa(foreningInst());
     html += '<h2 id="claude-installning">✦ AI-hjälp</h2><div class="card">' +
-      '<label class="vaxel"><input type="checkbox" data-aihjalp' + (aiPa ? ' checked' : '') + (lasLage() ? ' disabled' : '') + '> <span><strong>Använd AI-hjälp</strong> ' + (aiPa ? 'på' : 'av') + '</span></label>' +
+      '<label class="vaxel"><input type="checkbox" data-aihjalp' + (aiPa ? ' checked' : '') + (kanSystemInst() ? '' : ' disabled') + '> <span><strong>Använd AI-hjälp</strong> ' + (aiPa ? 'på' : 'av') + '</span></label>' +
       '<p class="faint" style="margin-top:6px">Gäller hela föreningen. Med AI-hjälp läser AI-tjänsten fakturor, kvitton och kontoutdrag i PDF eller som bild och föreslår kontering, ' +
       'och hjälper styrelsen med utkast till protokoll, verksamhetsberättelse och kallelse. Du godkänner alltid förslag och utkast innan något sparas. ' +
       'Underlag och texter skickas till den valda AI-tjänsten när du använder funktionerna; personnummer tas bort ur styrelsens texter först. ' +
       'Utan AI-hjälp läses kontoutdrag i CSV och Excel som vanligt, och allt annat görs för hand.</p>' +
-      (aiPa ? aiTjanstValHtml() + aiGranserHtml() + foreningsNyckelHtml() + (K.aiTjanstFor(store.forening) !== 'claude' ? aiKonfigForm(K.aiTjanstFor(store.forening)) : '<h3>API-nyckel</h3><p>Claude kräver en API-nyckel från platform.claude.com, där användningen betalas per anrop. Nyckeln är personlig. ' +
+      (aiPa ? aiTjanstValHtml() + aiGranserHtml() + foreningsNyckelHtml() + (K.aiTjanstFor(foreningInst()) !== 'claude' ? aiKonfigForm(K.aiTjanstFor(foreningInst())) : '<h3>API-nyckel</h3><p>Claude kräver en API-nyckel från platform.claude.com, där användningen betalas per anrop. Nyckeln är personlig. ' +
       'Ett vanligt kvitto kostar några tiotals öre att tolka.</p>' +
       '<p class="faint">' + (od.refreshToken ? 'Nyckeln sparas i webbläsaren och i din privata appmapp i OneDrive (Appar/Föreningsbokföring), så att den följer med till dina andra enheter. Den ligger inte i föreningens delade mapp.'
         : 'Nyckeln sparas i den här webbläsaren. När appen är kopplad till OneDrive följer den med till dina andra enheter.') +
@@ -15984,7 +16205,7 @@ var NYHETER = [
 
   function systemOpt() {
     return { forening: store.forening, arId: store.aktivt, version: VERSIONER[0].version, moms: momsInst(), regler: store.regler || [], motpartsregler: store.motpartsregler || [],
-      dokument: store.dokument || [], roller: odNu.roller || null, rollnamn: rollnamn, aiTjanst: K.aiHjalpPa(store.forening) ? K.aiTjanstNamn(K.aiTjanstFor(store.forening)) : '',
+      dokument: store.dokument || [], roller: odNu.roller || null, rollnamn: rollnamn, aiTjanst: K.aiHjalpPa(foreningInst()) ? K.aiTjanstNamn(K.aiTjanstFor(foreningInst())) : '',
       rot: od.rot ? (od.rot.sokvag || od.rot.namn || '') : '', datum: idag() };
   }
   function arFilnamn(ar) { return K.arNamn(ar).replace('/', '-'); }
@@ -16089,7 +16310,7 @@ var NYHETER = [
       kopiaKnapp(false) + '<span id="kopiaStatus" class="faint">' + esc(kopiaStatus || '') + '</span></div>' +
       '<p class="faint" style="margin-bottom:6px">Bara bokföringsfilen, eller ett år som SIE-fil:</p><div class="row">' +
       '<button class="btn btn-secondary" data-action="exportera">Exportera allt (JSON)</button>' +
-      '<button class="btn btn-secondary" data-action="importera">Läs in säkerhetskopia</button>' +
+      (lasLage() ? '' : '<button class="btn btn-secondary" data-action="importera">Läs in säkerhetskopia</button>') +
       (ar.grovkopia ? '' : '<button class="btn btn-secondary" data-action="sie">Exportera ' + esc(K.arNamn(ar)) + ' som SIE 4</button>') + '</div></div>';
     return html;
   }
@@ -16354,37 +16575,140 @@ var NYHETER = [
     await synkaStyrelsen().catch(function (err) { odNu.styrFel = 'Styrelsen: ' + err.message; });
   }
 
+  // ---------- Föreningens systeminställningar ----------
+  // Låsning och AI-hjälp är uppsättning och sparas i rollfilen, som systemadministratören sköter. Äldre föreningar har dem
+  // i bokföringsfilen; de gäller tills systemadministratören sparar en ändring.
+  function foreningInst() { return Object.assign({}, store.forening, (odNu.roller && odNu.roller.installningar) || {}); }
+  function foreningsAiNu() { var i = odNu.roller && odNu.roller.installningar; return i && 'foreningsAi' in i ? i.foreningsAi : K.foreningsAi(styrData()); }
+  function kanSystemInst() { if (DEMO || OVNING) return !lasLage(); return odAnslutet() && odNu.roller ? K.harRoll(odNu.roller, mig(), 'admin') : !lasLage(); }
+  async function sparaSystemInst(andring) {
+    if (!kanSystemInst()) throw new Error('Bara systemadministratören kan ändra det här.');
+    if (odAnslutet() && odNu.roller && !DEMO) {
+      await hamtaRoller();
+      await sparaRoller(Object.assign({}, odNu.roller, { installningar: Object.assign({}, odNu.roller.installningar, andring) }));
+    } else { Object.assign(store.forening, andring); spara(); }
+  }
+
+  // ---------- Stämpel och kontrollsumma ----------
+  // Alla filer Plätt sparar stämplas. Visar en fil när den läses att den har ändrats utanför Plätt varnas
+  // systemadministratörerna och reserven, om inte just den versionen redan är granskad.
+  function stamplaFor(data) { return K.stampla(data, { av: mig(), tid: new Date().toISOString(), version: VERSIONER[0].version }); }
+  function kollaStampel(namn, data, meta, url) {
+    if (K.kontrolleraStampel(data) !== 'andrad') { if (odNu.integritet) delete odNu.integritet[namn]; return; }
+    if (!odNu.integritet) odNu.integritet = {};
+    var post = { fil: namn, etag: meta && meta.eTag || null, tid: meta && meta.lastModifiedDateTime || null, webUrl: meta && meta.webUrl || null,
+      av: meta && meta.lastModifiedBy && meta.lastModifiedBy.user ? (meta.lastModifiedBy.user.email || meta.lastModifiedBy.user.displayName || '') : '', stampelAv: data._platt.av || '' };
+    odNu.integritet[namn] = post;
+    if (!meta && url) graf(url, { tillat: [403, 404] }).then(function (m) { if (typeof m !== 'number') { Object.assign(post, { etag: m.eTag, tid: m.lastModifiedDateTime, webUrl: m.webUrl, av: m.lastModifiedBy && m.lastModifiedBy.user ? (m.lastModifiedBy.user.email || m.lastModifiedBy.user.displayName || '') : '' }); render(); } }, function () { /* frivilligt */ });
+  }
+  function integritetsVarningar() {
+    if (!odNu.integritet || !odNu.roller) return [];
+    var jag = mig();
+    if (!K.harRoll(odNu.roller, jag, 'admin') && !K.harRoll(odNu.roller, jag, 'reservadmin')) return [];
+    return Object.keys(odNu.integritet).map(function (k) { return odNu.integritet[k]; }).filter(function (x) { return !K.arGranskad(odNu.roller.granskat, x.fil, x.etag); });
+  }
+  function integritetKort() {
+    var lista = integritetsVarningar();
+    if (!lista.length) return '';
+    var admin = K.harRoll(odNu.roller, mig(), 'admin');
+    return '<div class="card" style="border-left:4px solid var(--rod, #c0392b)"><h3 style="margin-top:0">Filer som har ändrats utanför Plätt</h3>' +
+      '<p style="margin-top:0">Plätt ändrar aldrig sina filer på något annat sätt än genom appen. Kontrollera vad som har hänt, till exempel i filens versionshistorik i OneDrive.</p><ul>' +
+      lista.map(function (x) {
+        return '<li><strong>' + esc(x.fil) + '</strong>' + (x.tid ? ', ' + esc(lokalTid(x.tid)) : '') + (x.av ? ', ändrad av ' + esc(x.av) + ' enligt OneDrive' : '') +
+          (x.webUrl ? ' · <a href="' + esc(x.webUrl) + '" target="_blank" rel="noopener">Öppna i OneDrive</a>' : '') +
+          (admin && x.etag ? ' · <button class="lank-text" data-action="integritet-granskad" data-fil="' + esc(x.fil) + '">Markera som granskad</button>' : '') + '</li>';
+      }).join('') + '</ul>' + (admin ? '' : '<p class="faint" style="margin-bottom:0">Systemadministratören markerar ändringen som granskad.</p>') + '</div>';
+  }
+
+  // Rollfilen ligger i huvudmappens undermapp System, där bara systemadministratörerna och reserven kan ändra den.
+  // I Bokföring ligger en hänvisning dit, för dem som bara har bokföringen delad. Äldre föreningar har rollfilen i Bokföring.
+  var SYSTEMMAPP = 'System', HANVISNING = 'platt-rollhanvisning';
+  function rollfilUrl() { return odNu.rollfil ? '/drives/' + odNu.rollfil.driveId + '/items/' + odNu.rollfil.id : iMappen(ROLLFIL); }
+  async function hittaRollfil() {
+    // Den som har hela huvudmappen läser rollfilen i System via sökvägen; det fungerar också direkt efter en flytt.
+    if (od.rot) {
+      var sys = await graf('/drives/' + od.rot.driveId + '/items/' + od.rot.id + ':/' + enc(SYSTEMMAPP + '/' + ROLLFIL) + ':', { tillat: [403, 404] });
+      if (typeof sys !== 'number') { odNu.rollfil = { driveId: (sys.parentReference && sys.parentReference.driveId) || od.rot.driveId, id: sys.id }; return sys; }
+    }
+    odNu.rollfil = null;
+    var meta = await graf(iMappen(ROLLFIL), { tillat: [404] });
+    if (meta === 404) return 404;
+    // En hänvisning i Bokföring: läs rollfilen där den pekar.
+    if (meta.size != null && meta.size < 2000) {
+      var h = await (await graf(iMappen(ROLLFIL) + '/content', { ra: true })).json().catch(function () { return null; });
+      if (h && h.format === HANVISNING && h.fil && h.fil.id) {
+        kollaStampel(ROLLFIL + ' (hänvisning i ' + DATAMAPP + ')', h, meta);
+        var m2 = await graf('/drives/' + h.fil.driveId + '/items/' + h.fil.id, { tillat: [403, 404] });
+        if (typeof m2 === 'number') throw new Error('Rollerna finns i mappen System, som inte är delad med dig. Be systemadministratören dela den.');
+        odNu.rollfil = { driveId: h.fil.driveId, id: h.fil.id };
+        return m2;
+      }
+    }
+    return meta;
+  }
   async function hamtaRoller() {
     if (!odAnslutet()) return;
-    var meta = await graf(iMappen(ROLLFIL), { tillat: [404] });
+    var meta = await hittaRollfil();
     if (meta === 404) {
       odNu.roller = null; odNu.rollerETag = null;
-      // Den som äger mappen och kopplar den först blir systemadministratör.
-      if (od.lage === 'agare' && mig()) {
+      // Den som äger mappen och kopplar den först, eller öppnar en tom delad Plätt-mapp först, blir systemadministratör.
+      if ((od.lage === 'agare' || od.nyDelad) && mig()) {
         var ny = K.nyRollfil(mig());
         if (od.regMapp) ny.regMapp = { driveId: od.regMapp.driveId, id: od.regMapp.id, namn: od.regMapp.namn };
         await sparaRoller(ny);
+        if (od.nyDelad) { delete od.nyDelad; od.lage = 'medarbetare'; odNu.nyUppsatt = true; sparaOd(); }
       }
       return;
     }
     if (meta.eTag !== odNu.rollerETag) {
-      var res = await graf(iMappen(ROLLFIL) + '/content', { ra: true });
-      odNu.roller = K.lasRollfil(await res.json());
+      var res = await graf(rollfilUrl() + '/content', { ra: true });
+      var data = await res.json();
+      kollaStampel(ROLLFIL, data, meta);
+      odNu.roller = K.lasRollfil(data);
       odNu.rollerETag = meta.eTag;
     }
+    // Systemadministratören läser bokföringen men sköter mapparna: hen räknas som medarbetare, inte läsare.
     if (od.lage !== 'agare') {
-      var b = K.behorighet(K.rollerFor(odNu.roller, mig()));
-      var lage = b.data === 'write' ? 'medarbetare' : 'lasare';
+      var mina = K.rollerFor(odNu.roller, mig()), b = K.behorighet(mina);
+      var lage = b.data === 'write' || mina.indexOf('admin') >= 0 ? 'medarbetare' : 'lasare';
       if (lage !== od.lage) { od.lage = lage; sparaOd(); sparaAppinstallningar({ lage: lage }).catch(function () { /* frivilligt */ }); }
-    } else if (od.regMapp && kanSkriva() && (!odNu.roller.regMapp || odNu.roller.regMapp.id !== od.regMapp.id)) {
-      await sparaRoller(Object.assign({}, odNu.roller, { regMapp: { driveId: od.regMapp.driveId, id: od.regMapp.id, namn: od.regMapp.namn } }));
     }
+    if (forvaltare()) {
+      // Systemadministratören som hade skrivrätten före 2.7 får rollen kassör, så att ingen blir utelåst från bokföringen.
+      var mig2 = K.migreraRollfil(odNu.roller, new Date().toISOString());
+      if (mig2.andrad) await sparaRoller(mig2.fil).catch(function () { /* nästa gång */ });
+      if (od.regMapp && od.lage === 'agare' && (!odNu.roller.regMapp || odNu.roller.regMapp.id !== od.regMapp.id)) {
+        await sparaRoller(Object.assign({}, odNu.roller, { regMapp: { driveId: od.regMapp.driveId, id: od.regMapp.id, namn: od.regMapp.namn } })).catch(function () { /* nästa gång */ });
+      }
+      await flyttaRollfilTillSystem().catch(function () { /* nästa gång */ });
+    }
+    await skickaOvertagandeEfterInloggning().catch(function (err) { visa('Övertagandet kunde inte begäras: ' + err.message, true); });
+  }
+  // En gång per förening: rollfilen flyttas från Bokföring till huvudmappens System, och Bokföring får en hänvisning.
+  async function flyttaRollfilTillSystem() {
+    if (!od.rot || odNu.rollfil || !odNu.roller) return;
+    var sys = await sakerstallUndermapp(od.rot.driveId, od.rot.id, SYSTEMMAPP);
+    var fil = Object.assign({}, odNu.roller, { systemMapp: { driveId: od.rot.driveId, id: sys.id, namn: SYSTEMMAPP } });
+    var post = await graf('/drives/' + od.rot.driveId + '/items/' + sys.id + ':/' + enc(ROLLFIL) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stamplaFor(fil), null, 1) });
+    odNu.rollfil = { driveId: (post.parentReference && post.parentReference.driveId) || od.rot.driveId, id: post.id };
+    odNu.roller = K.lasRollfil(fil); odNu.rollerETag = post.eTag;
+    await skrivHanvisning();
+    // Alla med en roll får läsa System. Systemadministratörerna och reserven har hela huvudmappen.
+    for (var i = 0; i < fil.personer.length; i++) {
+      var p = fil.personer[i];
+      if (p.epost !== mig()) await sattDelning(fil.systemMapp, p.epost, 'read', '').catch(function () { /* delas nästa gång */ });
+    }
+  }
+  async function skrivHanvisning() {
+    if (!odNu.rollfil) return;
+    var h = stamplaFor({ format: HANVISNING, fil: { driveId: odNu.rollfil.driveId, id: odNu.rollfil.id }, text: 'Rollerna finns i huvudmappens undermapp System. Ändra dem i Plätt, inte här.' });
+    await graf(iMappen(ROLLFIL) + '/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(h, null, 1) });
   }
 
   async function sparaRoller(fil) {
     var rubriker = { 'Content-Type': 'application/json' };
     Object.assign(rubriker, K.skrivVillkor(odNu.rollerETag));
-    var res = await graf(iMappen(ROLLFIL) + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(fil, null, 1), tillat: [412], ra: true });
+    var res = await graf(rollfilUrl() + '/content', { method: 'PUT', headers: rubriker, body: JSON.stringify(stamplaFor(fil), null, 1), tillat: [412], ra: true });
     if (res.status === 412) { odNu.rollerETag = null; await hamtaRoller(); throw new Error('Rollerna ändrades samtidigt från en annan enhet. Försök igen.'); }
     var post = await res.json();
     odNu.roller = K.lasRollfil(fil);
@@ -16440,6 +16764,12 @@ var NYHETER = [
       var text = 'Du har fått rollen ' + namn + ' i Plätt för ' + (store.forening.namn || 'föreningen') + '. Öppna appen med den här länken och logga in med ditt Microsoft-konto: ' + inbjudningslank();
       await sattDelning(od.mapp, epost, b.data, text);
       if (od.regMapp) await sattDelning(od.regMapp, epost, b.reg, text);
+      // Systemmappen med rollfilen: administratörerna ändrar, alla andra med roller läser. Huvudmappen delas med
+      // redigeringsrätt till administratörerna, så att reservadministratören kan ta över. Det tas aldrig bort här.
+      var adm = roller.indexOf('admin') >= 0 || roller.indexOf('reservadmin') >= 0;
+      var sys = odNu.roller && odNu.roller.systemMapp;
+      if (sys) await sattDelning(sys, epost, roller.length ? (adm ? 'write' : 'read') : null, text).catch(function () { /* försöker igen nästa gång */ });
+      if (adm && od.rot) await sattDelning(od.rot, epost, 'write', text).catch(function () { /* frivilligt */ });
       // Styrelsens mapp, och förtroendeuppdragen för valberedningen.
       if (b.styr || b.uppdrag || od.styrMapp) {
         await synkaStyrelsen();
@@ -16467,7 +16797,7 @@ var NYHETER = [
     var f = odNu.roller;
     var aktiv = inneNu().some(function (x) { return x.vem === f.skrivratt; });
     return '<div class="card" style="border-left:4px solid var(--guld)"><strong>Läsläge.</strong> ' + esc(f.skrivratt ? K.visaPerson(f, f.skrivratt) : 'Ingen') + ' har skrivrätten just nu' + (aktiv ? ' och har appen öppen' : '') + '. ' +
-      (K.kanTaSkrivratt(f, mig()) ? '<button class="btn btn-secondary btn-small" data-action="skrivratt-ta">Ta skrivrätten</button>' : 'Be kassören lämna över den när du ska bokföra.') + '</div>';
+      (K.kanTaSkrivratt(f, mig()) && K.kanFaSkrivratt(f, mig()) ? '<button class="btn btn-secondary btn-small" data-action="skrivratt-ta">Ta skrivrätten</button>' : K.harRoll(f, mig(), 'admin') ? 'Som systemadministratör kan du ge skrivrätten till en kassör eller bokförare under Inställningar, År och arkiv.' : 'Be kassören lämna över den när du ska bokföra.') + '</div>';
   }
 
   // Tabell med bockar över vad rollerna får göra. mina: de roller som ska markeras (den som tittar).
@@ -16495,12 +16825,18 @@ var NYHETER = [
     if (f.skrivratt === jag && mottagare.length) {
       html += '<div class="row"><select id="skrivrattTill" style="width:auto">' + mottagare.map(function (p) { return '<option value="' + esc(p.epost) + '">' + esc(K.visaPerson(f, p.epost)) + ' (' + esc(p.roller.map(rollnamn).join(', ')) + ')</option>'; }).join('') + '</select>' +
         '<button class="btn btn-secondary btn-small" data-action="skrivratt-lamna">Lämna över skrivrätten</button></div>';
-    } else if (f.skrivratt !== jag && K.kanTaSkrivratt(f, jag)) {
+    } else if (f.skrivratt !== jag && K.kanTaSkrivratt(f, jag) && K.kanFaSkrivratt(f, jag)) {
       html += '<div class="row"><button class="btn btn-secondary btn-small" data-action="skrivratt-ta">Ta skrivrätten</button></div>';
     }
+    // Systemadministratören bokför inte, men kan ge skrivrätten vidare, t.ex. när en kassör har slutat utan överlämning.
+    var kanGes = f.personer.filter(function (p) { return p.epost !== f.skrivratt && K.kanFaSkrivratt(f, p.epost); });
+    if (f.skrivratt !== jag && K.harRoll(f, jag, 'admin') && !K.kanFaSkrivratt(f, jag) && kanGes.length) {
+      html += '<div class="row"><select id="skrivrattGeTill" style="width:auto" aria-label="Ge skrivrätten till">' + kanGes.map(function (p) { return '<option value="' + esc(p.epost) + '">' + esc(K.visaPerson(f, p.epost)) + '</option>'; }).join('') + '</select>' +
+        '<button class="btn btn-secondary btn-small" data-action="skrivratt-ge">Ge skrivrätten</button></div>';
+    }
     if (K.harRoll(f, jag, 'admin')) {
-      html += '<h3>Personer</h3><p class="faint" style="margin-top:0">Rollerna ger behörighet i OneDrive: systemadministratör, kassör och bokförare får ändra i bokföringen och medlemsregistret, ' +
-        'revisorn får läsa bokföringen och styrelsens material. Ordförande, vice ordförande, sekreterare, ledamot och suppleant får läsa bokföringen och medlemsregistret och ändra styrelsens material; kassören får allt. ' +
+      html += '<h3>Personer</h3><p class="faint" style="margin-top:0">Rollerna ger behörighet i OneDrive: kassör och bokförare får ändra i bokföringen och medlemsregistret. Systemadministratören läser allt och sköter uppsättningen, roller och säkerhetskopior men bokför inte; reservadministratören kan ta över om systemadministratören inte finns. ' +
+        'Revisorn får läsa bokföringen och styrelsens material. Ordförande, vice ordförande, sekreterare, ledamot och suppleant får läsa bokföringen och medlemsregistret och ändra styrelsens material; kassören får allt. ' +
         'Bokföraren ser inte styrelsens material. Valberedningen ser bara förtroendeuppdragen. Rollerna i appen är skilda från mötets funktionärer, som väljs för varje möte. Alla behöver ett Microsoft-konto och får ett mejl med länk till appen.</p>' +
         '<div class="scroll"><table class="kortlista"><thead><tr><th>E-post</th><th>Apelido</th>' + K.ROLLER.map(function (r) { return '<th>' + esc(r[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         f.personer.map(function (p) {
@@ -17095,7 +17431,7 @@ var NYHETER = [
     return html;
   }
   function bidragSokHtml() {
-    var claude = DEMO || K.aiTjanstFor(store.forening) === 'claude';
+    var claude = DEMO || K.aiTjanstFor(foreningInst()) === 'claude';
     var html = '<div class="card ai-kort"><h3 style="margin-top:0">✦ Hitta fler bidrag</h3><p style="margin-top:0">AI-hjälpen söker på nätet efter stiftelser, stipendier och andra utlysningar som kan passa föreningen, med länk till källan. Kontrollera alltid hos bidragsgivaren.</p>' +
       (!aiKanAnvandas() ? aiSaknasHtml() : !claude ? '<p class="faint">Sökningen på nätet kräver AI-tjänsten Claude.</p>' :
         '<div class="row"><button class="btn btn-secondary btn-small" data-action="bidrag-sok"' + (bidragArbetar.sok ? ' disabled' : '') + '>' + (bidragArbetar.sok ? stek('Plätt letar …') : 'Sök efter fler bidrag') + '</button>' +
@@ -17212,7 +17548,7 @@ var NYHETER = [
   }
 
   function vyOversikt(ar) {
-    var html = '<h2>Översikt</h2>' + flyttKort() + valkommenKort() + lokalKort() + komIgangKort() + rollbyteKort() + nyhetsKort() + vantarPaDig() + registerandringarKort() + bidragOversiktKort() + oversiktNyckeltal(ar);
+    var html = '<h2>Översikt</h2>' + integritetKort() + overtagandeKort() + flyttKort() + valkommenKort() + lokalKort() + komIgangKort() + rollbyteKort() + nyhetsKort() + vantarPaDig() + registerandringarKort() + bidragOversiktKort() + oversiktNyckeltal(ar);
     var rad = function (antalTxt, knapp) { return '<li><span class="bock" aria-hidden="true">!</span><div><div>' + antalTxt + '</div>' + (knapp ? '<div class="row" style="margin-top:6px">' + knapp + '</div>' : '') + '</div></li>'; };
     // Revisorn
     if (odAnslutet() && odNu.roller && K.harRoll(odNu.roller, mig(), 'revisor') && !K.kanFaSkrivratt(odNu.roller, mig())) {
@@ -17864,7 +18200,9 @@ var NYHETER = [
     var meta = await graf(url, { tillat: [404], ra: true });
     if (meta.status === 404) { odNu.revision = { data: K.tomRevision(), eTag: null }; return; }
     var info = await meta.json();
-    var data = K.normaliseraRevision(await (await graf(url + '/content', { ra: true })).json());
+    var raRev = await (await graf(url + '/content', { ra: true })).json();
+    kollaStampel(REVFIL, raRev, info);
+    var data = K.normaliseraRevision(K.utanStampel(raRev));
     odNu.revision = { data: data, eTag: info.eTag };
   }
   // Ändrar revisionsfilen. Krockar någon annans ändring hämtas filen igen och ändringen görs om.
@@ -17877,7 +18215,7 @@ var NYHETER = [
       if (!odNu.revision || odNu.revision.saknas) await hamtaRevision();
       var ny = op(odNu.revision.data), rub = { 'Content-Type': 'application/json' };
       if (odNu.revision.eTag) rub['If-Match'] = odNu.revision.eTag; else rub['If-None-Match'] = '*';
-      var res = await graf(url + '/content', { method: 'PUT', headers: rub, body: JSON.stringify(ny), tillat: [412], ra: true });
+      var res = await graf(url + '/content', { method: 'PUT', headers: rub, body: JSON.stringify(stamplaFor(ny)), tillat: [412], ra: true });
       if (res.status !== 412) { var post = await res.json(); odNu.revision = { data: ny, eTag: post.eTag }; render(); return; }
       await hamtaRevision();
     }
@@ -18050,6 +18388,11 @@ var NYHETER = [
   // Påminnelser på översikten.
   function styrPaminnelser(rad) {
     var s = styrData(), jag = mig(), nu0 = idag(), ut = '';
+    // En ensam systemadministratör ska ha en reserv, förslagsvis ordföranden.
+    if (odNu.roller && K.harRoll(odNu.roller, jag, 'admin') && K.adminStatus(odNu.roller).kravReserv) {
+      var ordf = K.adminStatus(odNu.roller).ordforande[0];
+      ut += rad('Utse en reservadministratör' + (ordf ? ', förslagsvis ordföranden (' + esc(K.visaPerson(odNu.roller, ordf)) + ')' : ', förslagsvis ordföranden') + '. Föreningen har bara en systemadministratör.', '<button class="btn btn-secondary btn-small" data-vy="arkiv">Till rollerna</button>');
+    }
     var ansokta = {}; (s.bidrag || []).forEach(function (a) { if (a.stod) ansokta[a.stod + '|' + a.frist] = true; });
     if (styrBeh('styr') === 'write') K.ansokningsPaminnelser(s, nu0).forEach(function (x) { ut += rad(esc(x.text) + '.', '<button class="btn btn-secondary btn-small" data-vy="b-ansokningar">Ansökningar</button>'); });
     if (harBidragsprofil() && styrBeh('styr') === 'write') K.bidragsfristerInom(K.bidragskoll(bidragsprofil(), nu0), nu0, 30).filter(function (x) { return !ansokta[x.id + '|' + x.frist]; }).forEach(function (x) {
@@ -19212,7 +19555,7 @@ var NYHETER = [
     var betalningar = K.giltigaBetalningar(r, store.ar).filter(function (b) { return b.poster.some(function (p) { return p.medlem === m.id; }); })
       .sort(function (a, b) { return a.datum < b.datum ? 1 : -1; });
     var html = '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">' + esc(K.visaNamn(m)) + '</h2>' +
-      '<div class="row">' + (K.aiHjalpPa(store.forening) ? '<button class="btn btn-secondary btn-small" data-action="hjalp-medlem" data-id="' + id + '">✦ Fråga Plätt om den här</button>' : '') +
+      '<div class="row">' + (K.aiHjalpPa(foreningInst()) ? '<button class="btn btn-secondary btn-small" data-action="hjalp-medlem" data-id="' + id + '">✦ Fråga Plätt om den här</button>' : '') +
       '<button class="btn btn-secondary btn-small" data-action="medl-vy" data-mvy="lista">Tillbaka till listan</button></div></div>' +
       '<div class="grid2"><div><label>Namn</label><input data-medl="namn" data-id="' + id + '" value="' + esc(m.namn) + '"></div>' +
       '<div><label>Apelido</label><input data-medl="apelido" data-id="' + id + '" value="' + esc(m.apelido || '') + '" placeholder="Capoeiranamn"></div>' +
@@ -19702,7 +20045,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['demo-qr', 'demo-qr-stang', 'demo-qr-kopiera', 'demo-qr-dela', 'demo-video', 'demo-video-sprak', 'demo-video-stang', 'las-fortsatt', 'las-nu', 'las-upp-inloggning', 'sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['skapa-paket', 'flytt-forbered', 'flytt-koppla', 'integritet-granskad', 'overtagande-avbryt-form', 'overtagande-borja', 'overtagande-skicka', 'overtagande-avbryt', 'overtagande-godkann', 'overtagande-slutfor', 'skrivratt-ge', 'demo-qr', 'demo-qr-stang', 'demo-qr-kopiera', 'demo-qr-dela', 'demo-video', 'demo-video-sprak', 'demo-video-stang', 'las-fortsatt', 'las-nu', 'las-upp-inloggning', 'sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -19984,10 +20327,9 @@ var NYHETER = [
       store.forening = fs; spara(); render(); return;
     }
     if (t.dataset.inlogg) {
-      var ik = K.normaliseraInloggningskrav(store.forening.inloggning);
+      var ik = K.normaliseraInloggningskrav(foreningInst().inloggning);
       if (t.dataset.inlogg === 'minuter') ik.minuter = Number(t.value); else ik.rensa = t.checked;
-      store.forening.inloggning = ik; spara(); render();
-      visa(ik.minuter ? 'Plätt låses efter ' + ik.minuter + ' minuters inaktivitet för alla i föreningen.' : 'Plätt låses inte vid inaktivitet.');
+      sparaSystemInst({ inloggning: ik }).then(function () { render(); visa(ik.minuter ? 'Plätt låses efter ' + ik.minuter + ' minuters inaktivitet för alla i föreningen.' : 'Plätt låses inte vid inaktivitet.'); }, function (err) { visa(err.message, true); render(); });
       return;
     }
     if (t.dataset.egenlas !== undefined) {
@@ -20032,22 +20374,16 @@ var NYHETER = [
     if (t.hasAttribute('data-aifragor')) {
       var nf = Math.round(Number(t.value));
       if (!(nf >= 1 && nf <= 500)) { visa('Ange ett tal mellan 1 och 500.', true); render(); return; }
-      store.forening.aiFragorPerDag = nf; spara(); visa('Fråga Plätt tar nu emot högst ' + nf + ' frågor per dag och enhet.'); return;
+      sparaSystemInst({ aiFragorPerDag: nf }).then(function () { visa('Fråga Plätt tar nu emot högst ' + nf + ' frågor per dag och enhet.'); }, function (err) { visa(err.message, true); render(); }); return;
     }
     if (t.hasAttribute('data-aitjanst')) {
-      if (lasLage()) { visa('Endast läsning.', true); render(); return; }
-      store.forening.aiTjanst = t.value;
-      spara();
-      visa('Föreningen använder nu ' + K.aiTjanstNamn(t.value) + '. Var och en fyller i sina egna uppgifter för tjänsten.');
-      render();
+      var tj = t.value;
+      sparaSystemInst({ aiTjanst: tj }).then(function () { render(); visa('Föreningen använder nu ' + K.aiTjanstNamn(tj) + '. Var och en fyller i sina egna uppgifter för tjänsten.'); }, function (err) { visa(err.message, true); render(); });
       return;
     }
     if (t.hasAttribute('data-aihjalp')) {
-      if (lasLage()) { visa('Endast läsning.', true); render(); return; }
-      store.forening.aiHjalp = !!t.checked;
-      spara();
-      visa(t.checked ? 'AI-hjälpen är på för föreningen.' : 'AI-hjälpen är avstängd för föreningen. PDF:er och bilder tolkas inte längre.');
-      render();
+      var pa = !!t.checked;
+      sparaSystemInst({ aiHjalp: pa }).then(function () { render(); visa(pa ? 'AI-hjälpen är på för föreningen.' : 'AI-hjälpen är avstängd för föreningen. PDF:er och bilder tolkas inte längre.'); }, function (err) { visa(err.message, true); render(); });
       return;
     }
     if (t.dataset.forening) {
@@ -20557,12 +20893,16 @@ var NYHETER = [
       if ((ny.namnda || []).length) visa('Ärendet är tillagt. ' + (ny.namnda.length === 1 ? 'Den som nämns' : 'De som nämns') + ' ser det under Väntar på dig.');
     },
     'styr-foreningsnyckel-spara': function () {
-      andraStyr('styr', K.sattForeningsAi(styrData(), { tjanst: K.aiTjanstFor(store.forening), nyckel: varde('fnNyckel'), modell: varde('fnModell'), resurs: varde('fnResurs'), av: mig(), tid: new Date().toISOString() }), false);
-      visa('Den gemensamma nyckeln är sparad. Alla i styrelsen kan nu använda AI-hjälpen.');
+      var fa = K.foreningsAi(K.sattForeningsAi({ installningar: [] }, { tjanst: K.aiTjanstFor(foreningInst()), nyckel: varde('fnNyckel'), modell: varde('fnModell'), resurs: varde('fnResurs'), av: mig(), tid: new Date().toISOString() }));
+      sparaSystemInst({ foreningsAi: fa }).then(function () { render(); visa('Den gemensamma nyckeln är sparad. Alla med en roll i Plätt kan nu använda AI-hjälpen.'); }, function (err) { visa(err.message, true); });
     },
     'styr-foreningsnyckel-bort': function () {
       if (!window.confirm('Ta bort föreningens gemensamma nyckel? De som inte har en egen kan då inte använda AI-hjälpen. Ta också bort nyckeln hos AI-tjänsten om den ska sluta gälla helt.')) return;
-      andraStyr('styr', K.taBortForeningsAi(styrData()), false); visa('Den gemensamma nyckeln är borttagen.');
+      sparaSystemInst({ foreningsAi: null }).then(function () {
+        // En äldre gemensam nyckel i styrelsens fil tas också bort, om den finns och kan ändras.
+        if (K.foreningsAi(styrData()) && styrBeh('styr') === 'write') andraStyr('styr', K.taBortForeningsAi(styrData()), false);
+        render(); visa('Den gemensamma nyckeln är borttagen.');
+      }, function (err) { visa(err.message, true); });
     },
     'styr-arende-andra': function (t) { arendeRedigera = t.dataset.id; render(); var f = document.getElementById('arText_' + t.dataset.id); if (f) f.focus(); },
     'styr-arende-avbryt': function () { arendeRedigera = null; render(); },
@@ -20985,6 +21325,37 @@ var NYHETER = [
       chatt.oppen = false; ritaChatt();
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
+    },
+    'overtagande-borja': function () { overtagandeForm = true; render(); setTimeout(function () { var e = document.getElementById('overtagandeOrsak'); if (e) e.focus(); }, 0); },
+    'overtagande-avbryt-form': function () { overtagandeForm = false; render(); },
+    'overtagande-skicka': function () {
+      var orsak = varde('overtagandeOrsak');
+      if (!orsak) throw new Error('Skriv varför du tar över.');
+      if (varde('overtagandeBekrafta').toUpperCase() !== 'TA ÖVER') throw new Error('Skriv TA ÖVER för att bekräfta.');
+      try { sessionStorage.setItem(OVERTAGANDE_NYCKEL, JSON.stringify({ orsak: orsak })); } catch (e) { /* tomt */ }
+      startaInloggning(false, 'overtagande');
+    },
+    'overtagande-avbryt': function () {
+      if (!window.confirm('Avbryt övertagandet?')) return;
+      sparaRoller(K.avbrytOvertagande(odNu.roller, mig(), new Date().toISOString())).then(function () { render(); visa('Övertagandet är avbrutet.'); }, function (err) { visa(err.message, true); });
+    },
+    'overtagande-godkann': function () {
+      var o = odNu.roller.overtagande;
+      if (!window.confirm('Godkänn att ' + K.visaPerson(odNu.roller, o.av) + ' blir systemadministratör nu? Du slutar då vara systemadministratör.')) return;
+      sparaRoller(K.slutforOvertagande(odNu.roller, mig(), new Date().toISOString())).then(function () { render(); visa(K.visaPerson(odNu.roller, o.av) + ' är systemadministratör.'); }, function (err) { visa(err.message, true); });
+    },
+    'overtagande-slutfor': function () {
+      sparaRoller(K.slutforOvertagande(odNu.roller, mig(), new Date().toISOString())).then(function () { render(); visa('Du är systemadministratör. Ge rollen vidare till någon som kan sköta systemet när det passar, och bli reserv igen.'); }, function (err) { visa(err.message, true); });
+    },
+    'skrivratt-ge': function () {
+      var till = varde('skrivrattGeTill');
+      if (!till || !window.confirm('Ge skrivrätten till ' + till + '? Den som har den nu kan sedan bara läsa.')) return;
+      hamtaRoller().then(function () { return sparaRoller(K.flyttaSkrivratt(odNu.roller, mig(), till, nu())); }).then(function () { render(); visa('Skrivrätten har ' + till + ' nu.'); }, function (err) { visa(err.fel ? err.fel.join(' ') : err.message, true); });
+    },
+    'integritet-granskad': function (t) {
+      var x = odNu.integritet && odNu.integritet[t.dataset.fil];
+      if (!x) return;
+      sparaRoller(K.markeraGranskad(odNu.roller, x.fil, x.etag, mig(), new Date().toISOString())).then(function () { render(); visa(x.fil + ' är markerad som granskad. Ändringen finns kvar i loggen.'); }, function (err) { visa(err.message, true); });
     },
     'flytt-forbered': function () {
       if (!window.confirm('Förbered flytten? Plätt sparar var varje fil ligger i ' + flyttBas().namn + '. Inget flyttas eller tas bort.')) return;
@@ -21590,7 +21961,7 @@ var NYHETER = [
       } catch (err) { visa(err.message, true); }
     },
     'ai-konfig-spara': function () {
-      var t = K.aiTjanstFor(store.forening), k = aiKonfig(), x = Object.assign({}, k[t]);
+      var t = K.aiTjanstFor(foreningInst()), k = aiKonfig(), x = Object.assign({}, k[t]);
       var nyckel = varde('aiNyckel'), modell = varde('aiModell'), resurs = varde('aiResurs');
       if (nyckel) x.nyckel = nyckel;
       x.modell = modell;
@@ -21605,12 +21976,12 @@ var NYHETER = [
     },
     'ai-konfig-bort': function () {
       if (!window.confirm('Ta bort dina uppgifter för den här AI-tjänsten från webbläsaren?')) return;
-      var t = K.aiTjanstFor(store.forening), k = aiKonfig(); delete k[t]; sparaAiKonfig(k); visa('Uppgifterna är borttagna.'); render();
+      var t = K.aiTjanstFor(foreningInst()), k = aiKonfig(); delete k[t]; sparaAiKonfig(k); visa('Uppgifterna är borttagna.'); render();
     },
     'ai-testa': function () {
-      visa('Testar ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' …');
+      visa('Testar ' + K.aiTjanstNamn(K.aiTjanstFor(foreningInst())) + ' …');
       aiSvar({ system: 'Svara kort.', text: 'Svara med ordet ok i fältet text.', schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false }, maxTokens: 200 })
-        .then(function () { visa('Anslutningen fungerar. ' + K.aiTjanstNamn(K.aiTjanstFor(store.forening)) + ' svarade.'); }, function (err) { visa(claudeFel(err), true); });
+        .then(function () { visa('Anslutningen fungerar. ' + K.aiTjanstNamn(K.aiTjanstFor(foreningInst())) + ' svarade.'); }, function (err) { visa(claudeFel(err), true); });
     },
     'ai-kopiera': function (t) {
       var el = document.getElementById('ai-' + t.dataset.nyckel);
@@ -22086,6 +22457,12 @@ var NYHETER = [
       var m = odNu.delade[Number(t.dataset.index)];
       sattStatus('Hämtar bokföringen…');
       valjDeladMapp(m).then(function () {
+        if (odNu.nyUppsatt) {
+          odNu.nyUppsatt = false;
+          vy = 'oversikt';
+          visa('Plätt är uppsatt i mappen ' + (od.rot || od.mapp).sokvag + '. Du är systemadministratör och kassör. Bjud in de andra under Inställningar, År och arkiv, Roller och skrivrätt, och utse en reservadministratör.');
+          return;
+        }
         vy = 'rapporter';
         visa('Mappen är öppnad för läsning. Du kan se rapporter, verifikationer och underlag men inte ändra något.');
       }).catch(function (err) { od.mapp = null; od.lage = null; sparaOd(); visa(err.message, true); });
