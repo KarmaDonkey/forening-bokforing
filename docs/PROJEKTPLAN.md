@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Förberedda svar i demons Fråga Plätt (testversion 2.5-test.1)
+
+- `DEMO_CHATTSVAR` i kärnan: förberedda svar på vanliga frågor (årsmöte, kvitto, faktura, bidrag, LOK-stöd, uppvisning, pengar, betalningar, ny medlem, protokoll) med steg och en knapp till rätt sida. Andra frågor får beskedet att svaren i demon är förberedda. Tester i `tester/demo.test.mjs`.
+
 ## Släppt: 2.4 (2026-12-03)
 
 - Huvudversionen får 2.4-test.1: Klistra in under Läs in, också på mobilen.
