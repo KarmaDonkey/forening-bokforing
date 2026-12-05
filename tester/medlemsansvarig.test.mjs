@@ -18,7 +18,9 @@ function register() {
 
 test('registernivå per roll', () => {
   assert.equal(K.registerNiva(['kassor']), 'full');
-  assert.equal(K.registerNiva(['admin']), 'full');
+  // Systemadministratören läser registret men ändrar det inte; det gör kassören och medlemsansvarig.
+  assert.equal(K.registerNiva(['admin']), 'las');
+  assert.equal(K.registerNiva(['admin', 'kassor']), 'full');
   assert.equal(K.registerNiva(['bokforare']), 'full');
   assert.equal(K.registerNiva(['medlemsansvarig']), 'medlemmar');
   assert.equal(K.registerNiva(['ordforande', 'medlemsansvarig']), 'medlemmar');
