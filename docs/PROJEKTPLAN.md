@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Flytt till föreningens Microsoft 365 (testversion 2.7-test.2)
+
+- Flyttkarta: `samlaFilreferenser`, `relativSokvag`, `nyFlyttkarta`, `lasFlyttkarta`, `flyttVantar` och `ersattFilreferenser` i kärnan. Förbered flytten (Inställningar, År och arkiv, OneDrive) sparar `Plätt flyttkarta.json` i huvudmappen med sökvägen för varje fil och mapp som data pekar på (underlag, kvitton, logotyp, protokoll, bilagor, årsrapporter, mapparna i rollfilen). På det nya kontot visar Översikt Bokföringen har flyttats hit; Koppla om filerna rättar först mapparna och bokföringen, hämtar sedan register och styrelsens material från de nya mapparna och kopplar om deras filer. Registret och styrelsen hämtas inte medan en flytt väntar.
+- Förvaltare (`forvaltare()`): ägaren, eller systemadministratören med skrivrätt i en delad huvudmapp. Får sköta mapparna (rollfil, styrelsens mapp, sökvägar, flytt). En delad huvudmapp känns igen i `valjDeladMapp` (bokföringen i undermappen Bokföring).
+- Gäster: `katalogFranToken` sparar föreningens katalog vid inloggning med Microsoft 365, inbjudningslänken får `k`, och den inbjudna loggar in via `odAuktoritet('gast', katalog)`. `kontoFranMe` läser ut en gästs e-post ur `#EXT#`-namnet. Inte provat mot riktig Microsoft 365.
+- Provat med en låtsad OneDrive (två konton): förberedelse, kopiering med nya id:n, omkoppling som förvaltare och val av delad huvudmapp. Tester i `tester/flytt.test.mjs`.
+
 ## QR-kod till demon (testversion 2.7-test.1)
 
 - Knappen QR-kod i demons banner visar en QR-kod till huvudversionens demo (`demoAdress`, också från testversionen), med Kopiera länken och Dela. Tester i `tester/demo.test.mjs`.
@@ -657,7 +664,7 @@ Bokföringslagen 5 kap. 11 § och BFNAR 2013:2 kapitel 9 kräver systemdokumenta
 
 ## Kommande
 
-- **Flytt till föreningens Microsoft 365 (beslut 2026-12-05, nästa större arbete).** Föreningen har Microsoft 365 för ideella föreningar men ingen SharePoint-webbplats eller Teams, och ska inte behöva sätta upp det.
+- **Flytt till föreningens Microsoft 365 (beslut 2026-12-05; byggt i 2.7-test.2, se ovan).** Föreningen har Microsoft 365 för ideella föreningar men ingen SharePoint-webbplats eller Teams, och ska inte behöva sätta upp det.
   - Upplägg: mappen *Föreningsadministration* ligger i OneDrive för ett lagringskonto i föreningen (t.ex. `bokforing@…`, gratislicens) som ingen loggar in med till vardags. Mappen delas med kassören (eget konto i föreningen) och med två personer som behåller sina privata Microsoft-konton och bjuds in som gäster. Vid byte av kassör flyttas inget; mappen delas med den nya och slutar delas med den gamla.
   - Bygga, i testversionen:
     1. Flyttguide *Flytta bokföringen till ett annat konto*: säkerhetskopia, instruktion för att kopiera mappen, val av den nya mappen och omkoppling av alla filer (underlag, kvitton, underskrivna protokoll, årsrapporter, logotyp) efter sökväg (`odMal` m.m.), eftersom kopior får nya id:n. Rapport över det som inte hittas. Används nu (privat OneDrive → `bokforing@`) och finns kvar vid behov.

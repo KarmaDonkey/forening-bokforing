@@ -713,6 +713,14 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.7-test.2', datum: '2026-12-06',
+    nyheter: [
+      'Inbjudningar från föreningens Microsoft 365: den som har ett privat Microsoft-konto loggar in som gäst via föreningen, med sitt vanliga konto och lösenord. Inga nya konton behövs.',
+      'Flytta till ett annat konto, till exempel från ett privat OneDrive till föreningens Microsoft 365: under Inställningar, År och arkiv, OneDrive sparar Förbered flytten var varje fil ligger. När mappen har kopierats till det nya kontot kopplar Plätt om alla underlag, protokoll, bilagor, årsrapporter och mappar med ett tryck.',
+      'Mapparna kan ägas av ett konto som ingen loggar in med till vardags, till exempel föreningens lagringskonto. Systemadministratören som har fått hela mappen delad med sig kan sköta den som om den vore ägare.'
+    ]
+  },
+  {
     version: '2.7-test.1', datum: '2026-12-05',
     nyheter: [
       'Demon: knappen QR-kod i den gula bannern visar en QR-kod till demon. Andra kan skanna den med mobilkameran och få en egen demo i sin telefon. Rutan har också Kopiera länken och Dela.'
@@ -8394,7 +8402,40 @@ var NYHETER = [
   // Privata Microsoft-konton (Outlook.com, Hotmail) loggar in via 'consumers'. Föreningar med Microsoft 365
   // har jobb- eller skolkonton och loggar in via 'organizations'. Föreningens avsändaradress kan vara vilken som helst.
   var KONTOTYPER = { privat: 'consumers', forening: 'organizations', alla: 'common' };
-  function odAuktoritet(typ) { return 'https://login.microsoftonline.com/' + (KONTOTYPER[typ] || 'consumers'); }
+  // gast: ett privat Microsoft-konto som är inbjudet som gäst i föreningens Microsoft 365 loggar in via föreningens katalog.
+  function odAuktoritet(typ, katalog) {
+    if (typ === 'gast' && /^[0-9a-f-]{36}$/i.test(String(katalog || ''))) return 'https://login.microsoftonline.com/' + katalog;
+    return 'https://login.microsoftonline.com/' + (KONTOTYPER[typ] || 'consumers');
+  }
+  // Föreningens katalog (tenant) ur en åtkomstnyckel från Microsoft 365, för inbjudningslänken till gäster.
+  function katalogFranToken(token) {
+    try {
+      var del = String(token || '').split('.')[1];
+      if (!del) return null;
+      del = del.replace(/-/g, '+').replace(/_/g, '/');
+      var tecken = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', bitar = 0, varde = 0, json = '';
+      for (var i = 0; i < del.length; i++) {
+        var v = tecken.indexOf(del[i]);
+        if (v < 0) continue;
+        varde = (varde << 6) | v; bitar += 6;
+        if (bitar >= 8) { bitar -= 8; json += String.fromCharCode((varde >> bitar) & 255); }
+      }
+      var tid = JSON.parse(json).tid;
+      // Privata Microsoft-konton har en egen gemensam katalog; den ska aldrig hamna i en inbjudan.
+      return /^[0-9a-f-]{36}$/i.test(tid || '') && tid !== '9188040d-6c67-4c5b-b112-36a304b66dad' ? tid : null;
+    } catch (e) { return null; }
+  }
+  // Kontot ur /me. En gäst har ett internt namn som namn_gmail.com#EXT#@foreningen.onmicrosoft.com: e-posten läses ut.
+  function kontoFranMe(me) {
+    me = me || {};
+    var upn = String(me.userPrincipalName || '');
+    if (/#EXT#/i.test(upn)) {
+      if (me.mail) return String(me.mail).toLowerCase();
+      var fore = upn.split(/#EXT#/i)[0], i = fore.lastIndexOf('_');
+      if (i > 0) return (fore.slice(0, i) + '@' + fore.slice(i + 1)).toLowerCase();
+    }
+    return upn || me.mail || me.displayName || 'Microsoft-konto';
+  }
   var AVSANDARE_OMFANG = 'Mail.Send User.Read offline_access';
   // Microsofts felkoder vid inloggning, översatta till vad föreningen kan göra.
   function inloggningsfelText(fel, beskrivning, typ) {
@@ -8647,6 +8688,64 @@ var NYHETER = [
   }
 
   // Sökvägen från OneDrive-roten, ur parentReference.path ("/drive/root:/Kimmy/Capoeira") och namnet.
+  // ---------- Flytt till ett annat konto ----------
+  // När mapparna kopieras till ett annat OneDrive får alla filer nya id:n. Plätt sparar därför var varje fil
+  // ligger (en flyttkarta) innan flytten, och kopplar om id:na efter sökvägarna på den nya platsen.
+  // Referenserna: objekt med odId (underlag, kvitton, protokoll, bilagor, årsrapporter), objekt med { driveId, id }
+  // (mappar i rollfilen) och föreningens logoOdId.
+  var FLYTTKARTA = 'Plätt flyttkarta.json', FLYTTFORMAT = 'platt-flyttkarta';
+  function samlaFilreferenser(data) {
+    var ut = [], sett = {};
+    var lagg = function (id, driveId, typ) { if (!id || sett[id]) return; sett[id] = true; ut.push({ id: String(id), driveId: driveId || null, typ: typ }); };
+    (function gaIgenom(x) {
+      if (!x || typeof x !== 'object') return;
+      if (Array.isArray(x)) { x.forEach(gaIgenom); return; }
+      if (typeof x.odId === 'string' && x.odId) lagg(x.odId, x.driveId, 'fil');
+      if (typeof x.logoOdId === 'string' && x.logoOdId) lagg(x.logoOdId, null, 'fil');
+      if (typeof x.driveId === 'string' && typeof x.id === 'string' && x.driveId && x.id && !('odId' in x)) lagg(x.id, x.driveId, 'mapp');
+      Object.keys(x).forEach(function (k) { gaIgenom(x[k]); });
+    })(data);
+    return ut;
+  }
+  // Sökvägen relativt huvudmappen, eller null om filen ligger utanför den.
+  function relativSokvag(rotSokvag, fullSokvag) {
+    var rot = String(rotSokvag || '').replace(/^\/+|\/+$/g, ''), full = String(fullSokvag || '').replace(/^\/+|\/+$/g, '');
+    if (!full || !rot || full === rot) return full === rot && full ? '' : null;
+    return full.indexOf(rot + '/') === 0 ? full.slice(rot.length + 1) : null;
+  }
+  function nyFlyttkarta(o) {
+    return { format: FLYTTFORMAT, skapad: o.tid || null, av: String(o.av || ''), version: String(o.version || ''),
+      fran: { driveId: o.driveId || '', rotId: o.rotId || '', rot: o.rot || '' }, poster: (o.poster || []).slice(), utanfor: (o.utanfor || []).slice(), klar: null };
+  }
+  function lasFlyttkarta(d) {
+    if (!d || d.format !== FLYTTFORMAT || !Array.isArray(d.poster) || !d.fran) throw BokforingsFel(FLYTTKARTA + ' har ett okänt format.');
+    return d;
+  }
+  // Har kartan flyttats hit från ett annat konto och inte kopplats om än?
+  function flyttVantar(karta, rot) {
+    return !!(karta && !karta.klar && rot && (karta.fran.driveId !== rot.driveId || karta.fran.rotId !== rot.id));
+  }
+  // Byter gamla id:n mot nya i en kopia av datan. nya = { gammaltId: { id, driveId, webUrl } }.
+  function ersattFilreferenser(data, nya) {
+    var antal = 0;
+    var kopia = (function by(x) {
+      if (!x || typeof x !== 'object') return x;
+      if (Array.isArray(x)) return x.map(by);
+      var y = {};
+      Object.keys(x).forEach(function (k) { y[k] = by(x[k]); });
+      if (typeof y.odId === 'string' && nya[y.odId]) {
+        var n = nya[y.odId]; y.odId = n.id; antal++;
+        if ('driveId' in y) y.driveId = n.driveId;
+        if ('webUrl' in y && n.webUrl) y.webUrl = n.webUrl;
+      } else if (typeof y.driveId === 'string' && typeof y.id === 'string' && nya[y.id] && !('odId' in y)) {
+        var m = nya[y.id]; y.id = m.id; y.driveId = m.driveId; antal++;
+      }
+      if (typeof y.logoOdId === 'string' && nya[y.logoOdId]) { y.logoOdId = nya[y.logoOdId].id; antal++; }
+      return y;
+    })(data);
+    return { data: kopia, antal: antal };
+  }
+
   function sokvagFranGraf(path, namn) {
     var i = String(path || '').indexOf('root:');
     var bas = i < 0 ? '' : String(path).slice(i + 5);
@@ -9516,6 +9615,7 @@ var NYHETER = [
     kopplaVerTillBidrag: kopplaVerTillBidrag, slappVerFranBidrag: slappVerFranBidrag, bidragsredovisning: bidragsredovisning, aterrapportUppdrag: aterrapportUppdrag,
     rollOversikt: rollOversikt, ROLLKOLUMNER: ROLLKOLUMNER, registerNiva: registerNiva, avforTillatet: avforTillatet, loggaRegister: loggaRegister,
     angraRegister: angraRegister, rensaRegisterlogg: rensaRegisterlogg, registerandringarSedan: registerandringarSedan, slaIhopRegister: slaIhopRegister,
+    FLYTTKARTA: FLYTTKARTA, samlaFilreferenser: samlaFilreferenser, relativSokvag: relativSokvag, nyFlyttkarta: nyFlyttkarta, lasFlyttkarta: lasFlyttkarta, flyttVantar: flyttVantar, ersattFilreferenser: ersattFilreferenser,
     LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet, arbeteRaknas: arbeteRaknas, startAktivitet: startAktivitet,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
     noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
@@ -9599,7 +9699,7 @@ var NYHETER = [
     utskickMall: utskickMall,
     whatsappText: whatsappText,
     mailtoMangaLank: mailtoMangaLank,
-    odAuktoritet: odAuktoritet,
+    odAuktoritet: odAuktoritet, katalogFranToken: katalogFranToken, kontoFranMe: kontoFranMe,
     ROLLSTEG: ROLLSTEG,
     jamforVersion: jamforVersion,
     harMicrosoftBrevlada: harMicrosoftBrevlada,
@@ -11454,7 +11554,7 @@ var NYHETER = [
 
   var OD_NYCKEL = LSF + 'onedrive';
   // Privat Microsoft-konto (standard) eller föreningens jobb- eller skolkonto i Microsoft 365 (od.kontotyp 'forening').
-  function odAuth() { return K.odAuktoritet(od.kontotyp); }
+  function odAuth() { return K.odAuktoritet(od.kontotyp, od.katalog); }
   // .All behövs för att läsa och skriva i mappar som någon annan har delat (revisor, styrelse, bokförare).
   var OD_OMFANG = 'Files.ReadWrite.All offline_access User.Read';
   // Mejl direkt från appen är ett personligt val: då begärs också behörigheten att skicka e-post från den egna brevlådan.
@@ -11501,6 +11601,9 @@ var NYHETER = [
     if (!odNu.roller) return od.lage === 'agare';
     return odNu.roller.skrivratt === mig();
   }
+  // Förvaltar mapparna: äger dem, eller är systemadministratör med skrivrätt i en huvudmapp som delats med en
+  // (t.ex. när mapparna ägs av ett lagringskonto i föreningens Microsoft 365 och kassören har sitt eget konto).
+  function forvaltare() { return od.lage === 'agare' || (od.lage === 'medarbetare' && !!od.rot && !!odNu.roller && K.harRoll(odNu.roller, mig(), 'admin')); }
   function lasLage() { return !!revision || (DEMO && !kanSkriva()) || (odAnslutet() && !kanSkriva()); }
   function omdirigering() { return location.origin + location.pathname; }
 
@@ -11735,6 +11838,8 @@ var NYHETER = [
 
   function inbjudningslank() {
     var data = { d: od.mapp.driveId, i: od.mapp.id, n: od.mapp.namn, f: store.forening.namn || '' };
+    // Mappen ligger i föreningens Microsoft 365: den inbjudna loggar in som gäst via föreningens katalog.
+    if (od.katalog && (od.kontotyp === 'forening' || od.kontotyp === 'gast')) data.k = od.katalog;
     return omdirigering() + '#inbjudan=' + b64url(new TextEncoder().encode(JSON.stringify(data)).buffer);
   }
 
@@ -11772,7 +11877,7 @@ var NYHETER = [
     var post = await graf('/drives/' + inst.mapp.driveId + '/items/' + inst.mapp.id, { tillat: [403, 404] });
     if (typeof post === 'number') return null;
     od.mapp = inst.mapp;
-    od.rot = inst.lage === 'lasare' ? null : (inst.rot || null);
+    od.rot = inst.rot || null;
     od.lage = inst.lage === 'lasare' || inst.lage === 'medarbetare' ? inst.lage : 'agare';
     od.eTag = null; od.senast = null; od.regETag = null;
     sparaOd();
@@ -11817,7 +11922,9 @@ var NYHETER = [
     }
     await tokenAnrop({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: omdirigering(), code_verifier: sparad.verifierare });
     var jag = await graf('/me');
-    od.konto = jag.userPrincipalName || jag.mail || jag.displayName || 'Microsoft-konto';
+    od.konto = K.kontoFranMe(jag);
+    // Den som loggar in med föreningens Microsoft 365 får föreningens katalog sparad, så att inbjudningar kan gå till gäster.
+    if (od.kontotyp === 'forening') { var kat = K.katalogFranToken(odNu.token); if (kat) od.katalog = kat; }
     if (od.last) {
       // Låst app: samma person fortsätter. Ett annat konto börjar från början, utan föreningens data på enheten.
       var sammaKonto = String(od.last.konto || '').toLowerCase() === mig();
@@ -11874,11 +11981,26 @@ var NYHETER = [
   }
 
   async function valjDeladMapp(m) {
-    od.mapp = { driveId: m.driveId, id: m.id, namn: m.namn, sokvag: m.namn + (m.agare ? ' (delad av ' + m.agare + ')' : '') };
+    var visas = m.namn + (m.agare ? ' (delad av ' + m.agare + ')' : '');
+    od.rot = null;
+    od.mapp = { driveId: m.driveId, id: m.id, namn: m.namn, sokvag: visas };
+    // Hela huvudmappen kan vara delad (t.ex. från föreningens lagringskonto): bokföringen ligger då i undermappen.
+    var direkt = await graf('/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(DATAFIL) + ':', { tillat: [403, 404] });
+    if (typeof direkt === 'number') {
+      for (var i = 0; i < 2; i++) {
+        var dnamn = [DATAMAPP, GAMMAL_DATAMAPP][i];
+        var under = await graf('/drives/' + m.driveId + '/items/' + m.id + ':/' + enc(dnamn) + ':', { tillat: [403, 404] });
+        if (typeof under !== 'number' && under.folder) {
+          od.rot = { driveId: m.driveId, id: m.id, namn: m.namn, sokvag: visas };
+          od.mapp = { driveId: m.driveId, id: under.id, namn: dnamn, sokvag: visas + '/' + dnamn };
+          break;
+        }
+      }
+    }
     od.lage = 'lasare';
-    od.eTag = null; od.senast = null;
+    od.eTag = null; od.senast = null; odNu.mappar = {};
     sparaOd();
-    sparaAppinstallningar({ mapp: od.mapp, lage: 'lasare' }).catch(function () { /* frivilligt */ });
+    sparaAppinstallningar({ mapp: od.mapp, rot: od.rot, lage: 'lasare' }).catch(function () { /* frivilligt */ });
     await forstaSynk();
   }
 
@@ -11975,9 +12097,111 @@ var NYHETER = [
     }
     throw new Error(text);
   }
+  // ---------- Flytt till ett annat konto ----------
+  function flyttBas() { return od.rot || od.mapp; }
+  function flyttData() { return { bokforing: bokforingsdata(), register: store.medlemsregister, styrelse: styrData(), uppdrag: uppData(), roller: odNu.roller, od: { regMapp: od.regMapp || null, styrMapp: od.styrMapp || null, styrRot: od.styrRot || null } }; }
+  // Kör uppgifterna några åt gången, så att hundratals filer inte ger hundratals samtidiga anrop.
+  async function iOmgangar(lista, fn, steg) {
+    var ut = new Array(lista.length), i = 0;
+    async function arbetare() { while (i < lista.length) { var j = i++; ut[j] = await fn(lista[j], j); if (steg) steg(j + 1, lista.length); } }
+    await Promise.all([arbetare(), arbetare(), arbetare(), arbetare()]);
+    return ut;
+  }
+  var flyttStatus = null;
+  function flyttSteg(t) { flyttStatus = t; var el = document.getElementById('flyttStatus'); if (el) el.textContent = t; }
+  // På det gamla kontot: var varje fil ligger, relativt huvudmappen, sparas i Plätt flyttkarta.json i huvudmappen.
+  async function forberedFlytt() {
+    if (!forvaltare()) throw new Error('Bara den som förvaltar mapparna kan förbereda en flytt.');
+    flyttSteg('Sparar det senaste…');
+    await synkaUpp().catch(function () { /* försöker ändå */ });
+    var bas = flyttBas();
+    var basMeta = await graf('/drives/' + bas.driveId + '/items/' + bas.id + '?$select=id,name,parentReference');
+    var basSok = K.sokvagFranGraf(basMeta.parentReference && basMeta.parentReference.path, basMeta.name);
+    var refs = K.samlaFilreferenser(flyttData());
+    var poster = [], utanfor = [];
+    await iOmgangar(refs, async function (ref) {
+      var meta = await graf('/drives/' + (ref.driveId || bas.driveId) + '/items/' + ref.id + '?$select=id,name,parentReference', { tillat: [403, 404] });
+      if (typeof meta === 'number') { utanfor.push({ id: ref.id, orsak: 'finns inte' }); return; }
+      var rel = K.relativSokvag(basSok, K.sokvagFranGraf(meta.parentReference && meta.parentReference.path, meta.name));
+      if (rel == null || rel === '') utanfor.push({ id: ref.id, orsak: 'utanför huvudmappen', namn: meta.name });
+      else poster.push({ id: ref.id, sokvag: rel, typ: ref.typ });
+    }, function (n, av) { flyttSteg('Letar upp filerna: ' + n + ' av ' + av + '…'); });
+    var karta = K.nyFlyttkarta({ tid: new Date().toISOString(), av: mig(), version: VERSIONER[0].version, driveId: bas.driveId, rotId: bas.id, rot: basSok, poster: poster, utanfor: utanfor });
+    flyttSteg('Sparar flyttkartan…');
+    await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(K.FLYTTKARTA) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(karta, null, 1) });
+    flyttStatus = null;
+    return karta;
+  }
+  // På det nya kontot: finns en flyttkarta från ett annat konto som inte har kopplats om?
+  async function kollaFlytt() {
+    odNu.flytt = null;
+    if (!odAnslutet()) return;
+    var bas = flyttBas();
+    var res = await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(K.FLYTTKARTA) + ':/content', { tillat: [403, 404], ra: true });
+    if (typeof res === 'number') return;
+    var karta = K.lasFlyttkarta(await res.json());
+    if (K.flyttVantar(karta, bas)) odNu.flytt = karta;
+  }
+  // Slår upp varje sökväg på den nya platsen och byter till de nya id:na. Först mapparna och bokföringen, sedan
+  // hämtas registret och styrelsens material från de nya mapparna, och till sist kopplas filerna i dem om.
+  async function kopplaOmFlytt() {
+    var karta = odNu.flytt;
+    if (!karta) return null;
+    if (!forvaltare()) throw new Error('Bara den som förvaltar mapparna kan koppla om filerna.');
+    var bas = flyttBas(), nya = {}, saknas = [];
+    await iOmgangar(karta.poster, async function (p) {
+      var item = await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(p.sokvag) + ':?$select=id,webUrl,parentReference', { tillat: [403, 404] });
+      if (typeof item === 'number') saknas.push(p.sokvag);
+      else nya[p.id] = { id: item.id, driveId: (item.parentReference && item.parentReference.driveId) || bas.driveId, webUrl: item.webUrl || null };
+    }, function (n, av) { flyttSteg('Kopplar om filerna: ' + n + ' av ' + av + '…'); });
+    flyttSteg('Sparar bokföringen och rollerna…');
+    var ers = function (x) { return K.ersattFilreferenser(x, nya).data; };
+    var b = ers(bokforingsdata());
+    Object.keys(b).forEach(function (k) { store[k] = b[k]; });
+    var mappar = ers({ regMapp: od.regMapp || (odNu.roller && odNu.roller.regMapp) || null, styrMapp: od.styrMapp || (odNu.roller && odNu.roller.styrMapp) || null, styrRot: od.styrRot || (odNu.roller && odNu.roller.styrRot) || null });
+    ['regMapp', 'styrMapp', 'styrRot'].forEach(function (k) { od[k] = mappar[k] ? Object.assign({}, mappar[k], k === 'styrRot' ? {} : { for: od.mapp.id }) : null; });
+    od.regETag = null; odNu.mappar = {};
+    sparaOd(); spara();
+    if (odNu.roller) await sparaRoller(ers(odNu.roller));
+    sparaAppinstallningar({ mapp: od.mapp, rot: od.rot, regMapp: od.regMapp }).catch(function () { /* frivilligt */ });
+    // Registret och styrelsens material från de nya mapparna, sedan deras filer.
+    odNu.flytt = null;
+    flyttSteg('Hämtar registret och styrelsens material…');
+    await efterBokforing();
+    if (store.medlemsregister) { store.medlemsregister = ers(store.medlemsregister); spara(); }
+    if (styrBeh('styr') === 'write') andraStyr('styr', ers(styrData()), false);
+    if (styrBeh('upp') === 'write') andraStyr('upp', ers(uppData()), false);
+    var klar = Object.assign({}, karta, { klar: { tid: new Date().toISOString(), av: mig(), driveId: bas.driveId, rotId: bas.id, kopplade: Object.keys(nya).length, saknas: saknas } });
+    await graf('/drives/' + bas.driveId + '/items/' + bas.id + ':/' + enc(K.FLYTTKARTA) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(klar, null, 1) });
+    flyttStatus = null;
+    await synkaUpp().catch(function () { /* nästa gång */ });
+    return { kopplade: Object.keys(nya).length, saknas: saknas, utanfor: karta.utanfor || [] };
+  }
+  function flyttKort() {
+    if (!odNu.flytt) return '';
+    var k = odNu.flytt;
+    return '<div class="card" style="border-left:4px solid var(--guld)"><h3 style="margin-top:0">Bokföringen har flyttats hit</h3>' +
+      '<p style="margin-top:0">Mapparna kopierades från ett annat konto' + (k.skapad ? ' (' + esc(lokalTid(k.skapad)) + ')' : '') + '. Filerna har fått nya id:n i OneDrive, så Plätt behöver koppla om ' + k.poster.length + ' filer och mappar efter deras plats i mappen.</p>' +
+      (forvaltare() ? '<div class="row"><button class="btn btn-small" data-action="flytt-koppla"' + (flyttStatus ? ' disabled' : '') + '>Koppla om filerna</button><span id="flyttStatus" class="faint">' + esc(flyttStatus || '') + '</span></div>'
+        : '<p class="faint" style="margin-bottom:0">Systemadministratören behöver logga in och koppla om filerna. Tills dess går underlagen inte att öppna.</p>') + '</div>';
+  }
+  function flyttaKontoHtml() {
+    if (lasLage() || !forvaltare()) return '';
+    return '<details style="margin:8px 0"><summary>Flytta till ett annat konto</summary>' +
+      '<p class="faint">Till exempel från ditt privata OneDrive till föreningens Microsoft 365. Filerna får nya id:n när de kopieras, så Plätt sparar först var varje fil ligger.</p><ol class="faint">' +
+      '<li>Spara en säkerhetskopia under Säkerhetskopia och export nedan.</li>' +
+      '<li>Tryck på <strong>Förbered flytten</strong>. Plätt sparar <em>' + esc(K.FLYTTKARTA) + '</em> i ' + esc(flyttBas().namn) + '.</li>' +
+      '<li>Ladda ner hela mappen <strong>' + esc(flyttBas().namn) + '</strong> från OneDrive på webben och ladda upp den i det nya kontots OneDrive.</li>' +
+      '<li>Dela den nya mappen med dem som ska använda Plätt, med rätt att redigera.</li>' +
+      '<li>Logga in i Plätt med det nya kontot, eller med ett konto som mappen är delad med, och välj den nya mappen. Plätt ser flyttkartan och kopplar om filerna med ett tryck.</li>' +
+      '<li>Låt den gamla mappen vara kvar några veckor innan du tar bort den.</li></ol>' +
+      '<div class="row"><button class="btn btn-secondary btn-small" data-action="flytt-forbered"' + (flyttStatus ? ' disabled' : '') + '>Förbered flytten</button><span id="flyttStatus" class="faint">' + esc(flyttStatus || '') + '</span></div></details>';
+  }
+
   async function hamtaFranOneDrive() {
     await kontrolleraTestmapp(true);
     await hamtaBokforing();
+    await kollaFlytt().catch(function () { /* frivilligt */ });
     await efterBokforing();
   }
 
@@ -12035,9 +12259,9 @@ var NYHETER = [
   function iRegMappen() { return '/drives/' + od.regMapp.driveId + '/items/' + od.regMapp.id + ':/' + enc(REGFIL) + ':'; }
 
   async function sakerstallRegMapp() {
-    if (od.lage !== 'agare') {
-      // Den som har fått bokföringen delad hittar registret via rollfilen, om det har delats med hen.
-      if (odNu.roller && odNu.roller.regMapp) { od.regMapp = Object.assign({}, odNu.roller.regMapp, { for: od.mapp.id }); return; }
+    // Den som har fått mapparna delade hittar registret via rollfilen. En förvaltare som inte äger mapparna gör likadant.
+    if (od.lage !== 'agare' && odNu.roller && odNu.roller.regMapp) { od.regMapp = Object.assign({}, odNu.roller.regMapp, { for: od.mapp.id }); return; }
+    if (!forvaltare()) {
       throw new Error('Medlemsregistret är inte delat med dig.');
     }
     if (od.regMapp && od.regMapp.for === od.mapp.id) return;
@@ -12213,7 +12437,7 @@ var NYHETER = [
   }
 
   async function uppdateraRollfilMed(andring) {
-    if (od.lage !== 'agare' || !odNu.roller) return;
+    if (!forvaltare() || !odNu.roller) return;
     var f = odNu.roller;
     if (!Object.keys(andring).some(function (k) { return JSON.stringify(f[k] || null) !== JSON.stringify(andring[k]); })) return;
     await sparaRoller(Object.assign({}, f, andring)).catch(function () { /* nästa gång */ });
@@ -12223,7 +12447,7 @@ var NYHETER = [
     if (odNu.roller && odNu.roller.styrRot && (!od.styrRot || od.styrRot.id !== odNu.roller.styrRot.id)) { od.styrRot = Object.assign({}, odNu.roller.styrRot); sparaOd(); }
     if (od.styrMapp && od.styrMapp.for === od.mapp.id) return;
     if (odNu.roller && odNu.roller.styrMapp) { od.styrMapp = Object.assign({}, odNu.roller.styrMapp, { for: od.mapp.id }); sparaOd(); return; }
-    if (od.lage !== 'agare') throw new Error('Styrelsens mapp är inte delad med dig.');
+    if (!forvaltare()) throw new Error('Styrelsens mapp är inte delad med dig.');
     var foralder, namn;
     if (od.rot) {
       // Styrelsearbete med appens filer i en egen undermapp, och Möten för protokoll och handlingar.
@@ -12524,7 +12748,7 @@ var NYHETER = [
 
   // Den verkliga platsen i OneDrive. Äldre versioner sparade ibland bara mappens namn som sökväg.
   async function uppdateraSokvagar() {
-    if (!odAnslutet() || od.lage !== 'agare') return;
+    if (!odAnslutet() || !forvaltare()) return;
     var bas = od.rot || od.mapp;
     var meta = await graf('/drives/' + bas.driveId + '/items/' + bas.id + '?$select=id,name,parentReference');
     var sok = K.sokvagFranGraf(meta.parentReference && meta.parentReference.path, meta.name);
@@ -12545,7 +12769,7 @@ var NYHETER = [
   async function samlaIAdministration(sokvag, opt) {
     sokvag = String(sokvag || '').replace(/^\/+|\/+$/g, '');
     if (!sokvag) throw new Error('Skriv sökvägen till den nya mappen, t.ex. ' + forslagAdministration() + '.');
-    if (od.lage !== 'agare') throw new Error('Bara den som äger mapparna kan flytta dem.');
+    if (!forvaltare()) throw new Error('Bara den som äger mapparna kan flytta dem.');
     if (odNu.konflikt || odNu.regKonflikt) throw new Error('Lös krocken med OneDrive först.');
     var gammalSokvag = (od.mapp.sokvag || '').replace(/\/+$/, '');
     if (gammalSokvag && (sokvag === gammalSokvag || sokvag.indexOf(gammalSokvag + '/') === 0)) throw new Error('Den nya mappen kan inte ligga i bokföringsmappen.');
@@ -12642,7 +12866,7 @@ var NYHETER = [
   async function flyttaSamladMapp(sokvag, opt) {
     sokvag = String(sokvag || '').replace(/^\/+|\/+$/g, '');
     if (!od.rot || !od.styrRot) throw new Error('Samla mapparna först.');
-    if (od.lage !== 'agare') throw new Error('Bara den som äger mapparna kan flytta dem.');
+    if (!forvaltare()) throw new Error('Bara den som äger mapparna kan flytta dem.');
     if (!sokvag) throw new Error('Skriv vart mappen ska flyttas, t.ex. Föreningen/' + ADMMAPP + '.');
     if (sokvag === od.rot.sokvag) throw new Error('Mappen ligger redan i ' + sokvag + '.');
     if (sokvag.indexOf(od.rot.sokvag + '/') === 0) throw new Error('Mappen kan inte flyttas in i sig själv.');
@@ -14683,7 +14907,8 @@ var NYHETER = [
     var inbjudan = lasInbjudan();
     if (inbjudan && location.protocol !== 'file:') {
       return '<div class="card"><h2 style="margin-top:0">Inbjudan att läsa bokföringen</h2>' +
-        '<p>Du har bjudits in att läsa bokföringen' + (inbjudan.f ? ' för <strong>' + esc(inbjudan.f) + '</strong>' : '') + '. Logga in med det Microsoft-konto som mappen har delats med.</p>' +
+        '<p>Du har bjudits in till bokföringen' + (inbjudan.f ? ' för <strong>' + esc(inbjudan.f) + '</strong>' : '') + '. Logga in med det Microsoft-konto som mappen har delats med.' +
+          (inbjudan.k ? ' Mappen ligger i föreningens Microsoft 365. Du loggar in med ditt vanliga Microsoft-konto, och första gången ber Microsoft dig godkänna föreningens inbjudan.' : '') + '</p>' +
         '<div class="row"><button class="btn" data-action="od-logga-in">Logga in med Microsoft</button>' +
         '<button class="btn btn-secondary btn-small" data-action="avbryt-inbjudan">Avbryt</button></div></div>';
     }
@@ -15604,11 +15829,11 @@ var NYHETER = [
         '<h3>Appens mapp i min OneDrive</h3><p class="faint" style="margin:0">Skriv sökvägen från OneDrive-roten, med snedstreck mellan mapparna. Använd en egen mapp för appen, till exempel <em>Föreningen/Föreningsbokföring</em>. ' +
         'Appen skapar tre undermappar där: <em>' + esc(DATAMAPP) + '</em>, <em>' + esc(REGMAPP) + '</em> och <em>' + esc(STYRARBETE) + '</em>, och delar dem efter rollerna. Har appen redan använt mappen hittar den bokföringen där.</p>' +
         '<div class="row" style="margin-top:6px"><input id="odSokvag" placeholder="t.ex. Föreningen/' + esc(ADMMAPP) + '" style="max-width:420px"><button class="btn btn-small" data-action="od-valj-mapp">Använd mappen</button></div>' +
-        '<h3>En mapp som delats med mig (läsning, t.ex. för revisorn)</h3>';
+        '<h3>En mapp som delats med mig</h3><p class="faint" style="margin-top:0">Till exempel föreningens mapp i Microsoft 365, eller bokföringen som revisorn ska läsa. Vad du får göra styrs av din roll.</p>';
       if (odNu.delade) {
         html += odNu.delade.length ? odNu.delade.map(function (m, i) {
           return '<div class="row" style="margin:4px 0"><span>' + esc(m.namn) + (m.agare ? ' <span class="faint">delad av ' + esc(m.agare) + '</span>' : '') + '</span>' +
-            '<button class="btn btn-secondary btn-small" data-action="od-valj-delad" data-index="' + i + '">Öppna för läsning</button></div>';
+            '<button class="btn btn-secondary btn-small" data-action="od-valj-delad" data-index="' + i + '">Öppna</button></div>';
         }).join('') : '<p class="faint">Inga mappar är delade med dig.</p>';
       } else {
         html += '<button class="btn btn-secondary btn-small" data-action="od-visa-delade">Visa mappar som delats med mig</button>';
@@ -15621,9 +15846,10 @@ var NYHETER = [
         ? 'Bokföringen och underlagen ligger i <strong>' + esc(od.mapp.namn) + '</strong>, medlemsregistret i <strong>' + esc(REGMAPP) + '</strong>' + (od.styrRot ? ' och styrelsens material i <strong>' + esc(STYRARBETE) + '</strong>' : '') + '. Appen delar mapparna efter rollerna. Ändringar sparas automatiskt.'
         : 'Bokföringen ligger i ' + esc(DATAFIL) + ', underlagen i årsmapparna under Bokföringsunderlag. Ändringar sparas automatiskt.') + '</p>' +
       (!lasLage() && od.regMapp && !od.rot ? '<p class="faint">Medlemsregistret ligger för sig i mappen <strong>' + esc(od.regMapp.namn) + '</strong> bredvid bokföringsmappen. Den mappen följer inte med när du delar bokföringen med revisorn.</p>' : '') +
-      (!lasLage() && od.lage === 'agare' && od.rot ? '<details style="margin:8px 0"><summary>Flytta huvudmappen</summary>' +
+      (!lasLage() && forvaltare() && od.rot ? '<details style="margin:8px 0"><summary>Flytta huvudmappen</summary>' +
         '<p class="faint">Huvudmappen ligger i <strong>' + esc(od.rot.sokvag) + '</strong>. Plätt arbetar bara i den. Vill du ha den någon annanstans i din OneDrive flyttas den som den är, med allt innehåll; inget utanför den rörs. Delningar och inbjudningar fortsätter att fungera.</p>' +
         '<div class="row"><input id="odFlyttaRot" placeholder="t.ex. Föreningen/' + esc(ADMMAPP) + '" style="max-width:420px" aria-label="Ny plats"><button class="btn btn-small" data-action="od-flytta-rot">Flytta</button></div></details>' : '') +
+      flyttaKontoHtml() +
       (odNu.regFel ? '<p class="fel">' + esc(odNu.regFel) + '</p>' : '') +
       '<div class="row"><button class="btn btn-small" data-action="od-synka">' + (lasLage() ? 'Hämta senaste' : 'Synka nu') + '</button>' +
       '<button class="btn btn-secondary btn-small" data-action="od-byt-mapp">Byt mapp</button>' +
@@ -16121,6 +16347,8 @@ var NYHETER = [
 
   async function efterBokforing() {
     await hamtaRoller().catch(function (err) { odNu.rollFel = 'Rollerna: ' + err.message; });
+    // Väntar en flytt pekar rollfilen på de gamla mapparna: registret och styrelsen hämtas först när filerna är omkopplade.
+    if (odNu.flytt) return;
     await uppdateraSokvagar().catch(function () { /* frivilligt */ });
     await hamtaRegister().catch(function (err) { odNu.regFel = 'Medlemsregistret: ' + err.message; });
     await synkaStyrelsen().catch(function (err) { odNu.styrFel = 'Styrelsen: ' + err.message; });
@@ -16984,7 +17212,7 @@ var NYHETER = [
   }
 
   function vyOversikt(ar) {
-    var html = '<h2>Översikt</h2>' + valkommenKort() + lokalKort() + komIgangKort() + rollbyteKort() + nyhetsKort() + vantarPaDig() + registerandringarKort() + bidragOversiktKort() + oversiktNyckeltal(ar);
+    var html = '<h2>Översikt</h2>' + flyttKort() + valkommenKort() + lokalKort() + komIgangKort() + rollbyteKort() + nyhetsKort() + vantarPaDig() + registerandringarKort() + bidragOversiktKort() + oversiktNyckeltal(ar);
     var rad = function (antalTxt, knapp) { return '<li><span class="bock" aria-hidden="true">!</span><div><div>' + antalTxt + '</div>' + (knapp ? '<div class="row" style="margin-top:6px">' + knapp + '</div>' : '') + '</div></li>'; };
     // Revisorn
     if (odAnslutet() && odNu.roller && K.harRoll(odNu.roller, mig(), 'revisor') && !K.kanFaSkrivratt(odNu.roller, mig())) {
@@ -17224,7 +17452,7 @@ var NYHETER = [
   function vyMotesHistorik() { return '<div id="motesHistorik">' + motesHistorikInre() + '</div>'; }
   function motesHistorikInre() {
     if (!odAnslutet()) return '';
-    if (!od.styrRot) return od.lage === 'agare' ? '<p class="faint" style="margin-top:14px">Samla appens mappar under Inställningar, År och arkiv, OneDrive, så sparas protokoll och handlingar i ' + esc(STYRARBETE + '/' + MOTEN) + ' och tidigare möten visas här.</p>' : '';
+    if (!od.styrRot) return forvaltare() ? '<p class="faint" style="margin-top:14px">Samla appens mappar under Inställningar, År och arkiv, OneDrive, så sparas protokoll och handlingar i ' + esc(STYRARBETE + '/' + MOTEN) + ' och tidigare möten visas här.</p>' : '';
     var h = odNu.motesHistorik;
     var rubrik = '<h3 style="margin-top:18px">Mappar i ' + esc(STYRARBETE + '/' + MOTEN) + '</h3>';
     if (!h) {
@@ -17702,7 +17930,7 @@ var NYHETER = [
     if (!ar) return '';
     var html = '<div class="card" id="revKort"><h3 style="margin-top:0">Revisionsberättelse ' + esc(K.arNamn(ar)) + '</h3>';
     if (odAnslutet() && !revMapp()) {
-      var admin = od.lage === 'agare' && styrBeh('styr') === 'write';
+      var admin = forvaltare() && styrBeh('styr') === 'write';
       return html + '<p style="margin-top:0">Revisorerna kan skriva revisionsberättelsen i Plätt och skriva under den elektroniskt. De får då skrivrätt till en egen mapp, ' + esc(STYRARBETE + '/' + REVMAPP) + ', men till inget annat.</p>' +
         (admin ? '<div class="row"><button class="btn btn-small" data-action="rev-mapp">Skapa mappen och dela med revisorerna</button></div>' : '<p class="faint">Den som har hand om rollerna skapar mappen här eller under Förtroendeuppdrag.</p>') + '</div>';
     }
@@ -20758,6 +20986,19 @@ var NYHETER = [
       vy = 'tyck-till'; meddelande = null; render(); window.scrollTo(0, 0);
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
+    'flytt-forbered': function () {
+      if (!window.confirm('Förbered flytten? Plätt sparar var varje fil ligger i ' + flyttBas().namn + '. Inget flyttas eller tas bort.')) return;
+      forberedFlytt().then(function (k) {
+        render();
+        visa('Flyttkartan är sparad med ' + k.poster.length + ' filer och mappar' + (k.utanfor.length ? ', ' + k.utanfor.length + ' ligger utanför mappen och följer inte med' : '') + '. Ladda nu ner mappen ' + flyttBas().namn + ' och ladda upp den i det nya kontot.');
+      }, function (err) { flyttStatus = null; render(); visa('Flytten kunde inte förberedas: ' + err.message, true); });
+    },
+    'flytt-koppla': function () {
+      kopplaOmFlytt().then(function (res) {
+        render();
+        if (res) visa('Klart! ' + res.kopplade + ' filer och mappar är omkopplade.' + (res.saknas.length ? ' Hittades inte på den nya platsen: ' + res.saknas.join(', ') + '.' : ''), !!res.saknas.length);
+      }, function (err) { flyttStatus = null; render(); visa('Omkopplingen kunde inte göras: ' + err.message, true); });
+    },
     'demo-video': function () { visaDemoVideo(); },
     'demo-qr': function () { visaDemoQr(); },
     'demo-qr-stang': function () { stangDemoQr(); },
@@ -21792,7 +22033,15 @@ var NYHETER = [
       if (navigator.clipboard) navigator.clipboard.writeText(el.value).then(klart, function () { el.select(); document.execCommand('copy'); klart(); });
       else { el.select(); document.execCommand('copy'); klart(); }
     },
-    'od-logga-in': function () { if (!od.mapp && !od.refreshToken) { od.kontotyp = 'privat'; sparaOd(); } startaInloggning(false); },
+    'od-logga-in': function () {
+      if (!od.mapp && !od.refreshToken) {
+        // En inbjudan till föreningens Microsoft 365: logga in som gäst via föreningens katalog, med det vanliga kontot.
+        var inb = lasInbjudan();
+        if (inb && inb.k) { od.kontotyp = 'gast'; od.katalog = inb.k; } else od.kontotyp = 'privat';
+        sparaOd();
+      }
+      startaInloggning(false);
+    },
     'od-logga-in-forening': function () { od.kontotyp = 'forening'; sparaOd(); startaInloggning(false); },
     'avs-logga-in': function () {
       var typ = document.getElementById('avsTyp'); if (typ) avsandare.kontotyp = typ.value;
