@@ -636,6 +636,13 @@ Bokföringslagen 5 kap. 11 § och BFNAR 2013:2 kapitel 9 kräver systemdokumenta
 
 ## Kommande
 
+- **Flytt till föreningens Microsoft 365 (beslut 2026-12-05, nästa större arbete).** Föreningen har Microsoft 365 för ideella föreningar men ingen SharePoint-webbplats eller Teams, och ska inte behöva sätta upp det.
+  - Upplägg: mappen *Föreningsadministration* ligger i OneDrive för ett lagringskonto i föreningen (t.ex. `bokforing@…`, gratislicens) som ingen loggar in med till vardags. Mappen delas med kassören (eget konto i föreningen) och med två personer som behåller sina privata Microsoft-konton och bjuds in som gäster. Vid byte av kassör flyttas inget; mappen delas med den nya och slutar delas med den gamla.
+  - Bygga, i testversionen:
+    1. Flyttguide *Flytta bokföringen till ett annat konto*: säkerhetskopia, instruktion för att kopiera mappen, val av den nya mappen och omkoppling av alla filer (underlag, kvitton, underskrivna protokoll, årsrapporter, logotyp) efter sökväg (`odMal` m.m.), eftersom kopior får nya id:n. Rapport över det som inte hittas. Används nu (privat OneDrive → `bokforing@`) och finns kvar vid behov.
+    2. Gästinloggning: inbjudningslänken anger föreningens katalog (tenant) så att en gäst loggar in via föreningen med sitt privata konto. Prova med en av de två innan flytten; inte verifierat att Graph-åtkomst som gäst fungerar med privata konton.
+    3. Kontrollera att kassören får full skriv- och delningsrätt när mappen ägs av `bokforing@` och är delad med kassörens konto (räknas som föreningens mapp, inte som läsare).
+  - Föreningen gör själv, en gång: skapa `bokforing@` med gratislicens, tillåt delning med personer utanför föreningen, godkänn Plätt vid första inloggningen, förläng kvarhållningen av borttagna användares OneDrive (t.ex. 10 år), och ha minst två administratörer.
 - Ordning efter beslut 2026-11-29: mötespaket (1.89-test.1), samlad stadgegranskning mot flera källor, revisorer (flera revisorer i texterna, revisionsberättelse som alla revisorer skriver under, kontroll mot stadgarna, mall för att fråga en revisor), deklarationshjälp och moms i bokföringen.
 - Valberedning (senare, när en förening behöver den): uppdrag som går ut, kandidater med status, valberedningens förslag till ÅM-mappen, i en egen fil som bara valberedningen läser.
 - Demoversion (när det blir aktuellt att visa Plätt för andra föreningar). En påhittad förening som visar alla viktiga funktioner, till exempel på adressen `…/forening-bokforing/demo/` eller med `?demo`. Den kan ligga i repot, eftersom allt är påhittat. Idéer:
