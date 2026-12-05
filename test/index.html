@@ -219,6 +219,11 @@
   .dv-huvud { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
   .dv-huvud strong { flex: 1; }
   .dv-sprak { display: inline-flex; gap: 6px; }
+  .dq-ruta { width: min(420px, 100%); text-align: center; }
+  .dq-ruta .dv-huvud { text-align: left; }
+  .dq-kod { width: min(300px, 80vw); margin: 0 auto; background: #fff; padding: 8px; border-radius: 12px; }
+  .dq-kod svg { width: 100%; height: auto; display: block; }
+  .dq-adress { font-weight: 600; word-break: break-all; margin: 8px 0; }
   .demo-video video { width: 100%; max-height: 75vh; border-radius: 10px; background: #000; display: block; }
   .kursforslag { text-align: left; font-size: 12.5px; margin-bottom: 4px; max-width: 240px; white-space: normal; }
   .systemlogg { margin: 0 0 6px; padding-left: 18px; }
@@ -707,6 +712,12 @@
 -->
 <script id="versioner">
 var VERSIONER = [
+  {
+    version: '2.7-test.1', datum: '2026-12-05',
+    nyheter: [
+      'Demon: knappen QR-kod i den gula bannern visar en QR-kod till demon. Andra kan skanna den med mobilkameran och få en egen demo i sin telefon. Rutan har också Kopiera länken och Dela.'
+    ]
+  },
   {
     version: '2.6', datum: '2026-12-05',
     nyheter: [
@@ -5854,6 +5865,10 @@ var NYHETER = [
   // utan nyckel och utan att något skickas till en AI-tjänst. opt: { idag }.
   // Demovideorna ligger i mappen media/ bredvid huvudversionen. Testversionen ligger en nivå ner.
   var DEMOVIDEOR = [['sv', 'Svenska', 'platt-demo-sv.mp4'], ['pt', 'Português', 'platt-demo-pt.mp4']];
+  // Adressen till huvudversionens demo, också när den visas från testversionen.
+  function demoAdress(origin, pathname) {
+    return String(origin || '') + String(pathname || '/').replace(/(test\/)?(index\.html)?$/, '') + '?demo';
+  }
   function demoVideoAdress(kanal, sprak) {
     var v = DEMOVIDEOR.find(function (x) { return x[0] === sprak; }) || DEMOVIDEOR[0];
     return (kanal === 'test' ? '../media/' : 'media/') + v[2];
@@ -9504,7 +9519,7 @@ var NYHETER = [
     LASTIDER: LASTIDER, normaliseraInloggningskrav: normaliseraInloggningskrav, lastidFor: lastidFor, inaktivitet: inaktivitet, arbeteRaknas: arbeteRaknas, startAktivitet: startAktivitet,
     systemlage: systemlage, systemandringar: systemandringar, uppdateraSystemlogg: uppdateraSystemlogg,
     noteraKopia: noteraKopia, kopiaKontroll: kopiaKontroll, behandlingshistorik: behandlingshistorik, behandlingshistorikDokument: behandlingshistorikDokument, arEnkeltSystem: arEnkeltSystem, arkivplan: arkivplan, systemdokumentation: systemdokumentation,
-    demoAiSvar: demoAiSvar, DEMOVIDEOR: DEMOVIDEOR, demoVideoAdress: demoVideoAdress, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
+    demoAiSvar: demoAiSvar, demoAdress: demoAdress, DEMOVIDEOR: DEMOVIDEOR, demoVideoAdress: demoVideoAdress, demoForening: demoForening, demoSie: demoSie, DEMO_ROLLER: DEMO_ROLLER, DEMO_PERSONER: DEMO_PERSONER, DEMO_VYER: DEMO_VYER,
     sieAvkoda: sieAvkoda, sieFalt: sieFalt, sieOre: sieOre, tolkaSie: tolkaSie, sieArkivAr: sieArkivAr, arkivKalla: arkivKalla, arkivKrock: arkivKrock,
     styrelseUndertecknare: styrelseUndertecknare,
     tolkaUnderskriftsrader: tolkaUnderskriftsrader,
@@ -18190,6 +18205,24 @@ var NYHETER = [
     video.addEventListener('error', function () { var f = el.querySelector('.dv-fel'); if (f) f.hidden = false; });
     var stang = el.querySelector('[data-action="demo-video-stang"]'); if (stang) stang.focus();
   }
+  // QR-kod till demon, att visa på skärmen så att andra kan öppna den i sina telefoner.
+  function visaDemoQr() {
+    var adress = K.demoAdress(location.origin, location.pathname);
+    var el = document.getElementById('demoQr');
+    if (!el) { el = document.createElement('div'); el.id = 'demoQr'; el.className = 'demo-video ej-utskrift'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'QR-kod till demon'); document.body.appendChild(el); }
+    el.innerHTML = '<div class="dv-ruta dq-ruta"><div class="dv-huvud"><strong>Öppna demon i din telefon</strong><button class="btn btn-secondary btn-small" data-action="demo-qr-stang" aria-label="Stäng">×</button></div>' +
+      '<p style="margin-top:0">Rikta mobilkameran mot koden. Var och en får en egen demo i sin telefon, och inget sparas.</p>' +
+      '<div class="dq-kod" id="demoQrKod" aria-label="QR-kod till ' + esc(adress) + '"></div><p class="dq-adress">' + esc(adress.replace(/^https?:\/\//, '')) + '</p>' +
+      '<div class="row" style="justify-content:center"><button class="btn btn-secondary btn-small" data-action="demo-qr-kopiera">Kopiera länken</button>' +
+      (navigator.share ? '<button class="btn btn-secondary btn-small" data-action="demo-qr-dela">Dela</button>' : '') + '</div></div>';
+    laddaQr().then(function () {
+      var qr = window.qrcode(0, 'M'); qr.addData(adress); qr.make();
+      var k = document.getElementById('demoQrKod'); if (k) k.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    }).catch(function (err) { var k = document.getElementById('demoQrKod'); if (k) k.textContent = err.message; });
+  }
+  function stangDemoQr() { var el = document.getElementById('demoQr'); if (el) el.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('demoQr')) stangDemoQr(); });
+
   function stangDemoVideo() { var el = document.getElementById('demoVideo'); if (el) el.remove(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('demoVideo')) stangDemoVideo(); });
 
@@ -18202,7 +18235,7 @@ var NYHETER = [
     return '<div class="card ovning-banner demo-banner" style="background:#fff3c4;color:#5a4500;border-left:4px solid var(--guld)"><strong>DEMO</strong> – Dansföreningen Kvarnbacken är påhittad. Inget sparas i OneDrive. ' +
       '<span class="row" style="display:inline-flex;margin:6px 0 0;align-items:center;gap:6px;flex-wrap:wrap"><label for="demoRoll" style="margin:0;font-weight:600">Visa som</label>' +
       '<select id="demoRoll" data-demoroll style="width:auto">' + K.DEMO_ROLLER.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === roll ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
-      '<button class="btn btn-secondary btn-small" data-action="demo-borja-om">Börja om</button><button class="btn btn-small" data-action="demo-video">▶ Se demovideon</button><button class="lank-text" data-action="demo-rolloversikt">Vad ser varje roll?</button></span>' +
+      '<button class="btn btn-secondary btn-small" data-action="demo-borja-om">Börja om</button><button class="btn btn-small" data-action="demo-video">▶ Se demovideon</button><button class="btn btn-secondary btn-small" data-action="demo-qr">QR-kod</button><button class="lank-text" data-action="demo-rolloversikt">Vad ser varje roll?</button></span>' +
       '<div style="margin-top:6px">' + esc(vad) + '</div></div>';
   }
 
@@ -19441,7 +19474,7 @@ var NYHETER = [
   // Det den medlemsansvarige får göra utan skrivrätt till bokföringen.
   var MEDLEMSHANDLINGAR = ['medlem-ny', 'medlem-uttrade', 'medlem-avfor', 'avfor-alla', 'medlem-ta-bort', 'medlem-sla-ihop', 'betalare-ta-bort', 'betalare-slapp', 'betalare-forslag-koppla', 'medl-vy', 'reglogg-angra', 'reglogg-sett'];
   var PERSONLIGA = ['uppg-filter', 'kopiera-ekonomitext', 'medlem-visa', 'ai-kopiera', 'ai-testa', 'ai-konfig-spara', 'ai-konfig-bort', 'spara-nyckel', 'ta-bort-nyckel', 'byt-nyckel', 'avbryt-byt-nyckel', 'testa-nyckel'];
-  var LASBARA = ['demo-video', 'demo-video-sprak', 'demo-video-stang', 'las-fortsatt', 'las-nu', 'las-upp-inloggning', 'sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
+  var LASBARA = ['demo-qr', 'demo-qr-stang', 'demo-qr-kopiera', 'demo-qr-dela', 'demo-video', 'demo-video-sprak', 'demo-video-stang', 'las-fortsatt', 'las-nu', 'las-upp-inloggning', 'sakerhetskopia', 'sakerhetskopia-ladda', 'visa-systemdok', 'visa-behandlingshistorik', 'tyck-till', 'tyck-till-skicka', 'tycktill-typ', 'demo-rolloversikt', 'manad-visa', 'textstod', 'textstod-dolj', 'demo-borja-om', 'demo-synka', 'synk-info', 'visa-pdf', 'till-del', 'till-am-steg', 'rev-spara', 'rev-las', 'rev-las-upp', 'rev-signera', 'rev-pdf', 'till-revision', 'till-moms', 'till-deklaration', 'revisionsberattelse-mall', 'dela-pdf', 'ladda-ner-pdf', 'skriv-ut-arsmote', 'stang-arsmote', 'skriv-ut-arsmote-nu', 'oppna-ver', 'till-bankavstamning', 'avbryt-inbjudan', 'visa-fil', 'visa-dok', 'stang-dok', 'skriv-ut', 'skriv-ut-dok', 'exportera', 'sie', 'rensa-logg', 'till-forening', 'till-claude-installning', 'till-ai-installning', 'medl-vy', 'kvitto-skriv-ut', 'exportera-register', 'oppna-paket', 'stang-paket', 'ovning-starta', 'ovning-starta-tom', 'skrivratt-lamna', 'skrivratt-ta', 'roll-lagg-till', 'hjalp', 'stang-hjalp', 'hjalp-av', 'rf-kontroll', 'valj-ar', 'min-bild-valj', 'min-bild-bort', 'utlagg-pdf', 'ver-ordning', 'ver-filter', 'wa-lank', 'djuplank', 'kommentarer-lasta', 'kommentar-visa', 'utskick-wa', 'avs-logga-in', 'avs-glom', 'rundtur-start', 'nyheter-sedda', 'forening-avbryt', 'forening-byt', 'forening-ny', 'forening-glom', 'komigang-hoppa', 'komigang-angra', 'komigang-dolj', 'komigang-visa', 'rollbyte-start', 'rollbyte-senare', 'rollbyte-nej', 'rundtur-fram', 'rundtur-bak', 'rundtur-slut', 'valkommen-senare', 'valkommen-nej', 'hjalp-chatt', 'hjalp-chatt-stang', 'hjalp-skicka', 'hjalp-exempel', 'hjalp-bilaga-bort', 'hjalp-medlem', 'arsrapport-visa', 'arsrapport-stang', 'arsrapport-huvudbok', 'arsrapport-skriv-ut', 'arsrapport-papper', 'arsrapport-oppna', 'arsrapport-signera', 'arsrapport-skicka', 'arsrapport-papper-reg', 'arsrapport-esign-bort', 'arsrapport-undertecknad'];
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-vy],[data-action],[data-ver],[data-rapport],[data-grupp]');
@@ -20726,6 +20759,13 @@ var NYHETER = [
       setTimeout(function () { var t0 = document.getElementById('tyckTillText'); if (t0) t0.focus(); }, 50);
     },
     'demo-video': function () { visaDemoVideo(); },
+    'demo-qr': function () { visaDemoQr(); },
+    'demo-qr-stang': function () { stangDemoQr(); },
+    'demo-qr-kopiera': function () {
+      var adress = K.demoAdress(location.origin, location.pathname);
+      (navigator.clipboard ? navigator.clipboard.writeText(adress) : Promise.reject(new Error(''))).then(function () { visa('Länken till demon är kopierad.'); }, function () { window.prompt('Kopiera länken:', adress); });
+    },
+    'demo-qr-dela': function () { navigator.share({ title: 'Plätt – demo', text: 'Prova Plätt med en påhittad förening:', url: K.demoAdress(location.origin, location.pathname) }).catch(function () { /* avbrutet */ }); },
     'demo-video-sprak': function (t) { visaDemoVideo(t.dataset.sprak); },
     'demo-video-stang': function () { stangDemoVideo(); },
     'koppla-bevis': function (t) { kopplaBevis(t.dataset.id, t.dataset.nr); },
