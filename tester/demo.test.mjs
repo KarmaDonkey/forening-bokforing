@@ -118,7 +118,19 @@ describe('påhittade AI-svar i demon', () => {
     assert.match(K.demoAiSvar(K.verksamhetsberattelseUppdrag({}), opt).text, /Verksamhetsberättelse/);
     const h = K.normaliseraHjalpsvar(K.demoAiSvar(K.hjalpUppdrag('Hur lägger jag till en medlem?', [], 'k', 'l'), opt), ['oversikt', 'm-lista']);
     assert.equal(h.vy, 'm-lista');
-    assert.match(h.svar, /demon/);
+    assert.match(h.svar, /Tryck på Lägg till/);
+  });
+  test('Fråga Plätt har förberedda svar på vanliga frågor, och ett besked om demon för andra', () => {
+    const svar = (q) => K.demoAiSvar(K.hjalpUppdrag(q, [], 'k', 'l'), opt);
+    const arsmote = svar('Vi ska ha årsmöte, vad behöver jag tänka på?');
+    assert.equal(arsmote.vy, 'arsmote');
+    assert.equal(arsmote.knapptext, 'Till Årsmötet');
+    assert.match(arsmote.svar, /verksamhetsberättelsen/);
+    assert.equal(svar('Vilket bidrag är lättast att börja med för oss?').vy, 'b-kollen');
+    assert.equal(svar('Hur mycket pengar har föreningen?').vy, 'oversikt');
+    assert.equal(svar('Vilka har betalat terminen?').vy, 'm-statistik');
+    assert.equal(svar('Hur bokför jag en faktura för lokalhyra?').vy, 'inlasning');
+    assert.match(svar('Vad tycker du om väder?').svar, /I demon svarar Plätt med förberedda svar/);
   });
   test('okänt schema ger ett svar som följer schemat', () => {
     const svar = K.demoAiSvar({ schema: { type: 'object', properties: { a: { type: 'string' }, b: { type: 'array', items: { type: 'string', enum: ['x', 'y'] } }, c: { type: 'boolean' } } } }, opt);
