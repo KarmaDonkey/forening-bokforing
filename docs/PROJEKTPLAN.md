@@ -269,6 +269,10 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Släppt: 2.6 (2026-12-05)
+
+- Huvudversionen får 2.6-test.1: demovideo med berättarröst på svenska och portugisiska, knapp i demon och på startsidan.
+
 ## Demovideo i demon (testversion 2.6-test.1)
 
 - Videorna `media/platt-demo-sv.mp4` och `media/platt-demo-pt.mp4` (ungefär 3,5 minuter, bara den påhittade demoföreningen) ligger i repot och publiceras med webbplatsen. De spelas in med Playwright i demon, med textrutor och berättarröst (Microsofts neurala röster Sofie och Raquel via edge-tts), och ljudet läggs på med ffmpeg. Manus och skript finns inte i repot.
