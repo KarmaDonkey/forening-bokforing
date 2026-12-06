@@ -715,6 +715,19 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.7', datum: '2026-12-07',
+    nyheter: [
+      'Dubbletter i kontoutdragen: har samma banktransaktion lästs in två gånger från olika underlag säger Plätt till vid inläsningen, under Läs in och under Kontroller. Med Dubblett, bokförs inte finns raden kvar men bokförs inte och räknas inte i avstämningen. När du rättar en verifikation frågar Plätt om banktransaktionen var en dubblett.',
+      'En transaktion som kommer igen med ett annat saldo i ett senare kontoutdrag får det nya saldot i stället för att bli en ny transaktion att bokföra.',
+      'Fråga Plätt tar emot bilder, till exempel en skärmdump: tryck på bildknappen eller klistra in i frågerutan. Bilden sparas inte. Fråga Plätt svarar också på frågor som kräver mer eftertanke.',
+      'Roller: systemadministratören sköter uppsättningen och kassören bokföringen. Systemadministratören läser allt och kan bevara bokföringen (säkerhetskopia, export, revisionspaket) utan att bokföra. Den som i dag är systemadministratör och har skrivrätten har också fått rollen kassör.',
+      'Ny roll: reservadministratör, som kan ta över om systemadministratören inte finns. Har föreningen bara en systemadministratör påminner Plätt om att utse en reserv.',
+      'Rollerna ligger i mappen System, och föreningens inställningar för AI-hjälp, inloggning och låsning sparas med dem. Plätt varnar systemadministratören om en fil har ändrats utanför Plätt.',
+      'Flytta till föreningens Microsoft 365: Plätt sparar var varje fil ligger och kopplar om allt efter flytten. Den som har ett privat Microsoft-konto kan bjudas in som gäst. En tom delad Plätt-mapp kan sättas upp direkt.',
+      'Demon har en QR-kod som andra kan skanna för att prova i mobilen.'
+    ]
+  },
+  {
     version: '2.7-test.5', datum: '2026-12-07',
     nyheter: [
       'Läser du in ett nytt kontoutdrag där en transaktion som redan finns har fått ett annat saldo (banken hade inte hunnit uppdatera saldot i den första rapporten) får den befintliga raden det nya saldot. Den blir inte längre en ny transaktion att bokföra.',
@@ -2153,6 +2166,9 @@ var VERSIONER = [
 var STYR = ['admin', 'ordforande', 'viceordforande', 'kassor', 'sekreterare', 'ledamot', 'suppleant'];
 var BOK = ['admin', 'kassor', 'bokforare'];
 var NYHETER = [
+  { version: '2.7', rubrik: 'Dubbletter i kontoutdragen', text: 'Har samma transaktion lästs in två gånger säger Plätt till. Markera den som dubblett, så bokförs den inte och räknas inte i avstämningen.', vy: 'inlasning', roller: BOK },
+  { version: '2.7', rubrik: 'Fråga Plätt läser skärmdumpar', text: 'Bifoga en bild eller klistra in en skärmdump i Fråga Plätt när något ser konstigt ut. Bilden sparas inte.', vy: 'oversikt' },
+  { version: '2.7', rubrik: 'Systemadministratör och reserv', text: 'Systemadministratören sköter uppsättningen och kassören bokföringen. Utse en reservadministratör, gärna ordföranden, som kan ta över om det behövs.', vy: 'arkiv', roller: ['admin', 'reservadmin'] },
   { version: '2.4', rubrik: 'Klistra in kvitton på mobilen', text: 'Kopiera en bild eller PDF och tryck på Klistra in under Läs in, så läses den in som underlag.', vy: 'inlasning', roller: BOK },
   { version: '2.2', rubrik: 'Betalningsbevis från internetbanken', text: 'En bild av en enskild transaktion blir ett betalningsbevis som bifogas verifikationen, inte en bankrad utan saldo.', vy: 'inlasning', roller: BOK },
   { version: '2.1', rubrik: 'Kurs för euro och dollar', text: 'Kvitton och fakturor i utländsk valuta får ett förslag på belopp i kronor med ECB:s referenskurs för dagen. Ett tryck fyller i det.', vy: 'inlasning', roller: BOK },

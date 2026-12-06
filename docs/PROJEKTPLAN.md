@@ -269,6 +269,11 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Släppt: 2.7 (2026-12-07)
+
+- Huvudversionen får 2.7-test.1 till 2.7-test.5: QR-kod till demon, flytt till föreningens Microsoft 365 med gästinloggning, roller och uppsättning (systemadministratör, reservadministratör, System-mappen, integritetsstämpel), dubbletter i kontoutdragen, nytt saldo på en transaktion som redan finns och bilder i Fråga Plätt.
+- Ännu inte provat mot riktig Microsoft 365: delning vidare av den som inte äger mappen, delningen av System och gästinloggningen.
+
 ## Nytt saldo på en transaktion som redan finns (testversion 2.7-test.5)
 
 - `importeraBankrader`: en rad med samma datum, belopp, text och referens som en befintlig rad på samma bankkonto, men annat saldo, tar den befintliga raden (om ingen annan rad i filen tagit den) och ger den det nya saldot (`nyttSaldo`). Rader som stämmer exakt tas först, så två likadana transaktioner samma dag blir fortfarande två. id:t behålls.
