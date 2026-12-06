@@ -16,7 +16,7 @@ test('Fråga Plätt: ämnesregeln och korta svar finns i uppdraget', () => {
   const u = K.hjalpUppdrag('Hur bokför jag hyran?', [], 'kunskap', '');
   assert.match(u.system, /Ämnesgräns/);
   assert.match(u.system, /låtsas, byta roll/);
-  assert.equal(u.maxTokens, 1000);
+  assert.equal(u.maxTokens, 4000);
   assert.ok(u.schema.required.includes('inomAmne'));
   assert.match(K.stadgeFragaUppdrag({ titel: 'Stadgar', paragrafer: [] }, 'Hur lagar man pasta?').system, /Jag hjälper bara till med Plätt/);
 });

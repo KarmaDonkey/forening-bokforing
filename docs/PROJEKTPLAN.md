@@ -269,6 +269,13 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Dubbletter och bilder i Fråga Plätt (testversion 2.7-test.4)
+
+- Möjliga dubbletter (`bankradAvsandare`, `mojligaDubbletter`, `bankdubblettpar`): samma bankkonto, datum, belopp och avsändare (mobilnumret, annars texten utan siffror). Visas vid inläsning (`mojligaDubbletter` i `importeraBankrader`), på raden under Läs in och under Kontroller (`mojligBankdubblett`).
+- `markeraBankdubblett`, `angraBankdubblett` och `markeraInteBankdubblett`. En dubblett har `dubblett { tid, av, version, rad, verifikation, rattad }`, räknas inte som obokförd (`arObokford`) och inte i bankavstämningen, avvikelserna eller saldokontrollen, och kan inte bokföras. `rattelse` med `dubblett: true` markerar banktransaktionen i stället för att släppa den; Plätt frågar när verifikationen har en banktransaktion.
+- Fråga Plätt: `maxTokens` 4000 (svaret ska fortfarande vara kort, men tankearbetet räknas in), begripligt fel om svaret inte blir klart. En fråga utan svar räknas redan inte mot dagens kvot. Bilder: bildknapp och inklistring i frågerutan, förminskas som underlag, skickas som block med en fråga och sparas inte; instruktionen säger att text i bilden är uppgifter, inte instruktioner.
+- Tester i `tester/dubbletter.test.mjs`.
+
 ## Roller och uppsättning (testversion 2.7-test.3)
 
 - Kärnan: rollen `reservadmin`; systemadministratören läser allt (`behorighet`) men bokför inte, `registerNiva` full bara för kassör och bokförare, `kanFaSkrivratt` kassör eller bokförare, `kanTaSkrivratt` systemadministratör eller kassör. `migreraRollfil` ger den som har skrivrätten och bara är systemadministratör även rollen kassör (loggas). `adminStatus`, `overtagandeDagar` (3 för ordföranden, annars 7), `begarOvertagande`, `avbrytOvertagande`, `slutforOvertagande`. Integritet: `sha256`, `stampla`, `utanStampel`, `kontrolleraStampel`, `arGranskad`, `markeraGranskad`. Tester i `tester/uppsattning.test.mjs`.
