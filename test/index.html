@@ -715,6 +715,13 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.7-test.5', datum: '2026-12-07',
+    nyheter: [
+      'Läser du in ett nytt kontoutdrag där en transaktion som redan finns har fått ett annat saldo (banken hade inte hunnit uppdatera saldot i den första rapporten) får den befintliga raden det nya saldot. Den blir inte längre en ny transaktion att bokföra.',
+      'När du markerar en dubblett som är inläst senare och har ett annat saldo tar raden som finns kvar det nyare saldot, så att bankavstämningen stämmer. Det syns under Markerade som dubbletter och går att ångra.'
+    ]
+  },
+  {
     version: '2.7-test.4', datum: '2026-12-07',
     nyheter: [
       'Möjliga dubbletter: har samma banktransaktion lästs in två gånger från olika underlag (till exempel en Swish-fil och kontoutdraget) säger Plätt till vid inläsningen, på raden under Läs in och under Kontroller. Samma datum, belopp och avsändare räcker, även om texten skiljer sig.',
@@ -2693,11 +2700,15 @@ var NYHETER = [
     if (rattadAv(ar, nr)) throw BokforingsFel('Verifikation ' + nr + ' är redan rättad.');
     // Bankrader och underlag släpps så att de kan bokföras på nytt. Var banktransaktionen en dubblett
     // (samma transaktion inläst två gånger) markeras den i stället, så att den inte ska bokföras igen.
-    var dubblett = opt.dubblett ? { tid: opt.registrerad || null, av: opt.av || '', version: opt.version || '', rattad: nr } : null;
     var slappt = Object.assign({}, ar, {
-      bankrader: (ar.bankrader || []).map(function (r) { return r.verifikation === nr ? Object.assign({}, r, dubblett ? { verifikation: null, dubblett: dubblett } : { verifikation: null }) : r; }),
+      bankrader: (ar.bankrader || []).map(function (r) { return r.verifikation === nr ? Object.assign({}, r, { verifikation: null }) : r; }),
       underlag: (ar.underlag || []).map(function (u) { return u.verifikation === nr ? Object.assign({}, u, { verifikation: null, arkivnamn: undefined }) : u; })
     });
+    if (opt.dubblett) {
+      (ar.bankrader || []).filter(function (r) { return r.verifikation === nr; }).forEach(function (r) {
+        slappt = markeraBankdubblett(slappt, r.id, { tid: opt.registrerad || null, av: opt.av || '', version: opt.version || '', rattad: nr });
+      });
+    }
     return bokfor(slappt, {
       datum: opt.datum,
       text: opt.text || ('Rättelse av verifikation ' + nr + ': ' + v.text),
@@ -3519,14 +3530,34 @@ var NYHETER = [
     if (!ar.kontoplan.some(function (k) { return k.nr === konto; })) throw BokforingsFel('Bankkontot ' + konto + ' finns inte i kontoplanen.');
     var befintliga = {};
     (ar.bankrader || []).forEach(function (r) { befintliga[r.id] = true; });
-    var sedda = {}, kompletterade = {};
+    var sedda = {}, kompletterade = {}, nyttSaldo = {};
     var nya = [], dubbletter = 0, utanfor = 0;
+    // Samma transaktion kan komma med ett annat saldo i ett senare kontoutdrag, när banken inte hade hunnit uppdatera saldot
+    // i det första. Raderna som stämmer exakt tas först; sedan kan en rad med samma datum, belopp, text och referens
+    // men annat saldo ta en befintlig rad som ingen annan rad i filen har tagit, och den får det nya saldot.
+    var utanSaldo = function (x) { return [x.datum, x.belopp, normaliseraText(x.text), x.referens || ''].join('|'); };
+    var inom = rader.filter(function (r) { return !(r.datum < ar.start || r.datum > ar.slut); });
+    var tagna = {}, sedda0 = {};
+    inom.forEach(function (r) {
+      var bas = bankradId(r);
+      sedda0[bas] = (sedda0[bas] || 0) + 1;
+      var id = bankradId(r, sedda0[bas] - 1);
+      if (befintliga[id]) tagna[id] = true;
+    });
     rader.forEach(function (r) {
       if (r.datum < ar.start || r.datum > ar.slut) { utanfor++; return; }
       var bas = bankradId(r);
       sedda[bas] = (sedda[bas] || 0) + 1;
       var id = bankradId(r, sedda[bas] - 1);
       if (befintliga[id]) { dubbletter++; return; }
+      var nyckel = utanSaldo(r);
+      var samma = (ar.bankrader || []).find(function (x) { return !tagna[x.id] && x.konto === konto && utanSaldo(x) === nyckel; });
+      if (samma) {
+        tagna[samma.id] = true;
+        if (r.saldo != null && r.saldo !== samma.saldo) nyttSaldo[samma.id] = r.saldo;
+        dubbletter++;
+        return;
+      }
       // Samma transaktion inläst tidigare utan betalarens nummer (t.ex. före version 1.12): komplettera texten.
       var mobil = hittaMobilnummer(r.text + ' ' + (r.referens || ''));
       if (mobil) {
@@ -3538,11 +3569,14 @@ var NYHETER = [
       }
       nya.push({ id: id, datum: r.datum, text: r.text || '', referens: r.referens || '', belopp: r.belopp, saldo: r.saldo == null ? null : r.saldo, konto: konto, verifikation: null });
     });
-    var alla = (ar.bankrader || []).map(function (r) { return kompletterade[r.id] ? Object.assign({}, r, kompletterade[r.id]) : r; }).concat(nya).map(function (r, i) { return { r: r, i: i }; });
+    var alla = (ar.bankrader || []).map(function (r) {
+      var x = kompletterade[r.id] ? Object.assign({}, r, kompletterade[r.id]) : r;
+      return nyttSaldo[r.id] != null ? Object.assign({}, x, { saldo: nyttSaldo[r.id] }) : x;
+    }).concat(nya).map(function (r, i) { return { r: r, i: i }; });
     alla.sort(function (a, b) { return a.r.datum < b.r.datum ? -1 : a.r.datum > b.r.datum ? 1 : a.i - b.i; });
     var utAr = Object.assign({}, ar, { bankrader: alla.map(function (x) { return x.r; }) });
     var mojliga = nya.filter(function (r) { return mojligaDubbletter(utAr, r).length > 0; }).length;
-    return { ar: utAr, nya: nya.length, dubbletter: dubbletter, utanfor: utanfor, kompletterade: Object.keys(kompletterade).length, mojligaDubbletter: mojliga };
+    return { ar: utAr, nya: nya.length, dubbletter: dubbletter, utanfor: utanfor, kompletterade: Object.keys(kompletterade).length, mojligaDubbletter: mojliga, nyttSaldo: Object.keys(nyttSaldo).length };
   }
 
   // En bankrad som väntar på att bokföras: inte bokförd och inte markerad som dubblett.
@@ -3592,14 +3626,24 @@ var NYHETER = [
     var markering = { tid: opt.tid || null, av: opt.av || '', version: opt.version || '' };
     if (andra) { markering.rad = andra.id; if (andra.verifikation != null) markering.verifikation = andra.verifikation; }
     if (opt.rattad != null) markering.rattad = opt.rattad;
+    // Saldot från den senast inlästa raden gäller: är dubbletten nyare och har ett annat saldo, tar raden som finns kvar det.
+    // Annars skulle avstämningen räkna med ett saldo som banken senare har rättat.
+    if (andra && rad.saldo != null && rad.saldo !== andra.saldo && (andra.saldo == null || ar.bankrader.indexOf(rad) > ar.bankrader.indexOf(andra))) {
+      markering.saldo = { rad: andra.id, fran: andra.saldo, till: rad.saldo };
+    }
     return Object.assign({}, ar, { bankrader: ar.bankrader.map(function (r) {
-      return r.id === id ? Object.assign({}, r, { dubblett: markering, inteDubblett: undefined }) : r;
+      if (r.id === id) return Object.assign({}, r, { dubblett: markering, inteDubblett: undefined });
+      if (markering.saldo && r.id === markering.saldo.rad) return Object.assign({}, r, { saldo: markering.saldo.till });
+      return r;
     }) });
   }
   function angraBankdubblett(ar, id) {
     var rad = (ar.bankrader || []).find(function (r) { return r.id === id; });
     if (!rad || !rad.dubblett) throw BokforingsFel('Banktransaktionen är inte markerad som dubblett.');
+    var flyttat = rad.dubblett.saldo || null;
     return Object.assign({}, ar, { bankrader: ar.bankrader.map(function (r) {
+      // Saldot som flyttades till raden som finns kvar flyttas tillbaka.
+      if (flyttat && r.id === flyttat.rad && r.saldo === flyttat.till) return Object.assign({}, r, { saldo: flyttat.fran });
       if (r.id !== id) return r;
       var ny = Object.assign({}, r); delete ny.dubblett; return ny;
     }) });
@@ -13428,6 +13472,7 @@ var NYHETER = [
         var d = r.dubblett;
         return '<li>' + esc(r.datum) + ' ' + esc(r.text) + ', ' + kr(r.belopp) + ' kr <span class="faint">– ' +
           (d.verifikation != null ? 'samma som verifikation ' + d.verifikation + '. ' : '') + (d.rattad != null ? 'Verifikation ' + d.rattad + ' rättades. ' : '') +
+          (d.saldo ? 'Saldot ' + kr(d.saldo.till) + ' flyttades till raden som finns kvar (var ' + (d.saldo.fran == null ? 'utan saldo' : kr(d.saldo.fran)) + '). ' : '') +
           'Markerad' + (d.av ? ' av ' + esc(namnFor(d.av)) : '') + (d.tid ? ' ' + esc(lokalTid(d.tid)) : '') + '.</span>' +
           (lasLage() ? '' : ' <button class="lank-text" data-action="bankrad-dubblett-angra" data-id="' + esc(r.id) + '">Ångra</button>') + '</li>';
       }).join('') + '</ul></details>';
@@ -13439,7 +13484,7 @@ var NYHETER = [
   }
 
   function importeraRader(rader, konto) {
-    var nya = 0, dubbletter = 0, mojliga = 0;
+    var nya = 0, dubbletter = 0, mojliga = 0, nyttSaldo = 0;
     konto = konto || huvudbankkonto();
     Object.keys(store.ar).forEach(function (id) {
       if (store.ar[id].grovkopia) return;
@@ -13448,12 +13493,14 @@ var NYHETER = [
       nya += res.nya;
       dubbletter += res.dubbletter;
       mojliga += res.mojligaDubbletter || 0;
+      nyttSaldo += res.nyttSaldo || 0;
     });
     var utanfor = rader.filter(function (r) { return !arForDatum(r.datum); });
     var kopplade = kopplaEfterhand();
     spara();
     var text = (bankkonton().length > 1 ? banknamn(konto) + ': ' : '') + antal(nya, 'ny banktransaktion', 'nya banktransaktioner') + (dubbletter ? ', ' + dubbletter + ' fanns redan' : '') + '.';
     if (kopplade) text += ' ' + antal(kopplade, 'av dem var redan bokförd och kopplades', 'av dem var redan bokförda och kopplades') + ' till sin verifikation.';
+    if (nyttSaldo) text += ' ' + (nyttSaldo === 1 ? 'En transaktion som redan fanns fick nytt saldo' : nyttSaldo + ' transaktioner som redan fanns fick nytt saldo') + ' från kontoutdraget.';
     if (mojliga) text += ' ' + (mojliga === 1 ? 'En av dem kan vara en dubblett' : mojliga + ' av dem kan vara dubbletter') + ' av en transaktion som redan finns, med samma datum, belopp och avsändare. Kontrollera under Banktransaktioner att bokföra.';
     if (utanfor.length) {
       var ar = Array.from(new Set(utanfor.map(function (r) { return r.datum.slice(0, 4); }))).join(', ');

@@ -104,3 +104,59 @@ test('Fråga Plätt har utrymme att tänka och kan få en bild', () => {
   assert.match(u.text, /bifogade en bild/);
   assert.doesNotMatch(K.hjalpUppdrag('Hej', [], 'kunskap', '').system, /bifogat en bild/);
 });
+
+test('samma transaktion med nytt saldo i ett senare kontoutdrag får det nya saldot i stället för att bli en ny rad', () => {
+  let ar = K.skapaAr({ start: '2030-01-01' });
+  // Första rapporten: banken hade inte hunnit uppdatera saldot på utbetalningen.
+  ar = K.importeraBankrader(ar, [
+    { datum: '2030-02-07', text: 'Swish ' + TEL, referens: '', belopp: kr(500), saldo: kr(1500) },
+    { datum: '2030-02-07', text: 'Överföring via internet', referens: 'Ersättning', belopp: kr(-935), saldo: kr(1500) }
+  ]).ar;
+  const res = K.importeraBankrader(ar, [
+    { datum: '2030-02-07', text: 'Swish ' + TEL, referens: '', belopp: kr(500), saldo: kr(1500) },
+    { datum: '2030-02-07', text: 'Överföring via internet', referens: 'Ersättning', belopp: kr(-935), saldo: kr(565) }
+  ]);
+  assert.equal(res.nya, 0);
+  assert.equal(res.nyttSaldo, 1);
+  assert.equal(res.ar.bankrader.length, 2);
+  assert.equal(res.ar.bankrader[1].saldo, kr(565));
+  assert.equal(res.ar.bankrader[1].id, ar.bankrader[1].id, 'id:t behålls, så att kopplingar finns kvar');
+  assert.equal(K.bankavstamning(res.ar).bankSaldo, kr(565));
+  // Samma fil igen: inget nytt.
+  const igen = K.importeraBankrader(res.ar, [{ datum: '2030-02-07', text: 'Överföring via internet', referens: 'Ersättning', belopp: kr(-935), saldo: kr(565) }]);
+  assert.equal(igen.nya, 0);
+  assert.equal(igen.nyttSaldo, 0);
+});
+
+test('två likadana transaktioner samma dag räknas fortfarande som två', () => {
+  let ar = K.skapaAr({ start: '2030-01-01' });
+  ar = K.importeraBankrader(ar, [{ datum: '2030-02-07', text: 'Överföring', referens: 'X', belopp: kr(-100), saldo: kr(900) }]).ar;
+  const res = K.importeraBankrader(ar, [
+    { datum: '2030-02-07', text: 'Överföring', referens: 'X', belopp: kr(-100), saldo: kr(900) },
+    { datum: '2030-02-07', text: 'Överföring', referens: 'X', belopp: kr(-100), saldo: kr(800) }
+  ]);
+  assert.equal(res.nya, 1);
+  assert.equal(res.nyttSaldo, 0);
+  assert.equal(res.ar.bankrader[0].saldo, kr(900));
+});
+
+test('när en nyare dubblett markeras tar raden som finns kvar dess saldo, och det går att ångra', () => {
+  // En dubblett som redan lästs in med en annan text (före 2.7) och rätt saldo.
+  let ar = aret();
+  ar = K.importeraBankrader(ar, [{ datum: '2030-02-07', text: 'Swish ' + TEL, referens: '', belopp: kr(500), saldo: kr(1200) }]).ar;
+  const ny = ar.bankrader.find((r) => r.verifikation == null);
+  const kvar = ar.bankrader.find((r) => r.verifikation === 1);
+  ar = K.markeraBankdubblett(ar, ny.id, { tid: T });
+  assert.equal(ar.bankrader.find((r) => r.id === kvar.id).saldo, kr(1200));
+  const d = ar.bankrader.find((r) => r.id === ny.id).dubblett;
+  assert.equal(d.saldo.fran, kr(500));
+  assert.equal(d.saldo.till, kr(1200));
+  ar = K.angraBankdubblett(ar, ny.id);
+  assert.equal(ar.bankrader.find((r) => r.id === kvar.id).saldo, kr(500));
+  // Markeras den äldre raden är det den nyare som redan har rätt saldo: inget flyttas.
+  let ar2 = K.importeraBankrader(K.skapaAr({ start: '2030-01-01' }), [{ datum: '2030-02-07', text: 'Swish ' + TEL + ', ref 1', referens: '', belopp: kr(500), saldo: kr(500) }]).ar;
+  ar2 = K.importeraBankrader(ar2, [{ datum: '2030-02-07', text: 'Swish ' + TEL, referens: '', belopp: kr(500), saldo: kr(700) }]).ar;
+  ar2 = K.markeraBankdubblett(ar2, ar2.bankrader[0].id, { tid: T });
+  assert.equal(ar2.bankrader[1].saldo, kr(700));
+  assert.equal(ar2.bankrader[0].dubblett.saldo, undefined);
+});
