@@ -269,6 +269,17 @@ Målet är att använda verktyget på riktigt för bokslutet 2026, alltså faser
 - Ärenden: @namn sparas som `namnda` och visas under Väntar på dig och i påminnelsen (`arendenTill`). Gör till uppgift (`arendeTillUppgift`) skapar en uppgift som pekar på ärendet. Ärenden kan ändras (`andraArendeText`) och tas bort med sina kommentarer (`taBortArende`).
 - Min sida har en ruta Konto med inloggning, kontotyp, förening, mapp, version och Logga ut.
 
+## Hitta den delade mappen (testversion 2.8-test.1)
+Microsoft har avvecklat listan över delade mappar (`sharedWithMe`). Byggt:
+- **Föreningens lagringskonto sätter upp Plätt.** Under OneDrive, Är det här föreningens lagringskonto? (öppen när kontot heter platt@ eller lagring@; Använd mappen frågar också). Plätt skapar mappen med Bokföring, System/roller.json och hänvisningen, gör systemadministratören till systemadministratör och kassör (med skrivrätten) och reserven till reservadministratör, delar huvudmappen med dem med redigeringsrätt och skickar Microsofts inbjudan med länken till Plätt. Lagringskontot får ingen roll och kopplas inte. Har mappen redan Plätts filer (efter en flytt) delas den bara. I testversionen märks mappen som testmapp.
+- **Systemadministratören öppnar länken** och kopplas till huvudmappen; bokföringen skapas när rollfilen ger skrivrätten (`forstaSynk`). Öppnar reserven först säger Plätt att systemadministratören behöver öppna mappen först, och inget kopplas.
+- **Klistra in länken till mappen:** en delningslänk från OneDrive eller SharePoint slås upp med `GET /shares/u!…/driveItem` (`Prefer: redeemSharingLinkIfNecessary`); en inbjudan från Plätt öppnas som inbjudan.
+- **Sökning som reserv:** är listan tom söker Plätt efter mappar som heter Plätt eller Bokföring hos någon annan (`/me/drive/search`).
+- **Genväg i Mina filer** till en delad mapp öppnas som delad mapp.
+- **Ny text** när inget hittas, med de andra sätten.
+- Ett fel som visades i den dolda statusraden när ingen mapp var kopplad visas nu som meddelande.
+- Inte provat mot riktig Microsoft 365: delningslänkarna, sökningen bland delade, inbjudan med mejl från lagringskontot och gästinloggningen. Provas vid flytten.
+
 ## Släppt: 2.7 (2026-12-07)
 
 - Huvudversionen får 2.7-test.1 till 2.7-test.5: QR-kod till demon, flytt till föreningens Microsoft 365 med gästinloggning, roller och uppsättning (systemadministratör, reservadministratör, System-mappen, integritetsstämpel), dubbletter i kontoutdragen, nytt saldo på en transaktion som redan finns och bilder i Fråga Plätt.
@@ -712,10 +723,10 @@ Bokföringslagen 5 kap. 11 § och BFNAR 2013:2 kapitel 9 kräver systemdokumenta
     2. Gästinloggning: inbjudningslänken anger föreningens katalog (tenant) så att en gäst loggar in via föreningen med sitt privata konto. Prova med en av de två innan flytten; inte verifierat att Graph-åtkomst som gäst fungerar med privata konton.
     3. Kontrollera att systemadministratören får full skriv- och delningsrätt när mappen ägs av `platt@` och är delad med hens konto (förvaltare, byggt i 2.7-test.2).
   - Föreningen gör själv, en gång: skapa `platt@` med gratislicens, tillåt delning med personer utanför föreningen, godkänn Plätt vid första inloggningen, förläng kvarhållningen av borttagna användares OneDrive (t.ex. 10 år), och ha minst två administratörer.
-  - Hitta den delade mappen (beslut 2026-12-29, inget byggt). Microsoft har avvecklat `GET /me/drive/sharedWithMe` (slutar ge svar efter november 2026), som knappen Visa mappar som delats med mig använder. Den som redan är kopplad märker inget (mappen står i den egna inställningsfilen i appmappen), och Plätts inbjudningslänkar pekar ut mappen direkt. Det som går sönder är första uppsättningen, när `platt@` har delat den tomma Plätt-mappen och ingen inbjudningslänk finns än.
-    1. Förstahandsval: systemadministratören loggar in i Plätt som `platt@` en gång vid uppsättningen. Plätt äger då mappen och skapar inbjudningslänkar till systemadministratören och reserven. Sedan loggar `platt@` ut och används inte i Plätt igen (undantag från principen att `platt@` aldrig loggar in i Plätt).
+  - Hitta den delade mappen (beslut 2026-12-29, byggt i 2.8-test.1, se ovan). Microsoft har avvecklat `GET /me/drive/sharedWithMe` (slutar ge svar efter november 2026), som knappen Visa mappar som delats med mig använder. Den som redan är kopplad märker inget (mappen står i den egna inställningsfilen i appmappen), och Plätts inbjudningslänkar pekar ut mappen direkt. Det som går sönder är första uppsättningen, när `platt@` har delat den tomma Plätt-mappen och ingen inbjudningslänk finns än.
+    1. Förstahandsval: `platt@` loggar in i Plätt en gång vid uppsättningen, under Är det här föreningens lagringskonto?. Plätt sätter upp mappen och rollerna, delar den och skickar inbjudningar till systemadministratören och reserven. Sedan loggar `platt@` ut och används inte i Plätt igen (undantag från principen att `platt@` aldrig loggar in i Plätt). Lagringskontot får ingen roll.
     2. Reserv: klistra in OneDrive-länken till den delade mappen; Plätt öppnar den via `GET /shares/{u!base64url-länk}`. Samma lösning provas först i Headspace och används sedan i Ledger, Plätt och Abroad (se projekt-nav, `monster/onedrive.md`, Hitta mappen).
-    3. Reserv: genväg i OneDrive (Lägg till genväg i Mina filer); Plätt hittar mappen med sökvägen som vanligt. Fungerar redan.
+    3. Reserv: genväg i OneDrive (Lägg till genväg i Mina filer); Plätt öppnar genvägen som en delad mapp.
     4. Att prova: om sökningen i OneDrive (`/me/drive/search`) tar med delade mappar i föreningens Microsoft 365, så att Plätt kan föreslå mappen Plätt.
     - Texten Inga mappar är delade med dig byts mot en hänvisning till sätten ovan. Klart innan flytten görs.
 - **Ägarskap, adress och licens (beslut 2026-12-06, inget byggt).** Plätt ska inte hänga på utvecklarens privata konton, och ingen förening ska bli fast om utvecklingen slutar.

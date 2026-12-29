@@ -715,6 +715,16 @@
 <script id="versioner">
 var VERSIONER = [
   {
+    version: '2.8-test.1', datum: '2026-12-29',
+    nyheter: [
+      'Föreningens lagringskonto (till exempel platt@) kan sätta upp Plätt åt styrelsen: under OneDrive, Är det här föreningens lagringskonto? Skriv systemadministratörens och reservens e-post. Plätt skapar mappen och rollerna, delar mappen med dem och skickar inbjudan med mejl. Lagringskontot får ingen roll och loggar ut efteråt.',
+      'Klistra in länken till en mapp som delats med dig: länken från mejlet om delningen, från OneDrive eller en inbjudan från Plätt.',
+      'Microsoft har slutat visa listan över mappar som delats med en. Visa mappar som delats med mig söker i stället efter mappar med Plätts namn, och förklarar vad du kan göra om inget hittas.',
+      'En genväg i Mina filer till en delad mapp går att använda: skriv genvägens namn under Appens mapp i min OneDrive.',
+      'Öppnar reserven den nya mappen före systemadministratören säger Plätt till, och inget kopplas halvvägs.'
+    ]
+  },
+  {
     version: '2.7', datum: '2026-12-07',
     nyheter: [
       'Dubbletter i kontoutdragen: har samma banktransaktion lästs in två gånger från olika underlag säger Plätt till vid inläsningen, under Läs in och under Kontroller. Med Dubblett, bokförs inte finns raden kvar men bokförs inte och räknas inte i avstämningen. När du rättar en verifikation frågar Plätt om banktransaktionen var en dubblett.',
@@ -6840,6 +6850,71 @@ var NYHETER = [
     return { format: ROLLFORMAT, personer: [{ epost: epost, roller: ['admin', 'kassor'] }], skrivratt: epost, logg: [] };
   }
 
+  // ---------- Föreningens lagringskonto och delade mappar ----------
+  // Lagringskontot (t.ex. platt@) äger mapparna men används inte till vardags. Det sätter upp rollfilen åt
+  // systemadministratören och reserven och får själv ingen roll.
+  function serUtSomLagringskonto(epost) { return /^(pl[aä]tt|lagring)[^@]*@/i.test(String(epost || '').trim()); }
+
+  function uppsattningsRollfil(admin, reserv, av, tid) {
+    admin = normEpost(admin); reserv = normEpost(reserv); av = normEpost(av);
+    var giltig = function (e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); };
+    if (!giltig(admin)) throw BokforingsFel('Skriv systemadministratörens e-postadress.');
+    if (reserv && !giltig(reserv)) throw BokforingsFel('Reservens e-postadress är inte giltig.');
+    if (admin === av || reserv === av) throw BokforingsFel('Lagringskontot ska inte ha någon roll i Plätt. Skriv systemadministratörens och reservens egna konton.');
+    if (reserv && reserv === admin) throw BokforingsFel('Reserven ska vara en annan person än systemadministratören.');
+    var personer = [{ epost: admin, roller: ['admin', 'kassor'] }];
+    if (reserv) personer.push({ epost: reserv, roller: ['reservadmin'] });
+    var text = 'uppsatt av lagringskontot: ' + admin + ' systemadministratör och kassör' + (reserv ? ', ' + reserv + ' reservadministratör' : '');
+    return { format: ROLLFORMAT, personer: personer, skrivratt: admin, logg: [{ tid: tid || null, av: av, text: text }] };
+  }
+
+  // Graph slår upp en delningslänk med u! och länken i base64url utan utfyllnad.
+  function base64url(text) {
+    var b = unescape(encodeURIComponent(text)), tecken = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', ut = '';
+    for (var i = 0; i < b.length; i += 3) {
+      var n = (b.charCodeAt(i) << 16) | ((i + 1 < b.length ? b.charCodeAt(i + 1) : 0) << 8) | (i + 2 < b.length ? b.charCodeAt(i + 2) : 0);
+      ut += tecken[(n >> 18) & 63] + tecken[(n >> 12) & 63] + (i + 1 < b.length ? tecken[(n >> 6) & 63] : '') + (i + 2 < b.length ? tecken[n & 63] : '');
+    }
+    return ut;
+  }
+  function delningsId(url) { return 'u!' + base64url(String(url).trim()); }
+
+  // En inklistrad länk: en inbjudan från Plätt, eller en delningslänk från OneDrive eller SharePoint.
+  function tolkaMapplank(text) {
+    var t = String(text || '').trim();
+    if (!t) throw BokforingsFel('Klistra in länken till mappen.');
+    var inb = t.match(/#(revisor|inbjudan|uppdrag)=([A-Za-z0-9_-]+)/);
+    if (inb) return { typ: 'inbjudan', slag: inb[1], kod: inb[2] };
+    var vard = t.match(/^https:\/\/([^\/?#\s]+)\S*$/i);
+    if (!vard) throw BokforingsFel('Det där är ingen länk. Kopiera hela länken till mappen, den börjar med https://.');
+    var host = vard[1].toLowerCase();
+    if (!/(^|\.)(1drv\.ms|onedrive\.live\.com|onedrive\.com|sharepoint\.com|sharepoint-df\.com)$/.test(host)) {
+      throw BokforingsFel('Länken går inte till OneDrive. Kopiera länken till mappen i OneDrive, till exempel under Delat eller i mejlet om delningen.');
+    }
+    return { typ: 'delning', id: delningsId(t) };
+  }
+
+  // Mappar som delats med mig, från listan över delade eller från en sökning. Sökningen tar bara med mappar
+  // med Plätts namn som ligger hos någon annan.
+  function deladeMappar(poster, opt) {
+    opt = opt || {};
+    var sett = {};
+    return (poster || []).reduce(function (ut, x) {
+      var item = x.remoteItem || x;
+      if (!item || !item.folder || !item.id) return ut;
+      var driveId = item.parentReference && item.parentReference.driveId;
+      if (!driveId) return ut;
+      var namn = item.name || x.name || '';
+      if (opt.sok && !x.remoteItem && opt.egenDrive && driveId === opt.egenDrive) return ut;
+      if (opt.namn && opt.namn.indexOf(namn) < 0) return ut;
+      if (sett[driveId + '/' + item.id]) return ut;
+      sett[driveId + '/' + item.id] = true;
+      var agare = item.shared && item.shared.owner && item.shared.owner.user ? (item.shared.owner.user.displayName || item.shared.owner.user.email || '') : '';
+      ut.push({ driveId: driveId, id: item.id, namn: namn, agare: agare, sok: !!opt.sok });
+      return ut;
+    }, []);
+  }
+
   function rollerFor(fil, epost) {
     var p = fil && fil.personer.find(function (x) { return x.epost === normEpost(epost); });
     return p ? p.roller.slice() : [];
@@ -9857,6 +9932,7 @@ var NYHETER = [
     registreraKvitto: registreraKvitto,
     ROLLER: ROLLER,
     nyRollfil: nyRollfil,
+    serUtSomLagringskonto: serUtSomLagringskonto, uppsattningsRollfil: uppsattningsRollfil, delningsId: delningsId, tolkaMapplank: tolkaMapplank, deladeMappar: deladeMappar,
     rollerFor: rollerFor,
     harRoll: harRoll,
     behorighet: behorighet,
@@ -12195,18 +12271,23 @@ var NYHETER = [
   function fangaInbjudan() {
     var m = location.hash.match(/#(revisor|inbjudan|uppdrag)=([A-Za-z0-9_-]+)/);
     if (!m) return;
-    try {
-      var b64 = m[2].replace(/-/g, '+').replace(/_/g, '/');
-      var bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
-      var data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); })));
-      if (data && m[1] === 'uppdrag') data.t = 'uppdrag';
-      if (data && data.d && data.i) localStorage.setItem(INBJUDAN, JSON.stringify(data));
-    } catch (e) { /* ogiltig länk */ }
+    sparaInbjudan(m[1], m[2]);
     history.replaceState(null, '', location.pathname + location.search);
   }
+  function sparaInbjudan(slag, kod) {
+    try {
+      var b64 = kod.replace(/-/g, '+').replace(/_/g, '/');
+      var bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+      var data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.charCodeAt(0); })));
+      if (data && slag === 'uppdrag') data.t = 'uppdrag';
+      if (data && data.d && data.i) { localStorage.setItem(INBJUDAN, JSON.stringify(data)); return true; }
+    } catch (e) { /* ogiltig länk */ }
+    return false;
+  }
 
-  function inbjudningslank() {
-    var data = { d: od.mapp.driveId, i: od.mapp.id, n: od.mapp.namn, f: store.forening.namn || '' };
+  function inbjudningslank() { return inbjudningslankTill(od.mapp, store.forening.namn); }
+  function inbjudningslankTill(m, forening) {
+    var data = { d: m.driveId, i: m.id, n: m.namn, f: forening || '' };
     // Mappen ligger i föreningens Microsoft 365: den inbjudna loggar in som gäst via föreningens katalog.
     if (od.katalog && (od.kontotyp === 'forening' || od.kontotyp === 'gast')) data.k = od.katalog;
     return omdirigering() + '#inbjudan=' + b64url(new TextEncoder().encode(JSON.stringify(data)).buffer);
@@ -12321,6 +12402,11 @@ var NYHETER = [
       await skapaSokvag(sokvag);
       post = await graf('/me/drive/root:/' + enc(sokvag));
     }
+    // En genväg (Lägg till genväg i Mina filer) till en mapp som delats med mig: öppna den som delad mapp.
+    if (post.remoteItem && post.remoteItem.folder) {
+      await valjDeladMapp({ driveId: post.remoteItem.parentReference.driveId, id: post.remoteItem.id, namn: post.remoteItem.name || post.name, agare: '' });
+      return 'delad';
+    }
     if (!post.folder) throw new Error(sokvag + ' är en fil, inte en mapp.');
     var driveId = post.parentReference.driveId;
     // Äldre upplägg: bokföringsfilen ligger direkt i mappen. Annars används (och skapas) appens undermappar.
@@ -12344,11 +12430,92 @@ var NYHETER = [
     await forstaSynk();
   }
 
+  // Microsoft har avvecklat listan över delade (sharedWithMe, slutar ge svar efter november 2026). Är den tom eller
+  // svarar den inte söker Plätt i OneDrive efter mappar med Plätts namn som någon annan äger.
   async function delaMappar() {
-    var data = await graf('/me/drive/sharedWithMe');
-    return (data.value || []).filter(function (x) { return x.remoteItem && x.remoteItem.folder; }).map(function (x) {
-      return { driveId: x.remoteItem.parentReference.driveId, id: x.remoteItem.id, namn: x.remoteItem.name || x.name, agare: x.remoteItem.shared && x.remoteItem.shared.owner && x.remoteItem.shared.owner.user ? x.remoteItem.shared.owner.user.displayName : '' };
-    });
+    var lista = [];
+    try { lista = K.deladeMappar((await graf('/me/drive/sharedWithMe')).value); } catch (e) { /* avvecklad */ }
+    if (lista.length) return lista;
+    var egen = await graf('/me/drive?$select=id').catch(function () { return {}; });
+    var traffar = [];
+    for (var n of [ADMMAPP, DATAMAPP]) {
+      try { traffar = traffar.concat((await graf("/me/drive/search(q='" + encodeURIComponent(n.replace(/'/g, "''")) + "')")).value || []); } catch (e) { /* sökningen är frivillig */ }
+    }
+    return K.deladeMappar(traffar, { sok: true, egenDrive: egen.id, namn: [ADMMAPP, DATAMAPP, GAMMAL_DATAMAPP] });
+  }
+
+  // En inklistrad länk: en inbjudan från Plätt öppnas som inbjudan, en delningslänk från OneDrive slås upp i Graph.
+  async function oppnaMapplank(t) {
+    if (t.typ === 'inbjudan') {
+      if (!sparaInbjudan(t.slag, t.kod)) throw new Error('Inbjudningslänken går inte att läsa. Kopiera hela länken och försök igen.');
+      var res = await aterkoppla();
+      if (!res) throw new Error('Inbjudan kunde inte öppnas.');
+      return res;
+    }
+    var svar = await graf('/shares/' + t.id + '/driveItem', { headers: { Prefer: 'redeemSharingLinkIfNecessary' }, tillat: [400, 401, 403, 404] });
+    if (typeof svar === 'number') {
+      throw new Error(svar === 403 || svar === 401
+        ? 'Ditt konto (' + (od.konto || '') + ') har inte tillgång till mappen. Be den som delade mappen att dela den med just det kontot.'
+        : 'Länken går inte att öppna. Kontrollera att hela länken kom med och att mappen är delad med ditt konto (' + (od.konto || '') + ').');
+    }
+    var item = svar.remoteItem || svar;
+    if (!item.folder) throw new Error('Länken går till en fil, inte en mapp. Kopiera länken till själva mappen.');
+    var driveId = (item.parentReference && item.parentReference.driveId) || (svar.parentReference && svar.parentReference.driveId);
+    var agare = item.shared && item.shared.owner && item.shared.owner.user ? item.shared.owner.user.displayName || '' : '';
+    await valjDeladMapp({ driveId: driveId, id: item.id, namn: item.name || svar.name, agare: agare });
+    return 'delad';
+  }
+
+  // Föreningens lagringskonto sätter upp Plätt-mappen åt systemadministratören och reserven: rollfilen i System,
+  // en hänvisning i Bokföring, delning med redigeringsrätt och inbjudan med mejl. Lagringskontot kopplas inte och får ingen roll.
+  // Har mappen redan Plätts filer (t.ex. efter en flytt) ändras inget i den; den delas bara.
+  async function sattUppMedLagringskonto(sokvag, admin, reserv) {
+    var fil = K.uppsattningsRollfil(admin, reserv, mig(), nu());
+    admin = fil.personer[0].epost; reserv = fil.personer[1] ? fil.personer[1].epost : '';
+    sokvag = String(sokvag || '').replace(/^\/+|\/+$/g, '') || ADMMAPP;
+    var rot = await graf('/me/drive/root:/' + enc(sokvag), { tillat: [404] });
+    if (rot === 404) { var sk = await skapaSokvag(sokvag); rot = await graf('/drives/' + sk.driveId + '/items/' + sk.id); }
+    if (rot.remoteItem) throw new Error(sokvag + ' är en mapp som delats med det här kontot. Sätt upp Plätt från det konto som äger mappen.');
+    if (!rot.folder) throw new Error(sokvag + ' är en fil, inte en mapp.');
+    var driveId = rot.parentReference.driveId;
+    var item = { driveId: driveId, id: rot.id, namn: rot.name };
+    var barn = await graf('/drives/' + driveId + '/items/' + rot.id + '/children?$select=name');
+    var namn = (barn.value || []).map(function (b) { return b.name; });
+    var finns = [DATAMAPP, GAMMAL_DATAMAPP, SYSTEMMAPP, DATAFIL].some(function (n) { return namn.indexOf(n) >= 0; });
+    if (KANAL === 'test' && namn.indexOf(K.TESTMARKFIL) < 0) {
+      if (finns) throw new Error('Mappen har redan Plätts filer men är ingen testmapp. Testversionen arbetar bara i testmappar.');
+      await graf('/drives/' + driveId + '/items/' + rot.id + ':/' + enc(K.TESTMARKFIL) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'text/plain' },
+        body: 'Den här mappen är en testmapp för Plätts testversion. Testversionen arbetar bara i mappar med den här filen. Lägg aldrig filen i föreningens riktiga mapp.' });
+    }
+    if (!finns) {
+      var bok = await sakerstallUndermapp(driveId, rot.id, DATAMAPP);
+      var sys = await sakerstallUndermapp(driveId, rot.id, SYSTEMMAPP);
+      var full = Object.assign({}, fil, { systemMapp: { driveId: driveId, id: sys.id, namn: SYSTEMMAPP } });
+      var post = await graf('/drives/' + driveId + '/items/' + sys.id + ':/' + enc(ROLLFIL) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(stamplaFor(full), null, 1) });
+      var h = stamplaFor({ format: HANVISNING, fil: { driveId: driveId, id: post.id }, text: 'Rollerna finns i huvudmappens undermapp System. Ändra dem i Plätt, inte här.' });
+      await graf('/drives/' + driveId + '/items/' + bok.id + ':/' + enc(ROLLFIL) + ':/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(h, null, 1) });
+    }
+    var lank = inbjudningslankTill(item, '');
+    var delade = [];
+    for (var e of [admin, reserv].filter(Boolean)) {
+      var roll = e === admin ? 'systemadministratör och kassör' : 'reservadministratör';
+      await sattDelning(item, e, 'write', 'Föreningens Plätt-mapp är delad med dig' + (finns ? '' : ', och du är ' + roll) + '. Öppna Plätt med den här länken och logga in med ditt Microsoft-konto (' + e + '): ' + lank);
+      delade.push({ epost: e, roll: roll });
+    }
+    odNu.lagringKlar = { mapp: sokvag, ny: !finns, delade: delade, lank: lank };
+    return odNu.lagringKlar;
+  }
+
+  function oppnadMeddelande() {
+    if (odNu.nyUppsatt) {
+      odNu.nyUppsatt = false;
+      vy = 'oversikt';
+      var reserv = odNu.roller && odNu.roller.personer.some(function (p) { return p.roller.indexOf('reservadmin') >= 0; });
+      return 'Plätt är uppsatt i mappen ' + (od.rot || od.mapp).sokvag + '. Du är systemadministratör och kassör. Bjud in de andra under Inställningar, År och arkiv, Roller och skrivrätt' + (reserv ? '.' : ', och utse en reservadministratör.');
+    }
+    if (lasLage()) { vy = 'rapporter'; return 'Mappen är öppnad för läsning. Du kan se rapporter, verifikationer och underlag men inte ändra något.'; }
+    vy = 'oversikt';
+    return 'Mappen är öppnad. Vad du kan göra styrs av din roll.';
   }
 
   async function valjDeladMapp(m) {
@@ -12387,8 +12554,15 @@ var NYHETER = [
     od.lage = od.nyDelad ? 'medarbetare' : 'lasare';
     od.eTag = null; od.senast = null; odNu.mappar = {};
     sparaOd();
+    try {
+      await forstaSynk();
+    } catch (err) {
+      // Mappen gick inte att öppna (t.ex. innan systemadministratören har öppnat den): ingenting sparas som kopplat.
+      od.mapp = null; od.rot = null; od.lage = null; delete od.nyDelad; odNu.roller = null; odNu.rollerETag = null; odNu.rollfil = null;
+      sparaOd();
+      throw err;
+    }
     sparaAppinstallningar({ mapp: od.mapp, rot: od.rot, lage: od.lage }).catch(function () { /* frivilligt */ });
-    await forstaSynk();
   }
 
   function harLokalData() { return Object.keys(store.ar).length > 0; }
@@ -12398,7 +12572,12 @@ var NYHETER = [
     await kontrolleraTestmapp(false);
     var meta = await graf(iMappen(DATAFIL), { tillat: [404] });
     if (meta === 404) {
-      if (od.lage !== 'agare' && !od.nyDelad) throw new Error('Den delade mappen innehåller ingen bokföring från appen ännu.');
+      // Mappen kan vara uppsatt av föreningens lagringskonto: rollfilen finns och ger mig skrivrätten.
+      if (od.lage !== 'agare' && !od.nyDelad) {
+        await hamtaRoller();
+        if (!odNu.roller || !kanSkriva()) throw new Error('Den delade mappen innehåller ingen bokföring från appen ännu.' + (odNu.roller ? ' Systemadministratören behöver öppna den först.' : ''));
+        odNu.nyUppsatt = true;
+      }
       // I en ny delad mapp skapas rollfilen först, så att den som öppnade mappen får skrivrätten.
       if (od.nyDelad) await hamtaRoller();
       od.smutsig = true;
@@ -13383,7 +13562,7 @@ var NYHETER = [
     ['styr', 'upp'].forEach(function (k) { sty[k].eTag = null; });
     sparaStyrLokalt();
     od = { clientId: od.clientId, refreshToken: null, konto: null, mapp: null, lage: null, eTag: null, senast: null, smutsig: false };
-    odNu.token = null;
+    odNu.token = null; odNu.lagringKlar = null; odNu.delade = null;
     odNu.mappar = {};
     odNu.konflikt = false;
     odNu.regKonflikt = false;
@@ -16232,6 +16411,27 @@ var NYHETER = [
       '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="od-logga-in">Logga in med Microsoft</button></div></div>';
   }
 
+  // Föreningens lagringskonto: sätt upp Plätt-mappen åt systemadministratören och reserven.
+  function lagringskontoHtml() {
+    var k = odNu.lagringKlar;
+    if (k) {
+      return '<div class="card" style="margin-top:12px;border-left:4px solid var(--gron, #2e7d32)"><h3 style="margin-top:0">Plätt är uppsatt åt styrelsen</h3>' +
+        '<p style="margin-top:0">' + (k.ny ? 'Mappen <strong>' + esc(k.mapp) + '</strong> har Plätts mappar och rollerna.' : 'Mappen <strong>' + esc(k.mapp) + '</strong> hade redan Plätts filer, till exempel efter en flytt. Rollerna i den gäller och ändrades inte.') + '</p>' +
+        '<ul>' + k.delade.map(function (d) { return '<li>' + esc(d.epost) + (k.ny ? ', ' + esc(d.roll) : '') + '</li>'; }).join('') + '</ul>' +
+        '<p>Mappen är delad med dem med redigeringsrätt. De får ett mejl från Microsoft med länken till Plätt. Du kan också skicka länken själv:</p>' +
+        '<input readonly value="' + esc(k.lank) + '" aria-label="Länken till Plätt" style="width:100%">' +
+        '<p><strong>Logga nu ut.</strong> Lagringskontot behövs inte mer i Plätt.</p>' +
+        '<div class="row"><button class="btn btn-small" data-action="od-logga-ut">Logga ut</button></div></div>';
+    }
+    var oppen = K.serUtSomLagringskonto(od.konto) ? ' open' : '';
+    return '<details id="odLagring" style="margin-top:14px"' + oppen + '><summary><strong>Är det här föreningens lagringskonto?</strong></summary>' +
+      '<p class="faint">Föreningens lagringskonto (till exempel <em>platt@</em>) äger mapparna men används inte till vardags. Plätt skapar mappen, gör systemadministratören till systemadministratör och kassör och reserven till reservadministratör, delar mappen med dem och skickar inbjudan med mejl. Lagringskontot får ingen roll i Plätt. Har mappen redan Plätts filer, till exempel efter en flytt, delas den bara.</p>' +
+      '<label for="odLagSokvag">Mappen i lagringskontots OneDrive</label><input id="odLagSokvag" placeholder="' + esc(ADMMAPP) + '" style="max-width:420px">' +
+      '<label for="odLagAdmin">Systemadministratörens e-post</label><input id="odLagAdmin" type="email" placeholder="namn@exempel.se" style="max-width:420px">' +
+      '<label for="odLagReserv">Reservadministratörens e-post (kan läggas till senare)</label><input id="odLagReserv" type="email" placeholder="namn@exempel.se" style="max-width:420px">' +
+      '<div class="row" style="margin-top:8px"><button class="btn btn-small" data-action="od-lagring">Sätt upp och bjud in</button></div></details>';
+  }
+
   function vyOneDrive() {
     var html = '<h2 id="onedrive-installning">OneDrive</h2><div class="card">';
     if (location.protocol === 'file:') {
@@ -16260,15 +16460,20 @@ var NYHETER = [
         'Appen skapar tre undermappar där: <em>' + esc(DATAMAPP) + '</em>, <em>' + esc(REGMAPP) + '</em> och <em>' + esc(STYRARBETE) + '</em>, och delar dem efter rollerna. Plätt sköter allt innehåll i mappen, så lägg föreningens andra filer utanför den. Har appen redan använt mappen hittar den bokföringen där.</p>' +
         '<div class="row" style="margin-top:6px"><input id="odSokvag" placeholder="t.ex. Administration/' + esc(ADMMAPP) + '" style="max-width:420px"><button class="btn btn-small" data-action="od-valj-mapp">Använd mappen</button></div>' +
         '<h3>En mapp som delats med mig</h3><p class="faint" style="margin-top:0">Till exempel föreningens Plätt-mapp i Microsoft 365, eller bokföringen som revisorn ska läsa. Vad du får göra styrs av din roll. Är den delade mappen tom och du har redigeringsrätt blir du systemadministratör och kassör när du öppnar den.</p>';
+      html += '<label for="odDelLank" style="margin-top:6px">Klistra in länken till mappen</label><p class="faint" style="margin:0 0 4px">Länken från mejlet om delningen, från OneDrive under Delat, eller en inbjudan från Plätt.</p>' +
+        '<div class="row"><input id="odDelLank" placeholder="https://…" style="max-width:420px" aria-label="Länken till mappen"><button class="btn btn-small" data-action="od-oppna-lank">Öppna</button></div>';
       if (odNu.delade) {
         html += odNu.delade.length ? odNu.delade.map(function (m, i) {
-          return '<div class="row" style="margin:4px 0"><span>' + esc(m.namn) + (m.agare ? ' <span class="faint">delad av ' + esc(m.agare) + '</span>' : '') + '</span>' +
+          return '<div class="row" style="margin:4px 0"><span>' + esc(m.namn) + (m.agare ? ' <span class="faint">delad av ' + esc(m.agare) + '</span>' : '') + (m.sok ? ' <span class="faint">(hittad med sökning)</span>' : '') + '</span>' +
             '<button class="btn btn-secondary btn-small" data-action="od-valj-delad" data-index="' + i + '">Öppna</button></div>';
-        }).join('') : '<p class="faint">Inga mappar är delade med dig.</p>';
+        }).join('') : '<p class="faint">Plätt hittar inga delade mappar. Microsoft har slutat visa listan över mappar som delats med en, så den kan vara tom fast mappen är delad med dig. Gör så här i stället:</p>' +
+          '<ul class="faint"><li>Öppna inbjudningslänken från Plätt, eller klistra in den ovan.</li><li>Klistra in länken till mappen ovan, till exempel från mejlet om delningen.</li>' +
+          '<li>Eller lägg till en genväg: öppna mappen i OneDrive på webben och välj <em>Lägg till genväg i Mina filer</em>. Skriv sedan genvägens namn, till exempel <em>' + esc(ADMMAPP) + '</em>, under Appens mapp i min OneDrive.</li></ul>';
       } else {
-        html += '<button class="btn btn-secondary btn-small" data-action="od-visa-delade">Visa mappar som delats med mig</button>';
+        html += '<div class="row" style="margin-top:8px"><button class="btn btn-secondary btn-small" data-action="od-visa-delade">Visa mappar som delats med mig</button></div>';
       }
-      return html + '<div class="row" style="margin-top:12px"><button class="btn btn-secondary btn-small" data-action="od-logga-ut">Logga ut</button></div></div>';
+      html += lagringskontoHtml();
+      return html + (odNu.lagringKlar ? '</div>' : '<div class="row" style="margin-top:12px"><button class="btn btn-secondary btn-small" data-action="od-logga-ut">Logga ut</button></div></div>');
     }
     html += '<p style="margin-top:0">' + (lasLage() ? '<strong>Endast läsning.</strong> ' : '') + 'Kopplad till <strong>' + esc(od.rot ? od.rot.sokvag : (od.mapp.sokvag || od.mapp.namn)) + '</strong> som ' + esc(od.konto || '') + '.</p>' +
       '<p class="faint">' + (od.senast ? 'Senast synkad ' + esc(od.senast.slice(0, 16).replace('T', ' ')) + '. ' : '') +
@@ -22691,24 +22896,37 @@ var NYHETER = [
     },
     'od-valj-mapp': function () {
       var sokvag = varde('odSokvag');
+      if (K.serUtSomLagringskonto(od.konto) && window.confirm('Är ' + od.konto + ' föreningens lagringskonto, som inte ska användas till vardags? Tryck OK för att i stället sätta upp Plätt åt systemadministratören.')) {
+        var d = document.getElementById('odLagring'); if (d) { d.open = true; var f = document.getElementById('odLagSokvag'); if (f) { f.value = sokvag; document.getElementById('odLagAdmin').focus(); } }
+        return;
+      }
       sattStatus('Kopplar till OneDrive…');
-      valjEgenMapp(sokvag).then(function () {
+      valjEgenMapp(sokvag).then(function (res) {
+        if (res === 'delad') { visa(oppnadMeddelande()); return; }
         visa(odNu.konflikt ? 'Mappen är kopplad. Välj vilken version av bokföringen som ska gälla.' : 'Appen är kopplad till OneDrive-mappen ' + od.mapp.sokvag + '.');
       }).catch(function (err) { if (!odNu.konflikt) { od.mapp = null; sparaOd(); } visa(err.message, true); });
     },
     'od-valj-delad': function (t) {
       var m = odNu.delade[Number(t.dataset.index)];
       sattStatus('Hämtar bokföringen…');
-      valjDeladMapp(m).then(function () {
-        if (odNu.nyUppsatt) {
-          odNu.nyUppsatt = false;
-          vy = 'oversikt';
-          visa('Plätt är uppsatt i mappen ' + (od.rot || od.mapp).sokvag + '. Du är systemadministratör och kassör. Bjud in de andra under Inställningar, År och arkiv, Roller och skrivrätt, och utse en reservadministratör.');
-          return;
-        }
-        vy = 'rapporter';
-        visa('Mappen är öppnad för läsning. Du kan se rapporter, verifikationer och underlag men inte ändra något.');
-      }).catch(function (err) { od.mapp = null; od.lage = null; sparaOd(); visa(err.message, true); });
+      valjDeladMapp(m).then(function () { visa(oppnadMeddelande()); }).catch(function (err) { od.mapp = null; od.lage = null; sparaOd(); visa(err.message, true); });
+    },
+    'od-oppna-lank': function () {
+      var t;
+      try { t = K.tolkaMapplank(varde('odDelLank')); } catch (e) { visa(e.message, true); return; }
+      sattStatus('Öppnar mappen…');
+      oppnaMapplank(t).then(function (res) {
+        if (res === 'uppdrag') { sattStatus('Förtroendeuppdragen är hämtade'); render(); return; }
+        visa(oppnadMeddelande());
+      }).catch(function (err) { if (!odNu.konflikt) { od.mapp = null; od.rot = null; od.lage = null; sparaOd(); } visa(err.message, true); });
+    },
+    'od-lagring': function () {
+      var sokvag = varde('odLagSokvag') || ADMMAPP, admin = varde('odLagAdmin'), reserv = varde('odLagReserv');
+      try { K.uppsattningsRollfil(admin, reserv, mig(), nu()); } catch (e) { visa(e.message, true); return; }
+      if (!window.confirm('Sätta upp ' + sokvag + ' åt ' + admin.trim() + (reserv.trim() ? ' och ' + reserv.trim() : '') + '? Mappen delas med redigeringsrätt och de får en inbjudan med mejl.')) return;
+      sattStatus('Sätter upp mappen…');
+      sattUppMedLagringskonto(sokvag, admin, reserv).then(function () { sattStatus(''); render(); visa('Klart. Mappen är delad och inbjudan skickad. Logga nu ut.'); })
+        .catch(function (err) { sattStatus('Uppsättningen avbröts', true); visa(err.message, true); });
     },
     'synk-info': function () { synkInfoOppen = !synkInfoOppen; ritaSynkstatus(); },
     'od-synka': function () {
@@ -22772,7 +22990,7 @@ var NYHETER = [
       if (od.smutsig && !window.confirm('Det finns ändringar som inte sparats i OneDrive. Byta mapp ändå?')) return;
       sparaAppinstallningar({ mapp: null, rot: null, lage: null, regMapp: null }).catch(function () { /* frivilligt */ });
       od.rot = null;
-      od.mapp = null; od.lage = null; od.eTag = null; od.senast = null; od.smutsig = false; odNu.mappar = {}; odNu.konflikt = false; odNu.delade = null;
+      od.mapp = null; od.lage = null; od.eTag = null; od.senast = null; od.smutsig = false; odNu.mappar = {}; odNu.konflikt = false; odNu.delade = null; odNu.lagringKlar = null;
       od.regMapp = null; od.regETag = null; odNu.regKonflikt = false;
       od.styrMapp = null; od.styrRot = null; od.uppdragLas = null; odNu.motesHistorik = null; odNu.amHandlingar = {};
       ['styr', 'upp'].forEach(function (k) { sty[k].eTag = null; });
@@ -22910,8 +23128,13 @@ var NYHETER = [
       return aterkoppla().then(function (res) {
         if (!res) sattStatus('');
         if (res === 'uppdrag') sattStatus('Förtroendeuppdragen är hämtade');
-        if (res === 'inbjudan') { vy = 'rapporter'; visa('Bokföringen är öppnad för läsning. Du kan se rapporter, verifikationer och underlag men inte ändra något.'); }
+        if (res === 'inbjudan') visa(oppnadMeddelande());
         else if (res === 'mapp') visa(odNu.konflikt ? 'Mappen är kopplad. Välj vilken version av bokföringen som ska gälla.' : 'Klart! Den här enheten är kopplad till ' + (od.mapp.sokvag || od.mapp.namn) + '.');
+      }, function (err) {
+        // Utan kopplad mapp syns inte statusraden: felet visas som meddelande.
+        if (odNu.inloggningKravs || od.mapp) throw err;
+        sattStatus('');
+        visa(err.message, true);
       });
     }
     if (!od.clientId || !od.mapp) return;
@@ -22942,7 +23165,7 @@ var NYHETER = [
     if (!/#revisor=/.test(location.hash)) return;
     fangaInbjudan();
     if (od.refreshToken && !od.mapp) {
-      aterkoppla().then(function (res) { if (res === 'inbjudan') { vy = 'rapporter'; visa('Bokföringen är öppnad för läsning.'); } }, function (err) { visa(err.message, true); });
+      aterkoppla().then(function (res) { if (res === 'inbjudan') visa(oppnadMeddelande()); }, function (err) { visa(err.message, true); });
     } else if (od.mapp) {
       localStorage.removeItem(INBJUDAN);
       visa('Den här webbläsaren är redan kopplad till en mapp. Logga ut under År och arkiv → OneDrive och öppna länken igen för att använda inbjudan.', true);
